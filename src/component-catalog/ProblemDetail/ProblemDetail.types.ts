@@ -1,3 +1,6 @@
+
+import type { ApiError } from '../../services/api/apiClient.types';
+
 export interface ProblemExampleObject {
   input: string;
   output: string;
@@ -21,6 +24,9 @@ export interface Problem {
 
 export interface ProblemDetailProps {
   problem?: Problem | null;
+  loading?: boolean;
+  error?: ApiError | null;
+  onRetry?: () => void;
 }
 
 export type ProblemDifficulty = Problem['difficulty'];
