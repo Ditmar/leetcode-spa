@@ -243,6 +243,9 @@ API_BASE_URL=http://localhost:3000
 # Set to true to use simulated authentication for UI development.
 PUBLIC_USE_MOCK_AUTH=false
 
+# Use in-memory data for the problems page while /api/problems (API-029) does not exist
+PUBLIC_USE_MOCK_API=true
+
 # Submissions polling and execution (optional overrides)
 VITE_POLLING_INTERVAL_MS=1000
 VITE_POLLING_BACKOFF_STEP_MS=500
