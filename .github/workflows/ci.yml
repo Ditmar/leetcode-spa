@@ -42,3 +42,5 @@ jobs:
         run: yarn typecheck
       - name: Build
         run: yarn build
+      - name: Check bundle size budget (SPA-035)
+        run: yarn check:bundle-size
