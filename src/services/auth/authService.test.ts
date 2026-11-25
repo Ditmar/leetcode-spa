@@ -77,13 +77,13 @@ describe('authService', () => {
     expect(authService.getSession()).toBeNull();
   });
 
-  it('treats a session with an elapsed expiry as expired', async () => {
+  it('keeps the session after the access-token expiry (the BFF refreshes it)', async () => {
     fetchMock.mockResolvedValueOnce(
       Response.json({ data: { ...session, expiresAt: Date.now() - 1000 } })
     );
 
     await authService.signIn(credentials);
-    expect(authService.isAuthenticated()).toBe(false);
+    expect(authService.isAuthenticated()).toBe(true);
   });
 
   it('logs out through Astro even without an in-memory session', async () => {
