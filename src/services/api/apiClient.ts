@@ -26,6 +26,11 @@ function resolveUrl(path: string): string {
  * in `config.headers` (see `getServerAuthConfig` in `src/server/bff`).
  */
 
+function isAuthPath(path: string): boolean {
+  const p = path.startsWith('/') ? path : `/${path}`;
+  return p === '/auth' || p.startsWith('/auth/');
+}
+
 /**
  * A `401` that reaches the browser is final: the BFF already tried to refresh the
  * session once (SPA-036). Tell the app the user is signed out (SPA-003).
@@ -128,7 +133,9 @@ async function request<T>(
   }
 
   if (!response.ok) {
-    if (response.status === 401) notifySessionEnded();
+    // `/auth/*` answers 401 for a wrong password or a visitor with no session:
+    // that is not "the session just ended", so it must not sign anybody out.
+    if (response.status === 401 && !isAuthPath(path)) notifySessionEnded();
     throw await normalizeHttpError(response);
   }
 

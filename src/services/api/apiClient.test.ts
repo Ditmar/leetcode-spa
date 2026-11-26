@@ -489,6 +489,22 @@ describe('authentication (SPA-003: the browser holds no tokens)', () => {
     }
   });
 
+  it.each(['/auth/login', '/auth/me', 'auth/signup'])(
+    'does not fire the sign-out event on a 401 from %s (wrong password / no session)',
+    async (path) => {
+      const listener = vi.fn();
+      window.addEventListener(AUTH_SIGN_OUT_EVENT, listener);
+      vi.stubGlobal('fetch', mockFetchError(401, 'Unauthorized'));
+
+      try {
+        await expect(apiClient.post(path, {})).rejects.toMatchObject({ status: 401 });
+        expect(listener).not.toHaveBeenCalled();
+      } finally {
+        window.removeEventListener(AUTH_SIGN_OUT_EVENT, listener);
+      }
+    }
+  );
+
   it.each([403, 404, 500, 502])('does not fire the sign-out event on %i', async (status) => {
     const listener = vi.fn();
     window.addEventListener(AUTH_SIGN_OUT_EVENT, listener);
