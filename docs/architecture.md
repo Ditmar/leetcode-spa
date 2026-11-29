@@ -62,7 +62,7 @@ Dotted lines are **planned**. Today the API does not run user code (see [X-004](
 
 ### Login and tokens (BFF)
 
-The browser never keeps API tokens. The decision in [X-002](https://github.com/Ditmar/leetcode-spa/issues/367) is a **BFF (Backend For Frontend) in Astro**: Astro server routes call the real API and keep the tokens in `HttpOnly` cookies. The proxy and BFF routes are built in `SPA-036`, and the SPA services are adapted in `SPA-001` to `SPA-007`.
+The browser never keeps API tokens. The decision in [X-002](https://github.com/Ditmar/leetcode-spa/issues/367) is a **BFF (Backend For Frontend) in Astro**: Astro server routes call the real API and keep the tokens in `HttpOnly` cookies. The proxy and BFF routes live in `src/server/bff/` (built in `SPA-036`, see its `README.md`). The proxy only forwards the API paths listed in `api-allow-list.ts`; any other path gets **404**. `SPA-001` connected login and signup to these routes, and `SPA-003` to `SPA-007` adapt the rest of the SPA.
 
 ### How code goes to production
 
@@ -130,6 +130,7 @@ Today the use cases and repositories are created in `src/share/infrastructure/se
 ```text
 src/
 ├── pages/             ← Astro routes: one file = one URL (problems.astro → /problems); 404.astro and 500.astro are the error pages
+│   └── api/           ← Astro server routes: /api/auth/* (login, signup, logout, me) and the /api/* proxy to the API
 ├── layouts/           ← page shells: AppLayout.astro (navigation bar, user menu, footer) on top of BaseLayout.astro
 ├── ui/components/     ← page-level React components (Problems.tsx, HomePage.tsx…)
 │   ├── common/        ← shared page parts (NavShell, UserMenu, Footer, ErrorMessage)
@@ -137,6 +138,7 @@ src/
 ├── app/components/    ← app features used across pages (AuthModal, HomeAuthGate)
 ├── component-catalog/ ← reusable, generic UI components (Pagination, input, Badge…), each with tests and stories
 ├── style-library/     ← MUI theme, providers (ClientOnlyMuiProvider), SSR style helpers
+├── server/bff/        ← the BFF (runs only on the server): auth routes, token cookies, API proxy and its allow-list; see its README.md
 ├── services/          ← API calls, one folder per area (problems, auth, submissions…); api/ has apiClient
 ├── context/           ← React contexts (AppConfigContext)
 ├── config/            ← default.json and env.json (navigation, app settings)
@@ -163,7 +165,7 @@ Note: `src/pages/ProblemList/` holds React files inside `pages/`. Astro prints a
 | Change the database                           | `api-leetcode`           | `prisma/schema.prisma`, then create a migration with Prisma.                                                                                                                                                                         |
 | Add example data                              | `api-leetcode`           | The seed script (`API-027`, see ADR-005 in [PR #463](https://github.com/Ditmar/leetcode-spa/pull/463)).                                                                                                                              |
 | Add a new SPA page                            | `leetcode-spa`           | `src/pages/<route>.astro` that wraps the page in `AppLayout` (it adds the navigation bar and the footer) + page component in `src/ui/components/<Page>.tsx`. Add the link in `src/config/default.json` if it goes in the navigation. |
-| Call a new API endpoint from the SPA          | `leetcode-spa`           | `src/services/<area>/` (service + types + tests), using `apiClient`.                                                                                                                                                                 |
+| Call a new API endpoint from the SPA          | `leetcode-spa`           | `src/services/<area>/` (service + types + tests), using `apiClient`. Add the path to `src/server/bff/infrastructure/routing/api-allow-list.ts` (with a test), or the BFF answers 404.                                                |
 | Add a reusable UI component                   | `leetcode-spa`           | `src/component-catalog/<Component>/` with `.tsx`, `.types.ts`, `.test.tsx` and `.stories.tsx`.                                                                                                                                       |
 | Change colors or fonts                        | `leetcode-spa`           | `src/style-library/theme/`                                                                                                                                                                                                           |
 | Deploy a new version                          | `leetcode-cd`            | Change the image tag in `apps/<app>/ppd.json` by pull request, then promote to `prod.json`.                                                                                                                                          |
