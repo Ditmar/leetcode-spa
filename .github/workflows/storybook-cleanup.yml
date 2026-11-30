@@ -15,7 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     concurrency:
       group: storybook-pages
-      cancel-in-progress: false
+      # Share the publication queue without dropping a pending cleanup.
+      queue: max
     permissions:
       contents: write
     steps:

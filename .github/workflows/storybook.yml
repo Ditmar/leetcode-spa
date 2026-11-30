@@ -61,7 +61,8 @@ jobs:
     runs-on: ubuntu-latest
     concurrency:
       group: storybook-pages
-      cancel-in-progress: false
+      # Keep waiting writes instead of replacing the single pending job.
+      queue: max
     permissions:
       contents: write
     steps:
@@ -99,6 +100,7 @@ jobs:
             git commit -m 'docs: publish Storybook'
             git push origin HEAD:gh-pages
           fi
+          echo "Storybook: https://ditmar.github.io/leetcode-spa/${DIRECTORY:+$DIRECTORY/}" >> "$GITHUB_STEP_SUMMARY"
 
   release:
     needs: quality
