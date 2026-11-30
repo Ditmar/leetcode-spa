@@ -37,6 +37,7 @@ const DEFAULT_TTL = Number.isNaN(rawTtl) || rawTtl < 0 ? 5000 : rawTtl;
 /**
  * Check if the request is public and safe to cache.
  * Per-user data (requests with credentials/cookies/tokens or non-GET) MUST NEVER be cached.
+ * Normalizes headers using new Headers() to support object, Headers, and array formats.
  */
 function isCacheable(opts?: RequestInit): boolean {
   const method = (opts?.method ?? 'GET').toUpperCase();
@@ -46,13 +47,12 @@ function isCacheable(opts?: RequestInit): boolean {
 
   if (!opts?.headers) return true;
 
-  const headersObj =
-    opts.headers instanceof Headers
-      ? Object.fromEntries(opts.headers.entries())
-      : ((opts.headers as Record<string, string> | undefined) ?? {});
-
-  const lowerKeys = Object.keys(headersObj).map((k) => k.toLowerCase());
-  if (lowerKeys.includes('authorization') || lowerKeys.includes('cookie')) {
+  try {
+    const headers = new Headers(opts.headers);
+    if (headers.has('authorization') || headers.has('cookie')) {
+      return false;
+    }
+  } catch {
     return false;
   }
 
@@ -61,22 +61,24 @@ function isCacheable(opts?: RequestInit): boolean {
 
 /**
  * Normalize fetch options to a stable, safe key
+ * Uses new Headers() to strip authorization/cookie regardless of header format or casing.
  */
 function normalizeOptions(opts?: RequestInit): string {
   if (!opts) return '';
 
   const method = (opts.method ?? 'GET').toUpperCase();
 
-  const headersObj =
-    opts.headers instanceof Headers
-      ? Object.fromEntries(opts.headers.entries())
-      : ((opts.headers as Record<string, string> | undefined) ?? {});
-
-  const safeHeaders = { ...headersObj };
-  delete safeHeaders.Authorization;
-  delete safeHeaders.authorization;
-  delete safeHeaders.Cookie;
-  delete safeHeaders.cookie;
+  let safeHeaders: Record<string, string> = {};
+  if (opts.headers) {
+    try {
+      const headers = new Headers(opts.headers);
+      headers.delete('authorization');
+      headers.delete('cookie');
+      safeHeaders = Object.fromEntries(headers.entries());
+    } catch {
+      safeHeaders = {};
+    }
+  }
 
   return JSON.stringify({
     method,
@@ -89,12 +91,15 @@ function normalizeOptions(opts?: RequestInit): string {
  * Deep-clone simple JSON data (protects cache from accidental mutation)
  */
 function clone<T>(value: T): T {
+  if (value === null || typeof value !== 'object') {
+    return value;
+  }
   return JSON.parse(JSON.stringify(value));
 }
 
 /**
  * Generic wrapper for fetch + cache + TTL + concurrency dedupe
- * Safe for public data with size limit and eviction (SPA-035).
+ * Safe for public data with size limit, eviction, and mutation protection (SPA-035).
  */
 export async function fetchWithCache<T>(
   url: string,
@@ -124,15 +129,16 @@ export async function fetchWithCache<T>(
   const key = `${url}-${normalizeOptions(options)}`;
   const now = Date.now();
 
-  // 1. Return from cache if valid
+  // 1. Return from cache if valid (clone to protect cached copy from mutation)
   const cached = internalCache.get(key);
   if (cached && cached.expiresAt > now) {
     return clone(cached.data as T);
   }
 
-  // 2. If another request is in-flight, reuse it
+  // 2. If another request is in-flight, reuse it and clone for the caller
   if (inFlight.has(key)) {
-    return (await inFlight.get(key)) as T;
+    const inFlightResult = (await inFlight.get(key)) as T;
+    return clone(inFlightResult);
   }
 
   // 3. Create the fetch promise (dedupe)
@@ -187,7 +193,8 @@ export async function fetchWithCache<T>(
   inFlight.set(key, fetchPromise);
 
   try {
-    return await fetchPromise;
+    const result = await fetchPromise;
+    return clone(result);
   } finally {
     inFlight.delete(key);
   }
