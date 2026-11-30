@@ -142,7 +142,7 @@ import { getServerAuthConfig } from '@/server/bff';
 const stats = await problemsService.getStats(getServerAuthConfig(Astro.cookies));
 ```
 
-Signing out goes through the BFF too: `POST /api/auth/logout` (see `NavShell.handleSignOut`).
+Signing out goes through the BFF too: `authService.signOut()` calls `POST /api/auth/logout` through `apiClient` (one HTTP client for auth, SPA-001).
 
 ### Error handling
 

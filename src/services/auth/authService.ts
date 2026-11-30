@@ -8,17 +8,13 @@ let session: AuthSession | null = null;
 
 const authService = {
   async signIn(payload: SignInPayload): Promise<AuthSession> {
-    const { data } = await apiClient.post<AuthSession>(
-      AUTH_ENDPOINTS.SIGN_IN,
-      payload);
+    const { data } = await apiClient.post<AuthSession>(AUTH_ENDPOINTS.SIGN_IN, payload);
     session = data;
     return data;
   },
 
   async signUp(payload: SignUpPayload): Promise<AuthSession> {
-    const { data } = await apiClient.post<AuthSession>(
-      AUTH_ENDPOINTS.SIGN_UP,
-      payload);
+    const { data } = await apiClient.post<AuthSession>(AUTH_ENDPOINTS.SIGN_UP, payload);
     session = data;
     return data;
   },
