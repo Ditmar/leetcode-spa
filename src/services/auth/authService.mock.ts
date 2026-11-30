@@ -54,8 +54,7 @@ const authService = {
   },
 
   getSession(): AuthSession | null {
-    if (!_session) return null;
-    return _session.expiresAt !== undefined && _session.expiresAt <= Date.now() ? null : _session;
+    return _session;
   },
 
   isAuthenticated(): boolean {
