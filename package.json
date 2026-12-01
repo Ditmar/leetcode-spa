@@ -12,6 +12,7 @@
     "lint:fix": "npm run lint -- --fix",
     "format": "prettier . --write",
     "format:check": "prettier . --check",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "test": "vitest",
@@ -49,7 +50,7 @@
     "zod": "4.1.13"
   },
   "engines": {
-    "node": ">=20.3.0",
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0",
     "yarn": ">=1.22.21 <=1.22.22"
   },
   "devDependencies": {
