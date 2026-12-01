@@ -17,6 +17,8 @@ import type { AuthMode } from './AuthModal.Form';
 
 interface AuthModalProps {
   isOpen: boolean;
+  /** Called when the user dismisses the dialog without signing in. */
+  onClose?: () => void;
 }
 
 const MODE_TITLES: Record<AuthMode, string> = {
@@ -38,7 +40,7 @@ function removeAuthRequiredParam() {
   window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
 }
 
-export default function AuthModal({ isOpen }: AuthModalProps) {
+export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
   const { signIn, signUp, isAuthenticated, isLoading } = useAuth();
   const [open, setOpen] = useState(isOpen);
   const [mode, setMode] = useState<AuthMode>('signin');
@@ -59,6 +61,7 @@ export default function AuthModal({ isOpen }: AuthModalProps) {
   const handleClose = () => {
     removeAuthRequiredParam();
     setOpen(false);
+    onClose?.();
   };
 
   // SPA-007: after login, return to the protected page that asked for it.
