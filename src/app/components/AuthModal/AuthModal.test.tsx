@@ -11,6 +11,12 @@ import type { AuthContextValue } from '../../../services/auth/authContext';
 
 vi.mock('../../../services/auth/useAuth', () => ({ useAuth: vi.fn() }));
 
+const navigateTo = vi.fn();
+vi.mock('../../../services/auth/authRedirect', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../services/auth/authRedirect')>()),
+  navigateTo: (path: string) => navigateTo(path),
+}));
+
 const signIn = vi.fn();
 const signUp = vi.fn();
 
@@ -371,6 +377,73 @@ describe('AuthModal (SPA-005)', () => {
         'true'
       );
       expect(screen.getByRole('dialog')).toHaveAccessibleName('Create your account');
+    });
+  });
+
+  describe('redirect after login (SPA-007)', () => {
+    it('goes back to the first URL after a successful sign-in', async () => {
+      const user = userEvent.setup();
+      signIn.mockResolvedValue(undefined);
+      window.history.replaceState({}, '', '/?authRequired=true&redirect=%2Fsettings');
+      renderModal();
+
+      await fillSignIn(user, 'ana@mail.com', 'secret1');
+      await user.click(submitButton());
+
+      await waitFor(() => expect(navigateTo).toHaveBeenCalledWith('/settings'));
+      expect(signIn).toHaveBeenCalledWith({ email: 'ana@mail.com', password: 'secret1' });
+    });
+
+    it('never follows a redirect to another site', async () => {
+      const user = userEvent.setup();
+      signIn.mockResolvedValue(undefined);
+      window.history.replaceState({}, '', '/?authRequired=true&redirect=%2F%2Fevil.test');
+      renderModal();
+
+      await fillSignIn(user, 'ana@mail.com', 'secret1');
+      await user.click(submitButton());
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(navigateTo).not.toHaveBeenCalled();
+      expect(window.location.search).toBe('');
+    });
+
+    it('returns at once when the session is restored without the form (silent refresh)', () => {
+      vi.mocked(useAuth).mockReturnValue({
+        signIn,
+        signUp,
+        isAuthenticated: true,
+        isLoading: false,
+      } as unknown as AuthContextValue);
+      window.history.replaceState({}, '', '/?authRequired=true&redirect=%2Ftests%2F1');
+      renderModal();
+
+      expect(navigateTo).toHaveBeenCalledWith('/tests/1');
+    });
+
+    it('waits for hydration before deciding', () => {
+      vi.mocked(useAuth).mockReturnValue({
+        signIn,
+        signUp,
+        isAuthenticated: false,
+        isLoading: true,
+      } as unknown as AuthContextValue);
+      window.history.replaceState({}, '', '/?authRequired=true&redirect=%2Ftests%2F1');
+      renderModal();
+
+      expect(navigateTo).not.toHaveBeenCalled();
+    });
+
+    it('removes authRequired and redirect from the URL when closed', async () => {
+      const user = userEvent.setup();
+      window.history.replaceState({}, '', '/?authRequired=true&redirect=%2Fsettings');
+      renderModal();
+
+      await user.keyboard('{Escape}');
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(window.location.search).toBe('');
+      expect(navigateTo).not.toHaveBeenCalled();
     });
   });
 });
