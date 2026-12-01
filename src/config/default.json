@@ -23,6 +23,11 @@
       "href": "/contest"
     },
     {
+      "id": "courses",
+      "label": "Courses",
+      "href": "/courses"
+    },
+    {
       "id": "discuss",
       "label": "Discuss",
       "href": "/discuss"

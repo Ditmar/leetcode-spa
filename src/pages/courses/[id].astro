@@ -1,0 +1,12 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import CourseDetailPage from '../../ui/components/courses/CourseDetailPage';
+
+export const prerender = false;
+
+const { id } = Astro.params;
+---
+
+<AppLayout title="Course | LeetCode SPA" description="Course details and enrollment.">
+  {id ? <CourseDetailPage courseId={id} client:load /> : null}
+</AppLayout>
