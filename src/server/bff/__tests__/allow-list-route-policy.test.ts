@@ -17,6 +17,10 @@ describe('AllowListRoutePolicy', () => {
     ['PATCH', '/explore/topics/3/problems/9'],
     ['DELETE', '/contests/5/register'],
     ['GET', '/users/me/'],
+    ['GET', '/courses'],
+    ['GET', '/courses/3f1c1e0e-0000-4000-8000-000000000001'],
+    ['POST', '/courses/3f1c1e0e-0000-4000-8000-000000000001/enroll'],
+    ['GET', '/courses/me/courses'],
   ])('allows %s %s', (method, path) => {
     expect(policy.isAllowed(method, path)).toBe(true);
   });
@@ -28,9 +32,16 @@ describe('AllowListRoutePolicy', () => {
     ['DELETE', '/user/1'],
     ['POST', '/auth/refresh'],
     ['POST', '/auth/login'],
+    // courses: only the four calls of the courses pages (SPA-025)
+    ['POST', '/courses'],
+    ['PUT', '/courses/1'],
+    ['DELETE', '/courses/1'],
+    ['DELETE', '/courses/1/enroll'],
+    ['GET', '/courses/1/enroll'],
+    ['POST', '/courses/me/courses'],
+    ['GET', '/courses/1/2/3'],
+    ['GET', '/courses/../user'],
     // not in the ADR-003 mapping table
-    ['GET', '/courses'],
-    ['POST', '/courses/1/enroll'],
     ['GET', '/tests'],
     ['POST', '/tests/7/submit'],
     // wrong method / shape / tricks
