@@ -1,5 +1,6 @@
 ---
 import AppLayout from '../layouts/AppLayout.astro';
+import { getServerAuthConfig } from '../server/bff';
 import { getProblemsDataSource } from '../services/problems/problemsDataSource';
 import {
   DIFFICULTY_OPTIONS,
@@ -18,11 +19,9 @@ export const prerender = false;
 const isAuthenticated = Boolean(Astro.locals.user);
 const query = parseProblemsQuery(Astro.url.searchParams, { allowStatus: isAuthenticated });
 
-// Forward the user's cookie so the API can return the status of each problem.
-// TODO(SPA-036): with the BFF, the server reads the token cookie and sends
-// `Authorization` instead of forwarding the whole `Cookie` header.
-const cookie = Astro.request.headers.get('cookie');
-const requestConfig = cookie ? { headers: { cookie } } : undefined;
+// Send the user's token (from the HttpOnly cookie) so the API can return the status
+// of each problem. The API reads `Authorization`, not cookies (SPA-003).
+const requestConfig = getServerAuthConfig(Astro.cookies);
 const dataSource = getProblemsDataSource();
 
 // SSR: load the first view on the server, so it is fast and works without JavaScript.
