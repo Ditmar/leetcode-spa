@@ -27,4 +27,19 @@ describe('Button', () => {
     const buttonElement = getByTestId('button');
     expect(buttonElement).toHaveClass('MuiButton-text');
   });
+  it('passes type, fullWidth and aria attributes to the native button', () => {
+    const { getByTestId } = render(
+      <Button type="submit" fullWidth aria-pressed="true">
+        Send
+      </Button>
+    );
+    const buttonElement = getByTestId('button');
+    expect(buttonElement).toHaveAttribute('type', 'submit');
+    expect(buttonElement).toHaveClass('MuiButton-fullWidth');
+    expect(buttonElement).toHaveAttribute('aria-pressed', 'true');
+  });
+  it('keeps type="button" by default so it never submits a form by accident', () => {
+    const { getByTestId } = render(<Button>Click Me</Button>);
+    expect(getByTestId('button')).toHaveAttribute('type', 'button');
+  });
 });
