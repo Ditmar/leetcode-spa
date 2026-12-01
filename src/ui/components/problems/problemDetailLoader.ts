@@ -1,0 +1,118 @@
+import { isApiError } from '../../../services/api/apiClient';
+import { problemsService } from '../../../services/problems/problemsService';
+
+import type { RequestConfig } from '../../../services/api/apiClient.types';
+import type { ProblemDetail } from '../../../services/problems/problemsService.types';
+
+export type ProblemDetailPageResult =
+  | {
+      kind: 'ok';
+      status: 200;
+      problem: ProblemDetail;
+      prevProblemId?: number;
+      nextProblemId?: number;
+    }
+  | {
+      kind: 'not-found';
+      status: 404;
+      problemId: number | null;
+    }
+  | {
+      kind: 'error';
+      status: 503;
+      problemId: number;
+    };
+
+const MAX_NEIGHBOR_PAGES = 5;
+const NEIGHBOR_PAGE_SIZE = 100;
+
+/**
+ * Resolves the previous and next problem IDs from the API problems list so that
+ * ID gaps or list boundaries never produce broken `id ± 1` links.
+ */
+async function resolveProblemNeighbors(
+  problemId: number,
+  authConfig?: RequestConfig
+): Promise<{ prevProblemId?: number; nextProblemId?: number }> {
+  let prevFromPreviousPage: number | undefined;
+
+  try {
+    for (let page = 1; page <= MAX_NEIGHBOR_PAGES; page++) {
+      const response = await problemsService.getProblems(
+        { page, pageSize: NEIGHBOR_PAGE_SIZE },
+        authConfig
+      );
+      const items = response?.data ?? [];
+      const index = items.findIndex((item) => item.id === problemId);
+
+      if (index !== -1) {
+        const prevProblemId = index > 0 ? items[index - 1].id : prevFromPreviousPage;
+        let nextProblemId: number | undefined =
+          index < items.length - 1 ? items[index + 1].id : undefined;
+
+        if (
+          nextProblemId === undefined &&
+          response.meta &&
+          page < response.meta.totalPages &&
+          page < MAX_NEIGHBOR_PAGES
+        ) {
+          const nextPage = await problemsService.getProblems(
+            { page: page + 1, pageSize: NEIGHBOR_PAGE_SIZE },
+            authConfig
+          );
+          nextProblemId = nextPage?.data?.[0]?.id;
+        }
+
+        return { prevProblemId, nextProblemId };
+      }
+
+      if (!response?.meta || page >= response.meta.totalPages || items.length === 0) {
+        break;
+      }
+
+      prevFromPreviousPage = items[items.length - 1].id;
+    }
+  } catch {
+    // Neighbor lookup is non-critical; omit links rather than guessing id ± 1
+  }
+
+  return {};
+}
+
+/**
+ * Loads problem detail page data with distinct handling for 404 (missing or invalid ID)
+ * vs 503 (upstream API/network failure), plus verified prev/next problem IDs.
+ */
+export async function loadProblemDetailPage(
+  idParam: string | undefined,
+  authConfig?: RequestConfig
+): Promise<ProblemDetailPageResult> {
+  const problemId = Number(idParam);
+  if (!idParam || !Number.isInteger(problemId) || problemId <= 0) {
+    return { kind: 'not-found', status: 404, problemId: null };
+  }
+
+  let problem: ProblemDetail;
+  try {
+    problem = await problemsService.getProblemById(problemId, authConfig);
+  } catch (err) {
+    if (isApiError(err) && err.status === 404) {
+      return { kind: 'not-found', status: 404, problemId };
+    }
+    return { kind: 'error', status: 503, problemId };
+  }
+
+  if (!problem || !problem.id) {
+    return { kind: 'not-found', status: 404, problemId };
+  }
+
+  const { prevProblemId, nextProblemId } = await resolveProblemNeighbors(problemId, authConfig);
+
+  return {
+    kind: 'ok',
+    status: 200,
+    problem,
+    prevProblemId,
+    nextProblemId,
+  };
+}

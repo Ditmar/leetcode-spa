@@ -2,43 +2,27 @@
 import AppLayout from '../../layouts/AppLayout.astro';
 import ErrorMessage from '../../ui/components/common/ErrorMessage.astro';
 import ProblemWorkspace from '../../ui/components/problems/ProblemWorkspace';
-import { problemsService } from '../../services/problems/problemsService';
-import type { ProblemDetail } from '../../services/problems/problemsService.types';
+import { getServerAuthConfig } from '../../server/bff';
+import { loadProblemDetailPage } from '../../ui/components/problems/problemDetailLoader';
 
 export const prerender = false;
 
 const { id } = Astro.params;
-const problemId = Number(id);
+const authConfig = getServerAuthConfig(Astro.cookies);
+const result = await loadProblemDetailPage(id, authConfig);
 
-let problem: ProblemDetail | null = null;
-let isNotFound = false;
+Astro.response.status = result.status;
 
-if (!id || Number.isNaN(problemId) || problemId <= 0) {
-  isNotFound = true;
-} else {
-  try {
-    const cookie = Astro.request.headers.get('cookie') ?? '';
-    const config = cookie ? { headers: { cookie } } : undefined;
-    problem = await problemsService.getProblemById(problemId, config);
-    if (!problem || !problem.id) {
-      isNotFound = true;
-    }
-  } catch {
-    isNotFound = true;
-  }
-}
-
-if (isNotFound) {
-  Astro.response.status = 404;
-}
-
-const pageTitle = problem
-  ? `${problem.id}. ${problem.title} | LeetCode SPA`
-  : 'Problem not found | LeetCode SPA';
+const pageTitle =
+  result.kind === 'ok'
+    ? `${result.problem.id}. ${result.problem.title} | LeetCode SPA`
+    : result.kind === 'not-found'
+      ? 'Problem not found | LeetCode SPA'
+      : 'Could not load problem | LeetCode SPA';
 ---
 
 {
-  isNotFound ? (
+  result.kind === 'not-found' ? (
     <AppLayout
       title={pageTitle}
       description="The problem you are looking for does not exist."
@@ -53,16 +37,31 @@ const pageTitle = problem
         ]}
       />
     </AppLayout>
+  ) : result.kind === 'error' ? (
+    <AppLayout
+      title={pageTitle}
+      description="The problem could not be loaded right now."
+    >
+      <ErrorMessage
+        code="503"
+        title="Could not load this problem"
+        message="Could not load this problem, try again."
+        actions={[
+          { label: 'Try again', href: Astro.url.pathname },
+          { label: 'Browse problems', href: '/problems' },
+        ]}
+      />
+    </AppLayout>
   ) : (
     <AppLayout
       title={pageTitle}
-      description={problem?.description?.slice(0, 160)}
+      description={result.problem.description?.slice(0, 160)}
     >
       <ProblemWorkspace
         client:load
-        problem={problem!}
-        prevProblemId={problemId > 1 ? problemId - 1 : undefined}
-        nextProblemId={problemId + 1}
+        problem={result.problem}
+        prevProblemId={result.prevProblemId}
+        nextProblemId={result.nextProblemId}
       />
     </AppLayout>
   )

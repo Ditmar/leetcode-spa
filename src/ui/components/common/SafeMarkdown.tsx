@@ -65,8 +65,8 @@ function parseInline(text: string): ReactNode[] {
     const linkMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
     if (linkMatch) {
       const [, label, url] = linkMatch;
-      // Sanitize URL against javascript:
-      const isSafe = /^(https?:\/\/|\/)/i.test(url.trim());
+      // Sanitize URL against javascript: and protocol-relative //evil.com links
+      const isSafe = /^(https?:\/\/|\/(?!\/))/i.test(url.trim());
       if (isSafe) {
         return (
           <Link

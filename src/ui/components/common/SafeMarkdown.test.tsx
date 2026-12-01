@@ -37,11 +37,16 @@ describe('SafeMarkdown', () => {
     expect(link).toHaveAttribute('href', 'https://leetcode.com');
   });
 
-  it('sanitizes dangerous javascript links and raw script tags', () => {
-    const markdown = 'Dangerous [click me](javascript:alert(1)) and <script>alert("xss")</script>';
+  it('sanitizes dangerous javascript and protocol-relative links and raw script tags', () => {
+    const markdown =
+      'Dangerous [click me](javascript:alert(1)), [evil](//evil.com), [relative](/problems/1), and <script>alert("xss")</script>';
     render(<SafeMarkdown content={markdown} />);
     expect(screen.queryByRole('link', { name: 'click me' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'evil' })).toBeNull();
     expect(screen.getByText(/click me/)).toBeInTheDocument();
+    expect(screen.getByText(/evil/)).toBeInTheDocument();
+    const relativeLink = screen.getByRole('link', { name: 'relative' });
+    expect(relativeLink).toHaveAttribute('href', '/problems/1');
     expect(screen.getByText(/<script>alert\("xss"\)<\/script>/)).toBeInTheDocument();
   });
 });
