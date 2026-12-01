@@ -5,12 +5,14 @@ import {
   Avatar,
   Box,
   Button,
+  Divider,
   IconButton,
   ListItemIcon,
   ListItemText,
   Menu,
   MenuItem,
   Tooltip,
+  Typography,
 } from '@mui/material';
 import { useMemo, useState } from 'react';
 
@@ -182,6 +184,21 @@ export default function UserMenu({
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
       >
+        {/* Identity header: disabled so it is not actionable or focusable, but kept fully
+            readable (MUI dims disabled items by default). */}
+        <MenuItem
+          disabled
+          data-testid="user-menu-identity"
+          sx={{ '&.Mui-disabled': { opacity: 1 }, display: 'block', maxWidth: 280 }}
+        >
+          <Typography variant="subtitle2" noWrap>
+            {user.username}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" noWrap>
+            {user.email}
+          </Typography>
+        </MenuItem>
+        <Divider />
         <MenuItem component="a" href={profileHref} onClick={handleClose}>
           Profile
         </MenuItem>
