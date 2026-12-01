@@ -65,6 +65,7 @@ export function ThemeMenuButton() {
           aria-haspopup="menu"
           aria-expanded={isThemeMenuOpen}
           data-testid="theme-toggle"
+          sx={{ color: 'var(--nav-text, #d1d5dc)' }}
         >
           {currentIcon}
         </IconButton>

@@ -40,7 +40,7 @@ const { code, title, message, actions = [] } = Astro.props;
     justify-items: center;
     gap: 12px;
     padding: 48px 16px;
-    color: #101828;
+    color: var(--foreground, #101828);
     text-align: center;
   }
 
@@ -57,7 +57,7 @@ const { code, title, message, actions = [] } = Astro.props;
 
   .error-page__copy {
     max-width: 480px;
-    color: #475467;
+    color: var(--muted-foreground, #475467);
     line-height: 1.6;
   }
 
@@ -74,18 +74,18 @@ const { code, title, message, actions = [] } = Astro.props;
     align-items: center;
     justify-content: center;
     min-height: 44px;
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--border, #cbd5e1);
     border-radius: 8px;
     padding: 0 20px;
-    background: #ffffff;
-    color: #111827;
+    background: var(--card, #ffffff);
+    color: var(--foreground, #111827);
     font-weight: 600;
     text-decoration: none;
   }
 
   .error-page__link--primary {
-    border-color: #111827;
-    background: #111827;
-    color: #ffffff;
+    border-color: var(--primary, #111827);
+    background: var(--primary, #111827);
+    color: var(--primary-foreground, #ffffff);
   }
 </style>
