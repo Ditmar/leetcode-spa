@@ -3,4 +3,5 @@ dist
 node_modules
 coverage
 storybook-static
+public/mockServiceWorker.js
 CHANGELOG.md
