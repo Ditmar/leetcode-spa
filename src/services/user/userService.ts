@@ -33,24 +33,34 @@ const createValidationError = (message: string): ApiError => ({
   message,
 });
 
-const formatDateLocal = (date: Date): string => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
+const formatDateUtc = (date: Date): string => {
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(date.getUTCDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+};
+
+const toUtcDateKey = (rawDate: string): string => {
+  if (/^\d{4}-\d{2}-\d{2}/.test(rawDate)) {
+    return rawDate.slice(0, 10);
+  }
+  const parsed = new Date(rawDate);
+  return Number.isNaN(parsed.getTime()) ? rawDate : formatDateUtc(parsed);
 };
 
 const normalizeHeatmap = (stats: UserStats): UserStats => {
   const heatmapByDate = new Map<string, number>();
-  stats.submissionHeatmap.forEach((day: { date: string; count: number }) => {
-    heatmapByDate.set(day.date, day.count);
+  (stats.submissionHeatmap ?? []).forEach((day: { date: string; count: number }) => {
+    const dateKey = toUtcDateKey(day.date);
+    heatmapByDate.set(dateKey, (heatmapByDate.get(dateKey) ?? 0) + day.count);
   });
 
-  const today = new Date();
+  const now = new Date();
+  const todayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const normalizedHeatmap = Array.from({ length: DAYS_IN_YEAR }, (_, index) => {
-    const date = new Date(today);
-    date.setDate(today.getDate() - (DAYS_IN_YEAR - 1 - index));
-    const dateKey = formatDateLocal(date);
+    const date = new Date(todayUtc);
+    date.setUTCDate(todayUtc.getUTCDate() - (DAYS_IN_YEAR - 1 - index));
+    const dateKey = formatDateUtc(date);
     return {
       date: dateKey,
       count: heatmapByDate.get(dateKey) ?? 0,
@@ -69,9 +79,8 @@ export const userService = {
     return response.data;
   },
 
-  getStats: async (userId?: string, config?: RequestConfig): Promise<UserStats> => {
-    const path = userId ? `/users/${userId}/stats` : '/users/me/stats';
-    const response = await apiClient.get<UserStats>(path, config);
+  getStats: async (config?: RequestConfig): Promise<UserStats> => {
+    const response = await apiClient.get<UserStats>('/users/me/stats', config);
     return normalizeHeatmap(response.data);
   },
 
@@ -164,10 +173,8 @@ export const userService = {
       );
     }
 
-    await apiClient.delete('/users/me', {
-      headers: {
-        'X-Confirmation-Password': payload.confirmationPassword,
-      },
+    await apiClient.delete('/users/me', undefined, {
+      confirmationPassword: payload.confirmationPassword,
     });
   },
 };

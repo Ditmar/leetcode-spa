@@ -168,8 +168,8 @@ export const apiClient = {
   patch<T>(path: string, body: unknown, config?: RequestConfig): Promise<ApiResponse<T>> {
     return request<T>('PATCH', path, body, config);
   },
-  delete<T>(path: string, config?: RequestConfig): Promise<ApiResponse<T>> {
-    return request<T>('DELETE', path, undefined, config);
+  delete<T>(path: string, config?: RequestConfig, body?: unknown): Promise<ApiResponse<T>> {
+    return request<T>('DELETE', path, body, config);
   },
 };
 
