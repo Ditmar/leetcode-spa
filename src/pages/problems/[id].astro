@@ -1,0 +1,68 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import ErrorMessage from '../../ui/components/common/ErrorMessage.astro';
+import ProblemWorkspace from '../../ui/components/problems/ProblemWorkspace';
+import { getServerAuthConfig } from '../../server/bff';
+import { loadProblemDetailPage } from '../../ui/components/problems/problemDetailLoader';
+
+export const prerender = false;
+
+const { id } = Astro.params;
+const authConfig = getServerAuthConfig(Astro.cookies);
+const result = await loadProblemDetailPage(id, authConfig);
+
+Astro.response.status = result.status;
+
+const pageTitle =
+  result.kind === 'ok'
+    ? `${result.problem.id}. ${result.problem.title} | LeetCode SPA`
+    : result.kind === 'not-found'
+      ? 'Problem not found | LeetCode SPA'
+      : 'Could not load problem | LeetCode SPA';
+---
+
+{
+  result.kind === 'not-found' ? (
+    <AppLayout
+      title={pageTitle}
+      description="The problem you are looking for does not exist."
+    >
+      <ErrorMessage
+        code="404"
+        title="Problem not found"
+        message={`Problem #${id ?? ''} could not be found or does not exist.`}
+        actions={[
+          { label: 'Browse problems', href: '/problems' },
+          { label: 'Go to home', href: '/' },
+        ]}
+      />
+    </AppLayout>
+  ) : result.kind === 'error' ? (
+    <AppLayout
+      title={pageTitle}
+      description="The problem could not be loaded right now."
+    >
+      <ErrorMessage
+        code="503"
+        title="Could not load this problem"
+        message="Could not load this problem, try again."
+        actions={[
+          { label: 'Try again', href: Astro.url.pathname },
+          { label: 'Browse problems', href: '/problems' },
+        ]}
+      />
+    </AppLayout>
+  ) : (
+    <AppLayout
+      title={pageTitle}
+      description={result.problem.description?.slice(0, 160)}
+    >
+      <ProblemWorkspace
+        client:load
+        problem={result.problem}
+        prevProblemId={result.prevProblemId}
+        nextProblemId={result.nextProblemId}
+      />
+    </AppLayout>
+  )
+}
