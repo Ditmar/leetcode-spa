@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { ProblemList } from './ProblemList';
 import { MOCK_PROBLEMS } from './ProblemList.constants';
 
-import type { Problem, ProblemListProps } from './ProblemList.types';
+import type { ProblemListProps } from './ProblemList.types';
+import type { Problem } from '../../types';
 import type { Meta, StoryObj } from '@storybook/react';
 import type { JSX } from 'react/jsx-runtime';
 
@@ -23,8 +24,8 @@ const meta: Meta<typeof ProblemList> = {
     problems: { table: { disable: true } },
     onSelectProblem: { table: { disable: true } },
     selectedProblemId: {
-      control: 'number',
-      description: 'ID of the currently selected problem',
+      control: 'text',
+      description: 'UUID of the currently selected problem',
     },
   },
 };
@@ -41,7 +42,7 @@ const InteractiveWrapper = (args: ProblemListProps) => {
 export const Default: Story = {
   args: {
     problems: MOCK_PROBLEMS,
-    selectedProblemId: 1,
+    selectedProblemId: MOCK_PROBLEMS[0].id,
   },
   render: (args: JSX.IntrinsicAttributes & ProblemListProps) => <InteractiveWrapper {...args} />,
 };
@@ -50,28 +51,37 @@ export const AllStatuses: Story = {
   args: {
     problems: [
       {
-        id: 1,
+        id: '550e8400-e29b-41d4-a716-446655440101',
+        slug: 'solved-problem',
+        number: 1,
         title: 'Solved Problem',
-        difficulty: 'Easy',
+        difficulty: 'easy',
+        tags: ['arrays'],
         acceptanceRate: 60.0,
         status: 'solved',
       },
       {
-        id: 2,
+        id: '550e8400-e29b-41d4-a716-446655440102',
+        slug: 'attempted-problem',
+        number: 2,
         title: 'Attempted Problem',
-        difficulty: 'Medium',
+        difficulty: 'medium',
+        tags: ['hash-table'],
         acceptanceRate: 45.0,
         status: 'attempted',
       },
       {
-        id: 3,
+        id: '550e8400-e29b-41d4-a716-446655440103',
+        slug: 'unsolved-problem',
+        number: 3,
         title: 'Unsolved Problem',
-        difficulty: 'Hard',
+        difficulty: 'hard',
+        tags: ['dynamic-programming'],
         acceptanceRate: 30.0,
         status: 'unsolved',
       },
     ] satisfies Problem[],
-    selectedProblemId: -1,
+    selectedProblemId: '',
   },
   render: (args: JSX.IntrinsicAttributes & ProblemListProps) => <InteractiveWrapper {...args} />,
   parameters: {
@@ -87,7 +97,7 @@ export const AllStatuses: Story = {
 export const SelectedItem: Story = {
   args: {
     problems: MOCK_PROBLEMS,
-    selectedProblemId: 3,
+    selectedProblemId: MOCK_PROBLEMS[2].id,
   },
   render: (args: JSX.IntrinsicAttributes & ProblemListProps) => <InteractiveWrapper {...args} />,
   parameters: {
@@ -103,7 +113,7 @@ export const SelectedItem: Story = {
 export const MobileDrawer: Story = {
   args: {
     problems: MOCK_PROBLEMS,
-    selectedProblemId: 1,
+    selectedProblemId: MOCK_PROBLEMS[0].id,
   },
   render: (args: JSX.IntrinsicAttributes & ProblemListProps) => <InteractiveWrapper {...args} />,
   parameters: {
@@ -120,7 +130,7 @@ export const MobileDrawer: Story = {
 export const EmptyList: Story = {
   args: {
     problems: [],
-    selectedProblemId: -1,
+    selectedProblemId: '',
   },
   render: (args: JSX.IntrinsicAttributes & ProblemListProps) => <InteractiveWrapper {...args} />,
   parameters: {

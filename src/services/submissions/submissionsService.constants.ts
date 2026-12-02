@@ -1,3 +1,5 @@
+import { ALLOWED_LANGUAGES, ExecutionStatus, type AllowedLanguage } from '../../types/submission';
+
 const getEnvNumber = (value: string | undefined, fallback: number): number => {
   const parsed = Number(value);
 
@@ -23,16 +25,4 @@ export const MAX_CODE_SIZE_BYTES = getEnvNumber(
   64 * 1024
 );
 
-export const ALLOWED_LANGUAGES = ['javascript', 'python', 'java', 'cpp'] as const;
-
-export type AllowedLanguage = (typeof ALLOWED_LANGUAGES)[number];
-
-export enum ExecutionStatus {
-  ACCEPTED = 'accepted',
-  WRONG_ANSWER = 'wrong_answer',
-  TIME_LIMIT_EXCEEDED = 'time_limit_exceeded',
-  RUNTIME_ERROR = 'runtime_error',
-  COMPILE_ERROR = 'compile_error',
-  PENDING = 'pending',
-  RUNNING = 'running',
-}
+export { ALLOWED_LANGUAGES, ExecutionStatus, type AllowedLanguage };

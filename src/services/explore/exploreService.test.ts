@@ -10,10 +10,10 @@ import type {
   TopicDetail,
   TopicFilters,
   TopicProgress,
-} from './exploreService.types';
+} from '../../types';
 
-const TOPIC_UUID = '550e8400-e29b-41d4-a716-446655440000';
-const PROBLEM_UUID = '660e8400-e29b-41d4-a716-446655440101';
+const TOPIC_UUID = '750e8400-e29b-41d4-a716-446655440001';
+const PROBLEM_UUID = '550e8400-e29b-41d4-a716-446655440101';
 
 function mockFetchOk<T>(data: T) {
   return vi.fn().mockResolvedValue({
@@ -35,6 +35,7 @@ function mockFetchError(status: number, statusText: string, body?: Record<string
 
 const topic: ExploreTopic = {
   id: TOPIC_UUID,
+  slug: 'arrays',
   title: 'Arrays',
   description: 'Practice array fundamentals',
   category: 'Data Structures',
@@ -51,6 +52,7 @@ const topicDetail: TopicDetail = {
     {
       id: PROBLEM_UUID,
       slug: 'two-sum',
+      number: 1,
       title: 'Two Sum',
       difficulty: 'easy',
       completed: true,
@@ -115,7 +117,7 @@ describe('exploreService.getTopics', () => {
     const fetchMock = mockFetchOk<ExploreTopic[]>([topic]);
     vi.stubGlobal('fetch', fetchMock);
 
-    const invalidFilters = { difficulty: 'Expert' } as unknown as TopicFilters;
+    const invalidFilters = { difficulty: 'expert' } as unknown as TopicFilters;
 
     await expect(exploreService.getTopics(invalidFilters)).rejects.toMatchObject({
       status: 400,

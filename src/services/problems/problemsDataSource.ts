@@ -16,6 +16,9 @@ export interface ProblemsDataSource {
  * The `PUBLIC_` prefix makes the flag readable both on the server (SSR) and in the browser.
  */
 export function isMockApiEnabled(): boolean {
+  if (import.meta.env.PROD) {
+    return false;
+  }
   const env = import.meta.env as Record<string, string | boolean | undefined>;
   return String(env.PUBLIC_USE_MOCK_API ?? '').toLowerCase() === 'true';
 }

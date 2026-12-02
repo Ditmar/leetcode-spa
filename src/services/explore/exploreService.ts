@@ -1,17 +1,20 @@
+import { EXPLORE_LEVELS } from '../../types';
 import { apiClient, isApiError } from '../api/apiClient';
 
 import type {
+  ApiError,
+  ExploreLevel,
   ExploreTopic,
   FiltersMetadata,
+  RequestConfig,
   TopicDetail,
   TopicDifficulty,
   TopicFilters,
   TopicProgress,
-} from './exploreService.types';
-import type { ApiError, RequestConfig } from '../api/apiClient';
+  UUID,
+} from '../../types';
 
 const EXPLORE_BASE_PATH = '/explore';
-const TOPIC_DIFFICULTIES: readonly TopicDifficulty[] = ['beginner', 'intermediate', 'advanced'];
 
 function createBadRequestError(message: string, details?: unknown): ApiError {
   return {
@@ -46,7 +49,10 @@ function validateTopicFilters(filters?: TopicFilters): void {
     throw createBadRequestError('Topic category filter must be a string', filters.category);
   }
 
-  if (filters.difficulty !== undefined && !TOPIC_DIFFICULTIES.includes(filters.difficulty)) {
+  if (
+    filters.difficulty !== undefined &&
+    !EXPLORE_LEVELS.includes(filters.difficulty as ExploreLevel)
+  ) {
     throw createBadRequestError(
       'Topic difficulty filter must be beginner, intermediate, or advanced',
       filters.difficulty
@@ -75,7 +81,7 @@ export async function getTopics(
 }
 
 /** `config`: server-side only, e.g. `getServerAuthConfig(Astro.cookies)` (SPA-003). */
-export async function getTopicById(id: string, config?: RequestConfig): Promise<TopicDetail> {
+export async function getTopicById(id: UUID, config?: RequestConfig): Promise<TopicDetail> {
   const response = await apiClient.get<TopicDetail>(
     `${EXPLORE_BASE_PATH}/topics/${encodeURIComponent(id)}`,
     config
@@ -92,8 +98,8 @@ export async function getFiltersMetadata(config?: RequestConfig): Promise<Filter
 }
 
 export async function updateProgress(
-  topicId: string,
-  problemId: string,
+  topicId: UUID,
+  problemId: UUID,
   completed: boolean
 ): Promise<TopicProgress> {
   try {
@@ -127,6 +133,7 @@ export const exploreService = {
 };
 
 export type {
+  ExploreLevel,
   ExploreTopic,
   FiltersMetadata,
   TopicDetail,

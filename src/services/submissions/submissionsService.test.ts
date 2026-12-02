@@ -18,6 +18,9 @@ vi.mock('../api/apiClient', () => ({
   },
 }));
 
+const PROBLEM_UUID = '550e8400-e29b-41d4-a716-446655440001';
+const PROBLEM_UUID_5 = '550e8400-e29b-41d4-a716-446655440005';
+
 describe('submissionsService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -34,7 +37,7 @@ describe('submissionsService', () => {
     });
 
     const result = await submissionsService.run({
-      problemId: 1,
+      problemId: PROBLEM_UUID,
       language: 'javascript',
       code: 'console.log("hello")',
     });
@@ -45,7 +48,7 @@ describe('submissionsService', () => {
       expect.objectContaining({
         code: 'console.log("hello")',
         language: 'javascript',
-        problemId: 1,
+        problemId: PROBLEM_UUID,
       }),
       { signal: undefined }
     );
@@ -61,7 +64,7 @@ describe('submissionsService', () => {
         testResults: [],
         language: 'javascript',
         code: 'test',
-        problemId: 1,
+        problemId: PROBLEM_UUID,
         submittedAt: new Date().toISOString(),
         totalTests: 10,
         passedTests: 10,
@@ -69,7 +72,7 @@ describe('submissionsService', () => {
     });
 
     const result = await submissionsService.submit({
-      problemId: 1,
+      problemId: PROBLEM_UUID,
       language: 'javascript',
       code: 'console.log("hello")',
     });
@@ -95,7 +98,7 @@ describe('submissionsService', () => {
         testResults: [],
         language: 'javascript',
         code: 'test',
-        problemId: 1,
+        problemId: PROBLEM_UUID,
         submittedAt: new Date().toISOString(),
         totalTests: 10,
         passedTests: 10,
@@ -103,7 +106,7 @@ describe('submissionsService', () => {
     });
 
     const result = await submissionsService.submit({
-      problemId: 1,
+      problemId: PROBLEM_UUID,
       language: 'javascript',
       code: 'console.log("test")',
     });
@@ -131,7 +134,7 @@ describe('submissionsService', () => {
         testResults: [],
         language: 'javascript',
         code: 'test',
-        problemId: 1,
+        problemId: PROBLEM_UUID,
         submittedAt: new Date().toISOString(),
         totalTests: 10,
         passedTests: 0,
@@ -140,7 +143,7 @@ describe('submissionsService', () => {
 
     const expectation = expect(
       submissionsService.submit({
-        problemId: 1,
+        problemId: PROBLEM_UUID,
         language: 'javascript',
         code: 'while(true){}',
       })
@@ -149,7 +152,6 @@ describe('submissionsService', () => {
       status: 408,
     });
 
-    // Advance fake timers through all growing intervals
     let totalDelay = 0;
     for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS - 1; attempt += 1) {
       totalDelay += Math.min(
@@ -172,7 +174,7 @@ describe('submissionsService', () => {
 
     await expect(
       submissionsService.run({
-        problemId: 1,
+        problemId: PROBLEM_UUID,
         language: 'javascript',
         code: 'return 1;',
       })
@@ -192,7 +194,7 @@ describe('submissionsService', () => {
 
     await expect(
       submissionsService.submit({
-        problemId: 1,
+        problemId: PROBLEM_UUID,
         language: 'javascript',
         code: 'return 1;',
       })
@@ -213,7 +215,6 @@ describe('submissionsService', () => {
       },
     });
 
-    // apiClient returns this exact object when a request in flight is aborted
     vi.mocked(apiClient.get).mockRejectedValue({
       status: 0,
       code: 'UNKNOWN_ERROR',
@@ -223,7 +224,7 @@ describe('submissionsService', () => {
     await expect(
       submissionsService.submit(
         {
-          problemId: 1,
+          problemId: PROBLEM_UUID,
           language: 'javascript',
           code: 'return 1;',
         },
@@ -253,7 +254,7 @@ describe('submissionsService', () => {
     const pythonIndentedCode = '    def solution():\n        return True\n';
 
     await submissionsService.run({
-      problemId: 1,
+      problemId: PROBLEM_UUID,
       language: 'python',
       code: pythonIndentedCode,
     });
@@ -272,7 +273,7 @@ describe('submissionsService', () => {
 
     await expect(
       submissionsService.run({
-        problemId: 1,
+        problemId: PROBLEM_UUID,
         language: 'javascript',
         code: '     \n\t  ',
       })
@@ -291,7 +292,7 @@ describe('submissionsService', () => {
 
     await expect(
       submissionsService.run({
-        problemId: 1,
+        problemId: PROBLEM_UUID,
         language: 'javascript',
         code: largeCode,
       })
@@ -307,7 +308,7 @@ describe('submissionsService', () => {
   it('should throw on invalid language', async () => {
     await expect(
       submissionsService.run({
-        problemId: 1,
+        problemId: PROBLEM_UUID,
         language: 'ruby' as never,
         code: 'puts "hello"',
       })
@@ -331,7 +332,7 @@ describe('submissionsService', () => {
     await expect(
       submissionsService.submit(
         {
-          problemId: 1,
+          problemId: PROBLEM_UUID,
           language: 'javascript',
           code: 'console.log("running");',
         },
@@ -363,7 +364,7 @@ describe('submissionsService', () => {
         testResults: [],
         language: 'javascript',
         code: 'test',
-        problemId: 1,
+        problemId: PROBLEM_UUID,
         submittedAt: new Date().toISOString(),
         totalTests: 10,
         passedTests: 0,
@@ -372,21 +373,18 @@ describe('submissionsService', () => {
 
     const promise = submissionsService.submit(
       {
-        problemId: 1,
+        problemId: PROBLEM_UUID,
         language: 'javascript',
         code: 'console.log("running");',
       },
       controller.signal
     );
 
-    // Let the first poll resolve, entering sleep
     await vi.advanceTimersByTimeAsync(0);
     expect(apiClient.get).toHaveBeenCalledTimes(1);
 
-    // Advance part of the sleep interval
     await vi.advanceTimersByTimeAsync(500);
 
-    // Abort while sleep is waiting
     controller.abort();
 
     await expect(promise).rejects.toMatchObject({
@@ -394,7 +392,6 @@ describe('submissionsService', () => {
       status: 0,
     });
 
-    // Advance remaining time to ensure polling stopped completely
     await vi.advanceTimersByTimeAsync(5000);
     expect(apiClient.get).toHaveBeenCalledTimes(1);
 
@@ -414,7 +411,7 @@ describe('submissionsService', () => {
 
     await submissionsService.run(
       {
-        problemId: 1,
+        problemId: PROBLEM_UUID,
         language: 'javascript',
         code: 'console.log(1)',
       },
@@ -427,7 +424,7 @@ describe('submissionsService', () => {
 
     await submissionsService.submit(
       {
-        problemId: 1,
+        problemId: PROBLEM_UUID,
         language: 'javascript',
         code: 'console.log(2)',
       },
@@ -439,12 +436,12 @@ describe('submissionsService', () => {
     });
   });
 
-  it('should build filters correctly for getHistory', async () => {
+  it('should build filters correctly for getHistory using pageSize', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({
-      data: {
-        items: [],
+      data: [],
+      meta: {
         page: 1,
-        limit: 10,
+        pageSize: 10,
         total: 0,
         totalPages: 0,
       },
@@ -452,24 +449,24 @@ describe('submissionsService', () => {
 
     await submissionsService.getHistory({
       page: 1,
-      limit: 10,
-      problemId: 5,
+      pageSize: 10,
+      problemId: PROBLEM_UUID_5,
       language: 'javascript',
       status: ExecutionStatus.ACCEPTED,
     });
 
     expect(apiClient.get).toHaveBeenCalledWith(
-      '/submissions?page=1&limit=10&problemId=5&language=javascript&status=accepted',
+      `/submissions?page=1&pageSize=10&problemId=${PROBLEM_UUID_5}&language=javascript&status=accepted`,
       { signal: undefined }
     );
   });
 
   it('should get submission history with filters', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({
-      data: {
-        items: [],
+      data: [],
+      meta: {
         page: 1,
-        limit: 10,
+        pageSize: 10,
         total: 0,
         totalPages: 0,
       },
@@ -480,7 +477,7 @@ describe('submissionsService', () => {
       language: 'javascript',
     });
 
-    expect(result.page).toBe(1);
+    expect(result.meta.page).toBe(1);
     expect(apiClient.get).toHaveBeenCalledWith('/submissions?page=1&language=javascript', {
       signal: undefined,
     });
