@@ -6,12 +6,18 @@ import { describe, expect, it } from 'vitest';
 
 import { ProblemWorkspaceView } from './ProblemWorkspace';
 
-import type { ProblemDetail } from '../../../services/problems/problemsService.types';
+import type { ProblemDetail } from '../../../types';
+
+const ID_1 = '550e8400-e29b-41d4-a716-446655440001';
+const ID_2 = '550e8400-e29b-41d4-a716-446655440002';
+const ID_3 = '550e8400-e29b-41d4-a716-446655440003';
 
 const mockProblem: ProblemDetail = {
-  id: 1,
+  id: ID_1,
+  slug: 'two-sum',
+  number: 1,
   title: 'Two Sum',
-  difficulty: 'Easy',
+  difficulty: 'easy',
   tags: ['Array', 'Hash Table'],
   description: 'Given an array of integers `nums` and an integer `target`, return indices.',
   examples: [
@@ -23,32 +29,32 @@ const mockProblem: ProblemDetail = {
   ],
   constraints: ['2 <= nums.length <= 10^4'],
   starterCode: 'function twoSum(nums, target) {\n  // Code\n}',
-  acceptance: 49.5,
+  acceptanceRate: 49.5,
 };
 
 describe('ProblemWorkspaceView', () => {
   it('renders problem header with title, difficulty, and navigation links', () => {
     render(
-      <ProblemWorkspaceView problem={mockProblem} prevProblemId={undefined} nextProblemId={2} />
+      <ProblemWorkspaceView problem={mockProblem} prevProblemId={undefined} nextProblemId={ID_2} />
     );
 
     expect(screen.getAllByText('1. Two Sum').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Easy').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByTestId('back-to-problems')).toHaveAttribute('href', '/problems');
-    expect(screen.getByTestId('next-problem-link')).toHaveAttribute('href', '/problems/2');
+    expect(screen.getByTestId('next-problem-link')).toHaveAttribute('href', `/problems/${ID_2}`);
   });
 
   it('renders previous problem link when prevProblemId is provided', () => {
     render(
       <ProblemWorkspaceView
-        problem={{ ...mockProblem, id: 2 }}
-        prevProblemId={1}
-        nextProblemId={3}
+        problem={{ ...mockProblem, id: ID_2, number: 2 }}
+        prevProblemId={ID_1}
+        nextProblemId={ID_3}
       />
     );
 
-    expect(screen.getByTestId('prev-problem-link')).toHaveAttribute('href', '/problems/1');
-    expect(screen.getByTestId('next-problem-link')).toHaveAttribute('href', '/problems/3');
+    expect(screen.getByTestId('prev-problem-link')).toHaveAttribute('href', `/problems/${ID_1}`);
+    expect(screen.getByTestId('next-problem-link')).toHaveAttribute('href', `/problems/${ID_3}`);
   });
 
   it('allows switching between Description and Submissions tabs', async () => {

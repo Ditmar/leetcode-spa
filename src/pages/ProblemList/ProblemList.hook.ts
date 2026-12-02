@@ -7,7 +7,8 @@ import { problemListTokens } from '../../style-library/theme/theme';
 
 import { STATUS_COLOR_MAP, DIFFICULTY_COLOR_MAP } from './ProblemList.constants';
 
-import type { ProblemDifficulty, ProblemStatus, UseProblemListReturn } from './ProblemList.types';
+import type { UseProblemListReturn } from './ProblemList.types';
+import type { Difficulty, ProblemStatus, UUID } from '../../types';
 import type { SvgIconProps } from '@mui/material';
 
 const STATUS_ICON_MAP: Record<ProblemStatus, React.ComponentType<SvgIconProps>> = {
@@ -22,7 +23,7 @@ const STATUS_ARIA_LABEL: Record<ProblemStatus, string> = {
   unsolved: 'Unsolved',
 } as const;
 
-export function useProblemList(selectedProblemId: number): UseProblemListReturn {
+export function useProblemList(selectedProblemId: UUID): UseProblemListReturn {
   const iconSx = { fontSize: `${problemListTokens.dimensions.statusIconSize}px` };
 
   const getStatusIcon = React.useCallback((status: ProblemStatus): React.ReactElement => {
@@ -38,13 +39,12 @@ export function useProblemList(selectedProblemId: number): UseProblemListReturn 
   }, []);
 
   const getDifficultyColor = React.useCallback(
-    (difficulty: ProblemDifficulty): 'success' | 'warning' | 'error' =>
-      DIFFICULTY_COLOR_MAP[difficulty],
+    (difficulty: Difficulty): 'success' | 'warning' | 'error' => DIFFICULTY_COLOR_MAP[difficulty],
     []
   );
 
   const isSelected = React.useCallback(
-    (id: number): boolean => id === selectedProblemId,
+    (id: UUID): boolean => id === selectedProblemId,
     [selectedProblemId]
   );
 

@@ -1,15 +1,6 @@
-/**
- * User shape the SPA expects (src/services/auth/authService.types.ts → AuthUser).
- * The API today returns `name` instead of `username` and no `role` (API-028),
- * so the BFF maps it here.
- */
-export interface AuthUser {
-  id: string;
-  username: string;
-  email: string;
-  avatarUrl?: string;
-  role: 'user' | 'admin';
-}
+import type { AuthUser } from '../../../types/auth';
+
+export type { AuthUser };
 
 /**
  * What the browser receives from /api/auth/login, /signup and /me.
