@@ -83,6 +83,17 @@ describe('exploreService.getTopics', () => {
     expect(url).toBe('/api/explore/topics?category=Data+Structures&difficulty=Beginner');
   });
 
+  it('forwards optional RequestConfig headers for SSR progress lookup', async () => {
+    const fetchMock = mockFetchOk<ExploreTopic[]>([topic]);
+    vi.stubGlobal('fetch', fetchMock);
+
+    await exploreService.getTopics(undefined, { headers: { Authorization: 'Bearer token-123' } });
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/explore/topics');
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer token-123');
+  });
+
   it('throws BAD_REQUEST before calling the API when category has an invalid type', async () => {
     const fetchMock = mockFetchOk<ExploreTopic[]>([topic]);
     vi.stubGlobal('fetch', fetchMock);
@@ -156,6 +167,17 @@ describe('exploreService.getFiltersMetadata', () => {
       categories: ['Arrays', 'Graphs', 'Trees'],
       difficulties: ['Advanced', 'Beginner', 'Intermediate'],
     });
+  });
+
+  it('forwards optional RequestConfig to metadata endpoint', async () => {
+    const fetchMock = mockFetchOk<FiltersMetadata>({ categories: [], difficulties: [] });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await exploreService.getFiltersMetadata({ headers: { Authorization: 'Bearer ssr' } });
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/explore/metadata');
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer ssr');
   });
 });
 
