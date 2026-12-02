@@ -143,3 +143,50 @@
   font-size: 0.9rem;
   line-height: 1.45;
 }
+
+.dark .auth-modal,
+[data-theme='dark'] .auth-modal {
+  color: var(--foreground, #fafafa);
+}
+
+.dark .auth-modal__dialog,
+[data-theme='dark'] .auth-modal__dialog {
+  border-color: var(--border, #2a2a2a);
+  background: #141822;
+}
+
+.dark .auth-modal__close,
+[data-theme='dark'] .auth-modal__close,
+.dark .auth-modal__tabs button,
+[data-theme='dark'] .auth-modal__tabs button {
+  border-color: var(--border, #2a2a2a);
+  background: #1e2433;
+  color: #e2e8f0;
+}
+
+.dark .auth-modal__tabs button[aria-pressed='true'],
+[data-theme='dark'] .auth-modal__tabs button[aria-pressed='true'] {
+  border-color: #3b82f6;
+  background: rgba(37, 99, 235, 0.2);
+  color: #93c5fd;
+}
+
+.dark .auth-modal__copy,
+[data-theme='dark'] .auth-modal__copy,
+.dark .auth-modal__form label,
+[data-theme='dark'] .auth-modal__form label {
+  color: #cbd5e1;
+}
+
+.dark .auth-modal__form input,
+[data-theme='dark'] .auth-modal__form input {
+  border-color: var(--border, #2a2a2a);
+  background: #0f131c;
+  color: #fafafa;
+}
+
+.dark .auth-modal__form button,
+[data-theme='dark'] .auth-modal__form button {
+  background: #2563eb;
+  color: #ffffff;
+}
