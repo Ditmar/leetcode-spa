@@ -1,4 +1,21 @@
 import '@testing-library/jest-dom';
+import { afterAll, afterEach, beforeAll } from 'vitest';
+
+import { resetMockAuthState } from '../mocks';
+import { server } from '../mocks/server';
+
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: 'bypass' });
+});
+
+afterEach(() => {
+  server.resetHandlers();
+  resetMockAuthState();
+});
+
+afterAll(() => {
+  server.close();
+});
 
 // Configuración global para los tests
 global.ResizeObserver = class ResizeObserver {
