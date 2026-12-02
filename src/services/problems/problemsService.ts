@@ -135,13 +135,9 @@ async function getTags(config?: RequestConfig): Promise<string[]> {
  * `Authorization`, not cookies, so a raw cookie string is no longer accepted (SPA-003).
  */
 async function getStats(config?: RequestConfig): Promise<ProblemStats> {
-  try {
-    const response = await apiClient.get<ProblemStats>('/problems/stats', config);
+  const response = await apiClient.get<ProblemStats>('/problems/stats', config);
 
-    return response.data;
-  } catch {
-    throw new Error('Failed to fetch problem stats');
-  }
+  return response.data;
 }
 
 export const problemsService = {
