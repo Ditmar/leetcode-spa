@@ -30,10 +30,10 @@ const links = [
     align-items: center;
     justify-content: space-between;
     gap: 12px 24px;
-    border-top: 1px solid #e2e8f0;
+    border-top: 1px solid var(--border, #e2e8f0);
     padding: 20px clamp(16px, 4vw, 64px);
-    background: #ffffff;
-    color: #475467;
+    background: var(--card, #ffffff);
+    color: var(--muted-foreground, #475467);
     font-size: 0.9rem;
   }
 
@@ -50,7 +50,7 @@ const links = [
   }
 
   .site-footer a:hover {
-    color: #111827;
+    color: var(--foreground, #111827);
     text-decoration: underline;
   }
 </style>
