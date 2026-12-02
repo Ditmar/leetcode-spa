@@ -1,0 +1,33 @@
+{
+  "recordedOn": "2026-12-02",
+  "scope": "Local Docker Desktop smoke test; not production VM capacity",
+  "host": {
+    "os": "Windows",
+    "release": "10.0.26300",
+    "architecture": "x64",
+    "cpu": "AMD Ryzen 5 7535HS with Radeon Graphics",
+    "logicalCpus": 12,
+    "memoryBytes": 7860391936
+  },
+  "docker": {
+    "desktopVersion": "4.100.1 (247138)",
+    "engineVersion": "29.9.3",
+    "composeVersion": "5.7.1",
+    "os": "linux",
+    "architecture": "x86_64",
+    "kernel": "6.6.87.2-microsoft-standard-WSL2",
+    "cgroupVersion": 2,
+    "logicalCpus": 12,
+    "memoryBytes": 3744686080,
+    "image": "ghcr.io/engineer-man/piston@sha256:2f66b7456189c4d713aa986d98eccd0b6ee16d26c7ec5f21b30e942756fd127a"
+  },
+  "client": {
+    "nodeVersion": "v26.13.1",
+    "transport": "HTTP over loopback to Docker published port 2000"
+  },
+  "cost": {
+    "cloudResourcesProvisioned": false,
+    "cloudChargeForThisRunUsd": 0,
+    "excludes": "Existing hardware, electricity and internet service"
+  }
+}
