@@ -1,0 +1,579 @@
+{
+  "measuredAt": "2026-12-02T22:17:29.482Z",
+  "clientNode": "v26.13.1",
+  "limits": {
+    "compile_timeout": 10000,
+    "compile_cpu_time": 10000,
+    "run_timeout": 3000,
+    "run_cpu_time": 3000,
+    "compile_memory_limit": 536870912,
+    "run_memory_limit": 268435456
+  },
+  "maxCodeBytes": 65536,
+  "maxStreamBytes": 16384,
+  "installed": [
+    {
+      "language": "javascript",
+      "version": "20.11.1",
+      "aliases": ["node-javascript", "node-js", "javascript", "js"],
+      "runtime": "node"
+    },
+    {
+      "language": "python",
+      "version": "3.12.0",
+      "aliases": ["py", "py3", "python3", "python3.12"]
+    },
+    {
+      "language": "java",
+      "version": "15.0.2",
+      "aliases": []
+    },
+    {
+      "language": "c",
+      "version": "10.2.0",
+      "aliases": ["gcc"],
+      "runtime": "gcc"
+    },
+    {
+      "language": "c++",
+      "version": "10.2.0",
+      "aliases": ["cpp", "g++"],
+      "runtime": "gcc"
+    },
+    {
+      "language": "d",
+      "version": "10.2.0",
+      "aliases": ["gdc"],
+      "runtime": "gcc"
+    },
+    {
+      "language": "fortran",
+      "version": "10.2.0",
+      "aliases": ["fortran", "f90"],
+      "runtime": "gcc"
+    }
+  ],
+  "results": [
+    {
+      "language": "javascript",
+      "version": "20.11.1",
+      "runMemoryBytes": 268435456,
+      "passed": true,
+      "medianHttpWallMs": 218.44389999999976,
+      "maxHttpWallMs": 1089.1979999999999,
+      "samples": [
+        {
+          "attempt": 1,
+          "httpWallMs": 1089.1979999999999,
+          "passed": true,
+          "result": {
+            "run": {
+              "signal": null,
+              "stdout": "hi\n",
+              "stderr": "",
+              "code": 0,
+              "output": "hi\n",
+              "memory": 42216000,
+              "message": null,
+              "status": null,
+              "cpu_time": 593,
+              "wall_time": 767
+            },
+            "language": "javascript",
+            "version": "20.11.1"
+          }
+        },
+        {
+          "attempt": 2,
+          "httpWallMs": 251.47780000000012,
+          "passed": true,
+          "result": {
+            "run": {
+              "signal": null,
+              "stdout": "hi\n",
+              "stderr": "",
+              "code": 0,
+              "output": "hi\n",
+              "memory": 7376000,
+              "message": null,
+              "status": null,
+              "cpu_time": 124,
+              "wall_time": 175
+            },
+            "language": "javascript",
+            "version": "20.11.1"
+          }
+        },
+        {
+          "attempt": 3,
+          "httpWallMs": 178.88149999999996,
+          "passed": true,
+          "result": {
+            "run": {
+              "signal": null,
+              "stdout": "hi\n",
+              "stderr": "",
+              "code": 0,
+              "output": "hi\n",
+              "memory": 7056000,
+              "message": null,
+              "status": null,
+              "cpu_time": 91,
+              "wall_time": 110
+            },
+            "language": "javascript",
+            "version": "20.11.1"
+          }
+        },
+        {
+          "attempt": 4,
+          "httpWallMs": 186.69320000000016,
+          "passed": true,
+          "result": {
+            "run": {
+              "signal": null,
+              "stdout": "hi\n",
+              "stderr": "",
+              "code": 0,
+              "output": "hi\n",
+              "memory": 7124000,
+              "message": null,
+              "status": null,
+              "cpu_time": 85,
+              "wall_time": 129
+            },
+            "language": "javascript",
+            "version": "20.11.1"
+          }
+        },
+        {
+          "attempt": 5,
+          "httpWallMs": 218.44389999999976,
+          "passed": true,
+          "result": {
+            "run": {
+              "signal": null,
+              "stdout": "hi\n",
+              "stderr": "",
+              "code": 0,
+              "output": "hi\n",
+              "memory": 7384000,
+              "message": null,
+              "status": null,
+              "cpu_time": 107,
+              "wall_time": 157
+            },
+            "language": "javascript",
+            "version": "20.11.1"
+          }
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "version": "3.12.0",
+      "runMemoryBytes": 268435456,
+      "passed": true,
+      "medianHttpWallMs": 110.07929999999988,
+      "maxHttpWallMs": 240.89629999999988,
+      "samples": [
+        {
+          "attempt": 1,
+          "httpWallMs": 240.89629999999988,
+          "passed": true,
+          "result": {
+            "run": {
+              "signal": null,
+              "stdout": "hi\n",
+              "stderr": "",
+              "code": 0,
+              "output": "hi\n",
+              "memory": 10784000,
+              "message": null,
+              "status": null,
+              "cpu_time": 120,
+              "wall_time": 173
+            },
+            "language": "python",
+            "version": "3.12.0"
+          }
+        },
+        {
+          "attempt": 2,
+          "httpWallMs": 100.66329999999971,
+          "passed": true,
+          "result": {
+            "run": {
+              "signal": null,
+              "stdout": "hi\n",
+              "stderr": "",
+              "code": 0,
+              "output": "hi\n",
+              "memory": 3856000,
+              "message": null,
+              "status": null,
+              "cpu_time": 37,
+              "wall_time": 61
+            },
+            "language": "python",
+            "version": "3.12.0"
+          }
+        },
+        {
+          "attempt": 3,
+          "httpWallMs": 110.07929999999988,
+          "passed": true,
+          "result": {
+            "run": {
+              "signal": null,
+              "stdout": "hi\n",
+              "stderr": "",
+              "code": 0,
+              "output": "hi\n",
+              "memory": 3604000,
+              "message": null,
+              "status": null,
+              "cpu_time": 32,
+              "wall_time": 59
+            },
+            "language": "python",
+            "version": "3.12.0"
+          }
+        },
+        {
+          "attempt": 4,
+          "httpWallMs": 85.8784999999998,
+          "passed": true,
+          "result": {
+            "run": {
+              "signal": null,
+              "stdout": "hi\n",
+              "stderr": "",
+              "code": 0,
+              "output": "hi\n",
+              "memory": 3600000,
+              "message": null,
+              "status": null,
+              "cpu_time": 35,
+              "wall_time": 50
+            },
+            "language": "python",
+            "version": "3.12.0"
+          }
+        },
+        {
+          "attempt": 5,
+          "httpWallMs": 128.5592999999999,
+          "passed": true,
+          "result": {
+            "run": {
+              "signal": null,
+              "stdout": "hi\n",
+              "stderr": "",
+              "code": 0,
+              "output": "hi\n",
+              "memory": 3484000,
+              "message": null,
+              "status": null,
+              "cpu_time": 29,
+              "wall_time": 49
+            },
+            "language": "python",
+            "version": "3.12.0"
+          }
+        }
+      ]
+    },
+    {
+      "language": "java",
+      "version": "15.0.2",
+      "runMemoryBytes": 536870912,
+      "passed": true,
+      "medianHttpWallMs": 1349.5313999999998,
+      "maxHttpWallMs": 1617.8809,
+      "samples": [
+        {
+          "attempt": 1,
+          "httpWallMs": 1492.6108999999997,
+          "passed": true,
+          "result": {
+            "run": {
+              "signal": null,
+              "stdout": "hi\n",
+              "stderr": "",
+              "code": 0,
+              "output": "hi\n",
+              "memory": 88208000,
+              "message": null,
+              "status": null,
+              "cpu_time": 1971,
+              "wall_time": 1459
+            },
+            "language": "java",
+            "version": "15.0.2"
+          }
+        },
+        {
+          "attempt": 2,
+          "httpWallMs": 1261.0182000000004,
+          "passed": true,
+          "result": {
+            "run": {
+              "signal": null,
+              "stdout": "hi\n",
+              "stderr": "",
+              "code": 0,
+              "output": "hi\n",
+              "memory": 46640000,
+              "message": null,
+              "status": null,
+              "cpu_time": 1805,
+              "wall_time": 1227
+            },
+            "language": "java",
+            "version": "15.0.2"
+          }
+        },
+        {
+          "attempt": 3,
+          "httpWallMs": 1617.8809,
+          "passed": true,
+          "result": {
+            "run": {
+              "signal": null,
+              "stdout": "hi\n",
+              "stderr": "",
+              "code": 0,
+              "output": "hi\n",
+              "memory": 46020000,
+              "message": null,
+              "status": null,
+              "cpu_time": 1367,
+              "wall_time": 1081
+            },
+            "language": "java",
+            "version": "15.0.2"
+          }
+        },
+        {
+          "attempt": 4,
+          "httpWallMs": 811.6860000000006,
+          "passed": true,
+          "result": {
+            "run": {
+              "signal": null,
+              "stdout": "hi\n",
+              "stderr": "",
+              "code": 0,
+              "output": "hi\n",
+              "memory": 45784000,
+              "message": null,
+              "status": null,
+              "cpu_time": 1139,
+              "wall_time": 686
+            },
+            "language": "java",
+            "version": "15.0.2"
+          }
+        },
+        {
+          "attempt": 5,
+          "httpWallMs": 1349.5313999999998,
+          "passed": true,
+          "result": {
+            "run": {
+              "signal": null,
+              "stdout": "hi\n",
+              "stderr": "",
+              "code": 0,
+              "output": "hi\n",
+              "memory": 47788000,
+              "message": null,
+              "status": null,
+              "cpu_time": 1478,
+              "wall_time": 947
+            },
+            "language": "java",
+            "version": "15.0.2"
+          }
+        }
+      ]
+    },
+    {
+      "language": "cpp",
+      "version": "10.2.0",
+      "runMemoryBytes": 268435456,
+      "passed": true,
+      "medianHttpWallMs": 1056.3336999999992,
+      "maxHttpWallMs": 5727.6911,
+      "samples": [
+        {
+          "attempt": 1,
+          "httpWallMs": 5727.6911,
+          "passed": true,
+          "result": {
+            "compile": {
+              "signal": null,
+              "stdout": "",
+              "stderr": "",
+              "code": 0,
+              "output": "",
+              "memory": 46068000,
+              "message": null,
+              "status": null,
+              "cpu_time": 3391,
+              "wall_time": 5421
+            },
+            "run": {
+              "signal": null,
+              "stdout": "hi\n",
+              "stderr": "",
+              "code": 0,
+              "output": "hi\n",
+              "memory": 1696000,
+              "message": null,
+              "status": null,
+              "cpu_time": 19,
+              "wall_time": 48
+            },
+            "language": "c++",
+            "version": "10.2.0"
+          }
+        },
+        {
+          "attempt": 2,
+          "httpWallMs": 1056.3336999999992,
+          "passed": true,
+          "result": {
+            "compile": {
+              "signal": null,
+              "stdout": "",
+              "stderr": "",
+              "code": 0,
+              "output": "",
+              "memory": 39328000,
+              "message": null,
+              "status": null,
+              "cpu_time": 554,
+              "wall_time": 576
+            },
+            "run": {
+              "signal": null,
+              "stdout": "hi\n",
+              "stderr": "",
+              "code": 0,
+              "output": "hi\n",
+              "memory": 1512000,
+              "message": null,
+              "status": null,
+              "cpu_time": 113,
+              "wall_time": 135
+            },
+            "language": "c++",
+            "version": "10.2.0"
+          }
+        },
+        {
+          "attempt": 3,
+          "httpWallMs": 1248.7307999999975,
+          "passed": true,
+          "result": {
+            "compile": {
+              "signal": null,
+              "stdout": "",
+              "stderr": "",
+              "code": 0,
+              "output": "",
+              "memory": 39256000,
+              "message": null,
+              "status": null,
+              "cpu_time": 655,
+              "wall_time": 689
+            },
+            "run": {
+              "signal": null,
+              "stdout": "hi\n",
+              "stderr": "",
+              "code": 0,
+              "output": "hi\n",
+              "memory": 1040000,
+              "message": null,
+              "status": null,
+              "cpu_time": 10,
+              "wall_time": 47
+            },
+            "language": "c++",
+            "version": "10.2.0"
+          }
+        },
+        {
+          "attempt": 4,
+          "httpWallMs": 626.4004999999997,
+          "passed": true,
+          "result": {
+            "compile": {
+              "signal": null,
+              "stdout": "",
+              "stderr": "",
+              "code": 0,
+              "output": "",
+              "memory": 39236000,
+              "message": null,
+              "status": null,
+              "cpu_time": 488,
+              "wall_time": 516
+            },
+            "run": {
+              "signal": null,
+              "stdout": "hi\n",
+              "stderr": "",
+              "code": 0,
+              "output": "hi\n",
+              "memory": 1032000,
+              "message": null,
+              "status": null,
+              "cpu_time": 24,
+              "wall_time": 35
+            },
+            "language": "c++",
+            "version": "10.2.0"
+          }
+        },
+        {
+          "attempt": 5,
+          "httpWallMs": 1033.8552999999993,
+          "passed": true,
+          "result": {
+            "compile": {
+              "signal": null,
+              "stdout": "",
+              "stderr": "",
+              "code": 0,
+              "output": "",
+              "memory": 39436000,
+              "message": null,
+              "status": null,
+              "cpu_time": 549,
+              "wall_time": 586
+            },
+            "run": {
+              "signal": null,
+              "stdout": "hi\n",
+              "stderr": "",
+              "code": 0,
+              "output": "hi\n",
+              "memory": 1204000,
+              "message": null,
+              "status": null,
+              "cpu_time": 99,
+              "wall_time": 131
+            },
+            "language": "c++",
+            "version": "10.2.0"
+          }
+        }
+      ]
+    }
+  ],
+  "passed": true
+}

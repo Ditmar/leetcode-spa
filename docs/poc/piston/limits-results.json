@@ -1,0 +1,60 @@
+{
+  "measuredAt": "2026-12-02T22:18:03.443Z",
+  "limits": {
+    "compile_timeout": 10000,
+    "compile_cpu_time": 10000,
+    "run_timeout": 3000,
+    "run_cpu_time": 3000,
+    "compile_memory_limit": 536870912,
+    "run_memory_limit": 268435456
+  },
+  "results": [
+    {
+      "name": "infinite-loop",
+      "source": "while True:\n    pass\n",
+      "expectedStatus": "TO",
+      "httpWallMs": 3132.1319,
+      "passed": true,
+      "result": {
+        "run": {
+          "signal": "SIGKILL",
+          "stdout": "",
+          "stderr": "",
+          "code": null,
+          "output": "",
+          "memory": 6404000,
+          "message": "Time limit exceeded (wall clock)",
+          "status": "TO",
+          "cpu_time": 3078,
+          "wall_time": 3102
+        },
+        "language": "python",
+        "version": "3.12.0"
+      }
+    },
+    {
+      "name": "oversized-stdout",
+      "source": "print(\"x\" * 20000)\n",
+      "expectedStatus": "OL",
+      "httpWallMs": 100.12710000000015,
+      "passed": true,
+      "result": {
+        "run": {
+          "signal": "SIGKILL",
+          "stdout": "",
+          "stderr": "Sandbox keeper received fatal signal 6\n",
+          "code": null,
+          "output": "Sandbox keeper received fatal signal 6\n",
+          "memory": 3580000,
+          "message": "stdout length exceeded",
+          "status": "OL",
+          "cpu_time": 30,
+          "wall_time": 61
+        },
+        "language": "python",
+        "version": "3.12.0"
+      }
+    }
+  ],
+  "passed": true
+}
