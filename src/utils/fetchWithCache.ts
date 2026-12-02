@@ -97,6 +97,24 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value));
 }
 
+async function readResponseBody(
+  response: Response
+): Promise<{ parsed: unknown; byteLength: number }> {
+  if (typeof response.text === 'function') {
+    const text = await response.text();
+    const byteLength = new TextEncoder().encode(text).length;
+    try {
+      return { parsed: JSON.parse(text), byteLength };
+    } catch {
+      return { parsed: text, byteLength };
+    }
+  }
+
+  const parsed = await response.json();
+  const serialized = typeof parsed === 'string' ? parsed : JSON.stringify(parsed ?? null);
+  return { parsed, byteLength: new TextEncoder().encode(serialized).length };
+}
+
 /**
  * Generic wrapper for fetch + cache + TTL + concurrency dedupe
  * Safe for public data with size limit, eviction, and mutation protection (SPA-035).
@@ -119,11 +137,8 @@ export async function fetchWithCache<T>(
     if (!response.ok) {
       throw new Error(`Fetch error: ${response.status} ${response.statusText}`);
     }
-    try {
-      return (await response.json()) as T;
-    } catch {
-      return (await response.text()) as unknown as T;
-    }
+    const { parsed } = await readResponseBody(response);
+    return parsed as T;
   }
 
   const key = `${url}-${normalizeOptions(options)}`;
@@ -160,13 +175,9 @@ export async function fetchWithCache<T>(
     let parsed: unknown;
     let payloadSize = 0;
     try {
-      const text = await response.text();
-      payloadSize = new TextEncoder().encode(text).length;
-      try {
-        parsed = JSON.parse(text);
-      } catch {
-        parsed = text;
-      }
+      const body = await readResponseBody(response);
+      parsed = body.parsed;
+      payloadSize = body.byteLength;
     } catch (e) {
       throw new Error(`Failed to parse response from ${url}: ${String(e)}`);
     }

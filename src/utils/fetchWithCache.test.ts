@@ -292,4 +292,23 @@ describe('fetchWithCache', () => {
     await fetchWithCache('https://api.fake.test/big-data');
     expect(getCacheSize()).toBe(0);
   });
+
+  it('Returns plain text without double-reading body on non-cacheable responses', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response('plain text response', {
+          status: 200,
+          headers: { 'Content-Type': 'text/plain' },
+        })
+      )
+    );
+
+    const result = await fetchWithCache<string>('https://api.fake.test/text-post', {
+      method: 'POST',
+    });
+
+    expect(result).toBe('plain text response');
+    expect(getCacheSize()).toBe(0);
+  });
 });
