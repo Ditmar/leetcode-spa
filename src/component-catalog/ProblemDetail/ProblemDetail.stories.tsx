@@ -2,7 +2,7 @@ import Box from '@mui/material/Box';
 
 import { ProblemDetail } from './ProblemDetail';
 
-import type { Problem } from './ProblemDetail.types';
+import type { ProblemDetail as ProblemDetailType } from '../../types';
 import type { Meta, StoryObj } from '@storybook/react';
 
 const meta: Meta<typeof ProblemDetail> = {
@@ -40,10 +40,12 @@ export default meta;
 
 type Story = StoryObj<typeof ProblemDetail>;
 
-const twoSumProblem: Problem = {
-  id: 1,
+const twoSumProblem: ProblemDetailType = {
+  id: '550e8400-e29b-41d4-a716-446655440001',
+  slug: 'two-sum',
+  number: 1,
   title: 'Two Sum',
-  difficulty: 'Easy',
+  difficulty: 'easy',
   tags: ['Array', 'Hash Table'],
   description:
     'Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.',
@@ -63,14 +65,16 @@ const twoSumProblem: Problem = {
     '-10^9 <= nums[i] <= 10^9',
     'Only one valid answer exists.',
   ],
-  acceptance: 49.2,
+  acceptanceRate: 49.2,
   status: 'unsolved',
 };
 
-const addTwoNumbersProblem: Problem = {
-  id: 2,
+const addTwoNumbersProblem: ProblemDetailType = {
+  id: '550e8400-e29b-41d4-a716-446655440002',
+  slug: 'add-two-numbers',
+  number: 2,
   title: 'Add Two Numbers',
-  difficulty: 'Medium',
+  difficulty: 'medium',
   tags: ['Linked List', 'Math', 'Recursion'],
   description: 'You are given two non-empty linked lists representing two non-negative integers.',
   examples: [
@@ -84,14 +88,16 @@ const addTwoNumbersProblem: Problem = {
     'The number of nodes in each linked list is in the range [1, 100].',
     '0 <= Node.val <= 9',
   ],
-  acceptance: 41.8,
+  acceptanceRate: 41.8,
   status: 'attempted',
 };
 
-const medianProblem: Problem = {
-  id: 4,
+const medianProblem: ProblemDetailType = {
+  id: '550e8400-e29b-41d4-a716-446655440004',
+  slug: 'median-of-two-sorted-arrays',
+  number: 4,
   title: 'Median of Two Sorted Arrays',
-  difficulty: 'Hard',
+  difficulty: 'hard',
   tags: ['Array', 'Binary Search'],
   description: 'Given two sorted arrays nums1 and nums2 of size m and n respectively.',
   examples: [
@@ -101,7 +107,7 @@ const medianProblem: Problem = {
     },
   ],
   constraints: ['0 <= m <= 1000', '0 <= n <= 1000', '1 <= m + n <= 2000'],
-  acceptance: 38.2,
+  acceptanceRate: 38.2,
   status: 'unsolved',
 };
 
