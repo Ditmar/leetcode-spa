@@ -186,5 +186,29 @@ describe('problemsService', () => {
 
       expect(apiClient.get).toHaveBeenCalledWith('/problems/stats', undefined);
     });
+
+    it('should propagate ApiError instead of hiding it behind a generic error', async () => {
+      const apiError = {
+        status: 404,
+        code: 'NOT_FOUND',
+        message: 'Stats endpoint not found',
+      };
+
+      vi.mocked(apiClient.get).mockRejectedValue(apiError);
+
+      await expect(problemsService.getStats()).rejects.toEqual(apiError);
+    });
+
+    it('should propagate network or server errors directly', async () => {
+      const serverError = {
+        status: 503,
+        code: 'SERVICE_UNAVAILABLE',
+        message: 'Upstream API is down',
+      };
+
+      vi.mocked(apiClient.get).mockRejectedValue(serverError);
+
+      await expect(problemsService.getStats()).rejects.toEqual(serverError);
+    });
   });
 });
