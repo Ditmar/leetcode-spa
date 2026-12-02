@@ -1,4 +1,3 @@
-
 import type { ApiError } from '../../services/api/apiClient.types';
 
 export interface ProblemExampleObject {
