@@ -1,3 +1,4 @@
+import { mapPaginatedResponse } from '../../utils/mappers';
 import { apiClient } from '../api/apiClient';
 
 import {
@@ -20,7 +21,7 @@ import type {
   SubmissionFilters,
   SubmissionListResponse,
   SubmitPayload,
-} from './submissionsService.types';
+} from '../../types';
 
 function isApiErrorLike(
   error: unknown
@@ -203,11 +204,11 @@ function buildQueryParams(filters?: SubmissionFilters): string {
   if (filters.page !== undefined) {
     params.set('page', String(filters.page));
   }
-  if (filters.limit !== undefined) {
-    params.set('limit', String(filters.limit));
+  if (filters.pageSize !== undefined) {
+    params.set('pageSize', String(filters.pageSize));
   }
   if (filters.problemId !== undefined) {
-    params.set('problemId', String(filters.problemId));
+    params.set('problemId', filters.problemId);
   }
   if (filters.language !== undefined) {
     params.set('language', filters.language);
@@ -284,11 +285,14 @@ export const submissionsService = {
     try {
       const query = buildQueryParams(filters);
 
-      const response = await apiClient.get<SubmissionListResponse>(`/submissions${query}`, {
-        signal,
-      });
+      const response = await apiClient.get<Submission[] | SubmissionListResponse>(
+        `/submissions${query}`,
+        {
+          signal,
+        }
+      );
 
-      return response.data;
+      return mapPaginatedResponse(response, filters?.page ?? 1, filters?.pageSize ?? 20);
     } catch (error) {
       return handleSubmissionError(error);
     }

@@ -3,14 +3,18 @@ import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { mapProblemExample } from '../../utils/mappers';
+
 import { ProblemDetail } from './ProblemDetail';
 
-import type { Problem } from './ProblemDetail.types';
+import type { ProblemDetail as ProblemDetailType } from '../../types';
 
-const baseProblem: Problem = {
-  id: 1,
+const baseProblem: ProblemDetailType = {
+  id: '550e8400-e29b-41d4-a716-446655440001',
+  slug: 'two-sum',
+  number: 1,
   title: 'Two Sum',
-  difficulty: 'Easy',
+  difficulty: 'easy',
   tags: ['Array', 'Hash Table', 'Prefix Sum'],
   description:
     'Given an array of integers `nums` and an integer `target`, return indices of the two numbers.\n\n- Time complexity: O(n)\n- Space complexity: O(n)',
@@ -26,7 +30,7 @@ const baseProblem: Problem = {
     },
   ],
   constraints: ['`2 <= nums.length <= 10^4`', 'Only one valid answer exists.'],
-  acceptance: 49.2,
+  acceptanceRate: 49.2,
   status: 'unsolved',
 };
 
@@ -62,13 +66,15 @@ describe('ProblemDetail', () => {
     expect(getCodeBlockByText('[1,2]')).toBeInTheDocument();
   });
 
-  it('renders string format examples cleanly', () => {
-    const problemWithStringExamples: Problem = {
+  it('renders mapped string format examples cleanly', () => {
+    const problemWithMappedExamples: ProblemDetailType = {
       ...baseProblem,
-      examples: ['Input: s = "hello"\nOutput: "olleh"\nExplanation: Reversed string.'],
+      examples: [
+        mapProblemExample('Input: s = "hello"\nOutput: "olleh"\nExplanation: Reversed string.'),
+      ],
     };
 
-    render(<ProblemDetail problem={problemWithStringExamples} />);
+    render(<ProblemDetail problem={problemWithMappedExamples} />);
 
     expect(screen.getByRole('heading', { name: 'Example 1:' })).toBeInTheDocument();
     expect(getCodeBlockByText('s = "hello"')).toBeInTheDocument();
@@ -86,14 +92,17 @@ describe('ProblemDetail', () => {
   });
 
   it.each([
-    ['Easy', 'MuiChip-colorSuccess'],
-    ['Medium', 'MuiChip-colorWarning'],
-    ['Hard', 'MuiChip-colorError'],
-  ] as const)('applies the correct chip color for %s difficulty', (difficulty, expectedClass) => {
-    render(<ProblemDetail problem={{ ...baseProblem, difficulty }} />);
+    ['easy', 'Easy', 'MuiChip-colorSuccess'],
+    ['medium', 'Medium', 'MuiChip-colorWarning'],
+    ['hard', 'Hard', 'MuiChip-colorError'],
+  ] as const)(
+    'applies the correct chip color for %s difficulty',
+    (difficulty, label, expectedClass) => {
+      render(<ProblemDetail problem={{ ...baseProblem, difficulty }} />);
 
-    const chip = screen.getByLabelText(`Difficulty: ${difficulty}`).closest('.MuiChip-root');
+      const chip = screen.getByLabelText(`Difficulty: ${label}`).closest('.MuiChip-root');
 
-    expect(chip).toHaveClass(expectedClass);
-  });
+      expect(chip).toHaveClass(expectedClass);
+    }
+  );
 });

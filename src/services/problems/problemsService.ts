@@ -1,12 +1,15 @@
+import { mapPaginatedResponse } from '../../utils/mappers';
 import { apiClient } from '../api/apiClient';
 
 import type {
+  Problem,
   ProblemDetail,
   ProblemFilters,
   ProblemListResponse,
   ProblemStats,
-} from './problemsService.types';
-import type { RequestConfig } from '../api/apiClient.types';
+  RequestConfig,
+  UUID,
+} from '../../types';
 
 const MIN_PAGE_SIZE = 1;
 const MAX_PAGE_SIZE = 100;
@@ -48,12 +51,15 @@ async function getProblems(
 ): Promise<ProblemListResponse> {
   const query = buildQueryString(filters);
 
-  const response = await apiClient.get<ProblemListResponse>(`/problems?${query}`, config);
+  const response = await apiClient.get<Problem[] | ProblemListResponse>(
+    `/problems?${query}`,
+    config
+  );
 
-  return response.data;
+  return mapPaginatedResponse(response, filters.page ?? 1, filters.pageSize ?? 20);
 }
 
-async function getProblemById(id: number, config?: RequestConfig): Promise<ProblemDetail> {
+async function getProblemById(id: UUID, config?: RequestConfig): Promise<ProblemDetail> {
   const response = await apiClient.get<ProblemDetail>(`/problems/${id}`, config);
 
   return response.data;
@@ -71,7 +77,7 @@ async function getTags(config?: RequestConfig): Promise<string[]> {
 
 /**
  * `config`: server-side only, e.g. `getServerAuthConfig(Astro.cookies)`. The API reads
- * `Authorization`, not cookies, so a raw cookie string is no longer accepted (SPA-003).
+ * `Authorization`, not cookies, so a raw cookie string is not accepted (SPA-003).
  */
 async function getStats(config?: RequestConfig): Promise<ProblemStats> {
   try {

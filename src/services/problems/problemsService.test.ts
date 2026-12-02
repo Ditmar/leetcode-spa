@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { problemsService } from './problemsService';
 
-import type { ProblemDetail, ProblemListResponse, ProblemStats } from './problemsService.types';
+import type { Problem, ProblemDetail, ProblemListResponse, ProblemStats } from '../../types';
 
 vi.mock('../api/apiClient', () => ({
   apiClient: {
@@ -11,6 +11,8 @@ vi.mock('../api/apiClient', () => ({
 }));
 
 const { apiClient } = await import('../api/apiClient');
+
+const PROBLEM_UUID = '550e8400-e29b-41d4-a716-446655440001';
 
 describe('problemsService', () => {
   beforeEach(() => {
@@ -59,16 +61,27 @@ describe('problemsService', () => {
   });
 
   describe('getProblems', () => {
-    it('should fetch problems with default pagination params', async () => {
-      const mockResponse: { data: ProblemListResponse } = {
-        data: { data: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 } },
-      };
+    it('should fetch problems with ADR-003 data/meta envelope', async () => {
+      const items: Problem[] = [
+        {
+          id: PROBLEM_UUID,
+          slug: 'two-sum',
+          number: 1,
+          title: 'Two Sum',
+          difficulty: 'easy',
+          tags: ['arrays'],
+          acceptanceRate: 49.2,
+          status: 'solved',
+        },
+      ];
+      const meta = { page: 1, pageSize: 20, total: 1, totalPages: 1 };
 
-      vi.mocked(apiClient.get).mockResolvedValue(mockResponse);
+      vi.mocked(apiClient.get).mockResolvedValue({ data: items, meta });
 
-      await problemsService.getProblems();
+      const result = await problemsService.getProblems();
 
       expect(apiClient.get).toHaveBeenCalledWith('/problems?page=1&pageSize=20', undefined);
+      expect(result).toEqual({ data: items, meta });
     });
 
     it('should build query string with all filters', async () => {
@@ -80,7 +93,7 @@ describe('problemsService', () => {
 
       await problemsService.getProblems({
         search: 'tree',
-        difficulty: 'Easy',
+        difficulty: 'easy',
         status: 'solved',
         tag: 'array',
         page: 2,
@@ -88,7 +101,7 @@ describe('problemsService', () => {
       });
 
       expect(apiClient.get).toHaveBeenCalledWith(
-        '/problems?search=tree&difficulty=Easy&status=solved&tag=array&page=2&pageSize=10',
+        '/problems?search=tree&difficulty=easy&status=solved&tag=array&page=2&pageSize=10',
         undefined
       );
     });
@@ -111,21 +124,24 @@ describe('problemsService', () => {
   describe('getProblemById', () => {
     it('should return a problem when found', async () => {
       const mockProblem: ProblemDetail = {
-        id: 1,
+        id: PROBLEM_UUID,
+        slug: 'two-sum',
+        number: 1,
         title: 'Two Sum',
-        difficulty: 'Easy',
+        difficulty: 'easy',
         tags: ['Array', 'Hash Table'],
         description: 'Find two numbers that add up to target.',
-        examples: ['Input: [2,7,11,15], target=9'],
+        examples: [{ input: 'nums = [2,7,11,15], target = 9', output: '[0,1]' }],
         constraints: ['Only one valid answer exists.'],
         starterCode: 'function twoSum() {}',
+        acceptanceRate: 49.2,
       };
 
       vi.mocked(apiClient.get).mockResolvedValue({ data: mockProblem });
 
-      const result = await problemsService.getProblemById(1);
+      const result = await problemsService.getProblemById(PROBLEM_UUID);
 
-      expect(apiClient.get).toHaveBeenCalledWith('/problems/1', undefined);
+      expect(apiClient.get).toHaveBeenCalledWith(`/problems/${PROBLEM_UUID}`, undefined);
       expect(result).toEqual(mockProblem);
     });
 
@@ -138,7 +154,9 @@ describe('problemsService', () => {
 
       vi.mocked(apiClient.get).mockRejectedValue(apiError);
 
-      await expect(problemsService.getProblemById(999)).rejects.toMatchObject({
+      await expect(
+        problemsService.getProblemById('550e8400-e29b-41d4-a716-446655449999')
+      ).rejects.toMatchObject({
         status: 404,
         code: 'NOT_FOUND',
       });

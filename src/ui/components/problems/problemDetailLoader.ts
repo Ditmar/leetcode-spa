@@ -1,40 +1,45 @@
 import { isApiError } from '../../../services/api/apiClient';
 import { problemsService } from '../../../services/problems/problemsService';
 
-import type { RequestConfig } from '../../../services/api/apiClient.types';
-import type { ProblemDetail } from '../../../services/problems/problemsService.types';
+import type { ProblemDetail, RequestConfig, UUID } from '../../../types';
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isValidUuid(value: string | undefined): value is UUID {
+  return typeof value === 'string' && UUID_REGEX.test(value);
+}
 
 export type ProblemDetailPageResult =
   | {
       kind: 'ok';
       status: 200;
       problem: ProblemDetail;
-      prevProblemId?: number;
-      nextProblemId?: number;
+      prevProblemId?: UUID;
+      nextProblemId?: UUID;
     }
   | {
       kind: 'not-found';
       status: 404;
-      problemId: number | null;
+      problemId: UUID | null;
     }
   | {
       kind: 'error';
       status: 503;
-      problemId: number;
+      problemId: UUID;
     };
 
 const MAX_NEIGHBOR_PAGES = 5;
 const NEIGHBOR_PAGE_SIZE = 100;
 
 /**
- * Resolves the previous and next problem IDs from the API problems list so that
- * ID gaps or list boundaries never produce broken `id ± 1` links.
+ * Resolves the previous and next problem UUIDs from the API problems list so that
+ * gaps or list boundaries never produce broken navigation links.
  */
 async function resolveProblemNeighbors(
-  problemId: number,
+  problemId: UUID,
   authConfig?: RequestConfig
-): Promise<{ prevProblemId?: number; nextProblemId?: number }> {
-  let prevFromPreviousPage: number | undefined;
+): Promise<{ prevProblemId?: UUID; nextProblemId?: UUID }> {
+  let prevFromPreviousPage: UUID | undefined;
 
   try {
     for (let page = 1; page <= MAX_NEIGHBOR_PAGES; page++) {
@@ -47,7 +52,7 @@ async function resolveProblemNeighbors(
 
       if (index !== -1) {
         const prevProblemId = index > 0 ? items[index - 1].id : prevFromPreviousPage;
-        let nextProblemId: number | undefined =
+        let nextProblemId: UUID | undefined =
           index < items.length - 1 ? items[index + 1].id : undefined;
 
         if (
@@ -73,40 +78,39 @@ async function resolveProblemNeighbors(
       prevFromPreviousPage = items[items.length - 1].id;
     }
   } catch {
-    // Neighbor lookup is non-critical; omit links rather than guessing id ± 1
+    // Neighbor lookup is non-critical; omit links rather than guessing
   }
 
   return {};
 }
 
 /**
- * Loads problem detail page data with distinct handling for 404 (missing or invalid ID)
- * vs 503 (upstream API/network failure), plus verified prev/next problem IDs.
+ * Loads problem detail page data with distinct handling for 404 (missing or invalid UUID)
+ * vs 503 (upstream API/network failure), plus verified prev/next problem UUIDs.
  */
 export async function loadProblemDetailPage(
   idParam: string | undefined,
   authConfig?: RequestConfig
 ): Promise<ProblemDetailPageResult> {
-  const problemId = Number(idParam);
-  if (!idParam || !Number.isInteger(problemId) || problemId <= 0) {
+  if (!isValidUuid(idParam)) {
     return { kind: 'not-found', status: 404, problemId: null };
   }
 
   let problem: ProblemDetail;
   try {
-    problem = await problemsService.getProblemById(problemId, authConfig);
+    problem = await problemsService.getProblemById(idParam, authConfig);
   } catch (err) {
     if (isApiError(err) && err.status === 404) {
-      return { kind: 'not-found', status: 404, problemId };
+      return { kind: 'not-found', status: 404, problemId: idParam };
     }
-    return { kind: 'error', status: 503, problemId };
+    return { kind: 'error', status: 503, problemId: idParam };
   }
 
   if (!problem || !problem.id) {
-    return { kind: 'not-found', status: 404, problemId };
+    return { kind: 'not-found', status: 404, problemId: idParam };
   }
 
-  const { prevProblemId, nextProblemId } = await resolveProblemNeighbors(problemId, authConfig);
+  const { prevProblemId, nextProblemId } = await resolveProblemNeighbors(idParam, authConfig);
 
   return {
     kind: 'ok',

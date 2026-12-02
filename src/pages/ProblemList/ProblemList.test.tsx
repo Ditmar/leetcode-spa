@@ -5,13 +5,13 @@ import { describe, it, expect, vi } from 'vitest';
 import { ProblemList } from './ProblemList';
 import { MOCK_PROBLEMS, STATUS_COLOR_MAP } from './ProblemList.constants';
 
-import type { Problem } from './ProblemList.types';
+import type { Problem } from '../../types';
 
 const mockProblems: Problem[] = MOCK_PROBLEMS;
 
 const defaultProps = {
   problems: mockProblems,
-  selectedProblemId: 1,
+  selectedProblemId: mockProblems[0].id,
   onSelectProblem: vi.fn(),
 };
 
@@ -33,20 +33,25 @@ describe('ProblemList', () => {
     const onSelectProblem = vi.fn();
     render(<ProblemList {...defaultProps} onSelectProblem={onSelectProblem} />);
 
-    await user.click(screen.getByTestId('problem-item-2'));
+    await user.click(screen.getByTestId(`problem-item-${mockProblems[1].id}`));
 
     expect(onSelectProblem).toHaveBeenCalledTimes(1);
-    expect(onSelectProblem).toHaveBeenCalledWith(2);
+    expect(onSelectProblem).toHaveBeenCalledWith(mockProblems[1].id);
   });
 
   it('marks the selected item with aria-current="true"', () => {
-    render(<ProblemList {...defaultProps} selectedProblemId={3} />);
-    expect(screen.getByTestId('problem-item-3')).toHaveAttribute('aria-current', 'true');
+    render(<ProblemList {...defaultProps} selectedProblemId={mockProblems[2].id} />);
+    expect(screen.getByTestId(`problem-item-${mockProblems[2].id}`)).toHaveAttribute(
+      'aria-current',
+      'true'
+    );
   });
 
   it('does not set aria-current on non-selected items', () => {
-    render(<ProblemList {...defaultProps} selectedProblemId={1} />);
-    expect(screen.getByTestId('problem-item-2')).not.toHaveAttribute('aria-current');
+    render(<ProblemList {...defaultProps} selectedProblemId={mockProblems[0].id} />);
+    expect(screen.getByTestId(`problem-item-${mockProblems[1].id}`)).not.toHaveAttribute(
+      'aria-current'
+    );
   });
 
   it('renders correct status icon — solved', () => {
@@ -72,13 +77,13 @@ describe('ProblemList', () => {
   });
 
   it('renders the empty state when problems array is empty', () => {
-    render(<ProblemList problems={[]} selectedProblemId={-1} onSelectProblem={vi.fn()} />);
+    render(<ProblemList problems={[]} selectedProblemId="" onSelectProblem={vi.fn()} />);
     expect(screen.getByText('No problems found.')).toBeInTheDocument();
   });
 
   it('items are keyboard-focusable', () => {
     render(<ProblemList {...defaultProps} />);
-    const firstItem = screen.getByTestId('problem-item-1');
+    const firstItem = screen.getByTestId(`problem-item-${mockProblems[0].id}`);
     firstItem.focus();
     expect(firstItem).toHaveFocus();
   });
