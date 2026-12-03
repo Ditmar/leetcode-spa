@@ -7,7 +7,7 @@ import Skeleton from '@mui/material/Skeleton';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Alert } from '../../component-catalog/Alert/Alert';
 import { contestsService } from '../../services/contests/contestsService';
@@ -60,8 +60,10 @@ export function ContestListContent({
   const [page, setPage] = useState<number>(initialPage);
   const [loading, setLoading] = useState<boolean>(initialResponse === undefined);
   const [error, setError] = useState<string | null>(null);
+  const requestIdRef = useRef<number>(0);
 
   const loadContests = useCallback(async (nextStatus: ContestStatus, nextPage: number) => {
+    const reqId = ++requestIdRef.current;
     setLoading(true);
     setError(null);
     try {
@@ -70,11 +72,15 @@ export function ContestListContent({
         page: nextPage,
         pageSize: CONTESTS_PAGE_SIZE,
       });
+      if (reqId !== requestIdRef.current) return;
       setData(response ?? EMPTY_RESPONSE);
     } catch {
+      if (reqId !== requestIdRef.current) return;
       setError('Unable to load contests right now.');
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -167,7 +173,11 @@ export function ContestListContent({
             }}
           >
             {contests.map((contest) => (
-              <ContestCard key={contest.id} contest={contest} />
+              <ContestCard
+                key={contest.id}
+                contest={contest}
+                onElapsed={() => void loadContests(status, page)}
+              />
             ))}
           </Box>
 

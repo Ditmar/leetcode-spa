@@ -31,13 +31,16 @@ vi.mock('../../../services/auth/authService.active', () => ({
   },
 }));
 
+const futureStart = () => new Date(Date.now() + 3_600_000).toISOString();
+const futureEnd = () => new Date(Date.now() + 7_200_000).toISOString();
+
 const upcomingContest: ContestDetail = {
   id: 11,
   title: 'Biweekly Contest 11',
   description: 'Get ready for four problems.',
   status: 'upcoming',
-  startTime: '2026-12-05T16:00:00.000Z',
-  endTime: '2026-12-05T18:00:00.000Z',
+  startTime: futureStart(),
+  endTime: futureEnd(),
   participantsCount: 40,
   isRegistered: false,
   problems: [],
@@ -48,8 +51,8 @@ const activeContest: ContestDetail = {
   title: 'Weekly Contest 10',
   description: 'Timed round.',
   status: 'active',
-  startTime: '2026-12-02T16:00:00.000Z',
-  endTime: '2026-12-02T19:00:00.000Z',
+  startTime: new Date(Date.now() - 1_800_000).toISOString(),
+  endTime: futureStart(),
   participantsCount: 120,
   isRegistered: true,
   userRank: 7,
@@ -171,8 +174,41 @@ describe('ContestDetailView', () => {
       expect(screen.getByText('Sign in required')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
         'href',
-        '/?authRequired=true'
+        '/login?redirect=/contest/11'
       );
     });
+  });
+
+  it('refetches contest when upcoming countdown reaches zero', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const soonContest: ContestDetail = {
+        ...upcomingContest,
+        id: 22,
+        startTime: new Date(Date.now() + 1500).toISOString(),
+        endTime: futureEnd(),
+      };
+      const unlockedContest: ContestDetail = {
+        ...soonContest,
+        status: 'active',
+        problems: [{ id: 101, title: 'Two Sum', difficulty: 'easy', score: 100 }],
+      };
+
+      mockGetContestById.mockResolvedValueOnce(unlockedContest);
+
+      renderWithTheme(<ContestDetailContent initialContest={soonContest} />);
+
+      expect(screen.getByRole('button', { name: 'Register' })).toBeInTheDocument();
+
+      await vi.advanceTimersByTimeAsync(2000);
+
+      await waitFor(() => {
+        expect(mockGetContestById).toHaveBeenCalledWith(22);
+        expect(screen.queryByRole('button', { name: 'Register' })).not.toBeInTheDocument();
+        expect(screen.getByText(/101\. Two Sum/)).toBeInTheDocument();
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

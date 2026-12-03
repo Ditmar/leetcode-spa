@@ -19,12 +19,13 @@ import type { Contest } from '../../../services/contests/contestsService.types';
 
 export interface ContestCardProps {
   contest: Contest;
+  onElapsed?: () => void;
 }
 
 /**
  * Displays a contest card with local schedule timestamps, countdown, and detail link.
  */
-export function ContestCard({ contest }: ContestCardProps) {
+export function ContestCard({ contest, onElapsed }: ContestCardProps) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -62,7 +63,7 @@ export function ContestCard({ contest }: ContestCardProps) {
             color={CONTEST_STATUS_COLORS[contest.status]}
             variant={contest.status === 'past' ? 'outlined' : 'filled'}
           />
-          <ContestCountdown contest={contest} />
+          <ContestCountdown contest={contest} onElapsed={onElapsed} />
         </Box>
 
         <Typography variant="h6" component="h2" sx={{ fontWeight: 700 }}>

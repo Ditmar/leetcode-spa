@@ -84,7 +84,9 @@ export function ContestDetailContent({
   const refreshContest = useCallback(async () => {
     try {
       const updated = await contestsService.getContestById(initialContest.id);
-      setContest(updated);
+      if (updated && updated.id) {
+        setContest(updated);
+      }
     } catch {
       // Keep current contest state when background refresh fails.
     }
@@ -217,7 +219,7 @@ export function ContestDetailContent({
                 color={CONTEST_STATUS_COLORS[contest.status]}
                 variant={contest.status === 'past' ? 'outlined' : 'filled'}
               />
-              <ContestCountdown contest={contest} />
+              <ContestCountdown contest={contest} onElapsed={() => void refreshContest()} />
               {contest.isRegistered && (
                 <Chip label="Registered" size="small" color="success" variant="outlined" />
               )}
@@ -282,7 +284,11 @@ export function ContestDetailContent({
               <Box component="span" sx={{ display: 'block', mb: 1.5 }}>
                 Sign in to register or manage your contest participation.
               </Box>
-              <Button variant="contained" size="small" href="/?authRequired=true">
+              <Button
+                variant="contained"
+                size="small"
+                href={`/login?redirect=/contest/${contest.id}`}
+              >
                 Sign in
               </Button>
             </Alert>

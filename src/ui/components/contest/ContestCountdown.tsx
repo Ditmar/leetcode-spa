@@ -1,6 +1,6 @@
 import AccessTimeOutlinedIcon from '@mui/icons-material/AccessTimeOutlined';
 import Chip from '@mui/material/Chip';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { formatCountdownDuration, getCountdownTarget } from './contestUtils';
 
@@ -8,21 +8,45 @@ import type { Contest } from '../../../services/contests/contestsService.types';
 
 export interface ContestCountdownProps {
   contest: Pick<Contest, 'status' | 'startTime' | 'endTime'>;
+  /** Optional callback fired once when remaining time reaches 0. */
+  onElapsed?: () => void;
 }
 
 /**
  * Displays a live client-side countdown timer for upcoming or active contests.
  * Avoids SSR hydration mismatches by activating clock ticks only after mount.
  */
-export function ContestCountdown({ contest }: ContestCountdownProps) {
+export function ContestCountdown({ contest, onElapsed }: ContestCountdownProps) {
   const [nowMs, setNowMs] = useState<number | null>(null);
+  const onElapsedRef = useRef(onElapsed);
+  onElapsedRef.current = onElapsed;
+  const firedKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
-    setNowMs(Date.now());
+    const fireKey = `${contest.status}|${contest.startTime}|${contest.endTime}`;
+    const initialNow = Date.now();
+    setNowMs(initialNow);
+
     if (contest.status === 'past') return;
 
+    const initialTarget = getCountdownTarget(contest, initialNow);
+    if (initialTarget && initialTarget.remainingMs === 0) {
+      if (firedKeyRef.current !== fireKey) {
+        firedKeyRef.current = fireKey;
+        onElapsedRef.current?.();
+      }
+      return;
+    }
+
     const timer = window.setInterval(() => {
-      setNowMs(Date.now());
+      const now = Date.now();
+      setNowMs(now);
+      const target = getCountdownTarget(contest, now);
+      if (target && target.remainingMs === 0 && firedKeyRef.current !== fireKey) {
+        firedKeyRef.current = fireKey;
+        window.clearInterval(timer);
+        onElapsedRef.current?.();
+      }
     }, 1000);
 
     return () => {

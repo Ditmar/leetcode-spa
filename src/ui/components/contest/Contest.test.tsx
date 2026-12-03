@@ -14,6 +14,9 @@ vi.mock('../../../services/contests/contestsService', () => ({
   },
 }));
 
+const futureStart = () => new Date(Date.now() + 3_600_000).toISOString();
+const futureEnd = () => new Date(Date.now() + 7_200_000).toISOString();
+
 const activeResponse: ContestListResponse = {
   contests: [
     {
@@ -21,8 +24,8 @@ const activeResponse: ContestListResponse = {
       title: 'Weekly Contest 10',
       description: 'Live algorithmic challenge.',
       status: 'active',
-      startTime: '2026-12-02T16:00:00.000Z',
-      endTime: '2026-12-02T19:00:00.000Z',
+      startTime: new Date(Date.now() - 1_800_000).toISOString(),
+      endTime: futureStart(),
       participantsCount: 84,
     },
   ],
@@ -41,8 +44,8 @@ const upcomingResponse: ContestListResponse = {
       title: 'Biweekly Contest 11',
       description: 'Starts soon.',
       status: 'upcoming',
-      startTime: '2026-12-05T16:00:00.000Z',
-      endTime: '2026-12-05T18:00:00.000Z',
+      startTime: futureStart(),
+      endTime: futureEnd(),
       participantsCount: 40,
     },
   ],
@@ -130,6 +133,56 @@ describe('ContestPage', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Weekly Contest 10')).toBeInTheDocument();
+    });
+  });
+
+  it('ignores stale responses when switching tabs quickly', async () => {
+    let resolveUpcoming!: (value: ContestListResponse) => void;
+    let resolvePast!: (value: ContestListResponse) => void;
+
+    const pastResponse: ContestListResponse = {
+      contests: [
+        {
+          id: 9,
+          title: 'Past Contest 9',
+          status: 'past',
+          startTime: '2026-11-01T16:00:00.000Z',
+          endTime: '2026-11-01T18:00:00.000Z',
+        },
+      ],
+      meta: { totalCount: 1, pageCount: 1, currentPage: 1, perPage: 10 },
+    };
+
+    mockGetContests
+      .mockImplementationOnce(
+        () =>
+          new Promise<ContestListResponse>((resolve) => {
+            resolveUpcoming = resolve;
+          })
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise<ContestListResponse>((resolve) => {
+            resolvePast = resolve;
+          })
+      );
+
+    renderWithTheme(<ContestListContent initialResponse={activeResponse} initialStatus="active" />);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Upcoming' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Past' }));
+
+    resolvePast(pastResponse);
+
+    await waitFor(() => {
+      expect(screen.getByText('Past Contest 9')).toBeInTheDocument();
+    });
+
+    resolveUpcoming(upcomingResponse);
+
+    await waitFor(() => {
+      expect(screen.getByText('Past Contest 9')).toBeInTheDocument();
+      expect(screen.queryByText('Biweekly Contest 11')).not.toBeInTheDocument();
     });
   });
 });
