@@ -8,6 +8,22 @@ if (process.env.ENV !== 'production') {
 }
 
 export default defineConfig({
+  experimental: {
+    // Astro hashes its hydration scripts and sends CSP as a header on SSR pages.
+    csp: {
+      scriptDirective: { resources: ["'self'"] },
+      directives: [
+        "default-src 'self'",
+        "connect-src 'self'",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "frame-ancestors 'none'",
+        "form-action 'self'",
+        "img-src 'self' data: https:",
+        "font-src 'self'",
+      ],
+    },
+  },
   output: 'server',
   adapter: node({
     mode: 'standalone',

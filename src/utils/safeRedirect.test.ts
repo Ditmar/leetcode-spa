@@ -3,6 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { getSafeRedirect, withRedirect } from './safeRedirect';
 
 describe('getSafeRedirect', () => {
+  it.each([
+    'https://evil.example',
+    '//evil.example',
+    '/\\evil.example',
+    '/.//evil.example',
+    'javascript:alert(1)',
+    '/ok\nLocation: https://evil.example',
+  ])('rejects a malicious redirect after URLSearchParams decoding: %s', (payload) => {
+    const page = new URL(`https://app.example/login?redirect=${encodeURIComponent(payload)}`);
+    expect(getSafeRedirect(page.searchParams.get('redirect'))).toBe('/');
+  });
+
   it('accepts internal paths and keeps the query and hash', () => {
     expect(getSafeRedirect('/problems')).toBe('/problems');
     expect(getSafeRedirect('/problems/two-sum?tab=solutions#top')).toBe(
