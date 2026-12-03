@@ -58,20 +58,26 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
     if (target) navigateTo(target);
   }, [open, isLoading, isAuthenticated]);
 
-  const handleClose = () => {
+  const closeDialog = () => {
     removeAuthRequiredParam();
     setOpen(false);
+  };
+
+  // The user dismissed the dialog (close button, Escape, backdrop) without signing in.
+  const handleDismiss = () => {
+    closeDialog();
     onClose?.();
   };
 
-  // SPA-007: after login, return to the protected page that asked for it.
+  // After a successful sign in, return to the protected page that asked for it (SPA-007).
+  // Otherwise just close the dialog: a success is not a dismissal, so `onClose` is not called.
   const handleSuccess = () => {
     const target = readRedirectTarget(window.location.search);
     if (target) {
       navigateTo(target);
       return;
     }
-    handleClose();
+    closeDialog();
   };
 
   // The catalog Dialog (MUI) traps focus, closes on Escape and gives focus back to the
@@ -79,7 +85,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
   return (
     <Dialog
       open={open}
-      onClose={handleClose}
+      onClose={handleDismiss}
       title={MODE_TITLES[mode]}
       description="Continue with your account to access protected practice areas and keep your progress in sync."
       maxWidth="xs"

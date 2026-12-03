@@ -137,14 +137,28 @@ describe('CoursesPage', () => {
 
   it('shows the error and lets the user try again', async () => {
     const actor = userEvent.setup();
-    getCoursesMock.mockRejectedValueOnce(new Error('Network down'));
+    getCoursesMock.mockRejectedValueOnce({
+      status: 503,
+      code: 'UNAVAILABLE',
+      message: 'Service down',
+    });
     getCoursesMock.mockResolvedValue(pageOf([course('a-1', 'Algorithms')]));
 
     render(<CoursesPage />);
 
-    expect(await screen.findByText('Network down')).toBeTruthy();
+    // API errors are plain objects, not Error instances: the server message is shown.
+    expect(await screen.findByText('Service down')).toBeTruthy();
     await actor.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(await screen.findByText('Algorithms')).toBeTruthy();
+  });
+
+  it('shows a generic message when the failure is not an API error', async () => {
+    getCoursesMock.mockRejectedValue(new Error('internal detail'));
+
+    render(<CoursesPage />);
+
+    expect(await screen.findByText('We could not load the courses.')).toBeTruthy();
+    expect(screen.queryByText('internal detail')).toBeNull();
   });
 });

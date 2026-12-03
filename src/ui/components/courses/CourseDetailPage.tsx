@@ -73,7 +73,9 @@ export function CourseDetailContent({ courseId }: CourseDetailPageProps) {
     let ignore = false;
     getMyCourses()
       .then((mine) => {
-        if (!ignore) setIsEnrolled(mine.some((item) => item.id === courseId));
+        // Only ever turn it on: this list may have been read before a pending enrollment
+        // finished, and must not turn its result back off.
+        if (!ignore && mine.some((item) => item.id === courseId)) setIsEnrolled(true);
       })
       .catch(() => {
         // Not fatal: the enroll call answers 409 if the user is already enrolled.

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 
 import AuthModal from '../../../app/components/AuthModal/AuthModal';
 import AppProvider from '../../../context/AppConfigContext';
+import { isApiError } from '../../../services/api/apiClient';
 import { useAuth } from '../../../services/auth/useAuth';
 import { getMyCourses } from '../../../services/courses/coursesService';
 import ClientOnlyMuiProvider from '../../../style-library/ClientOnlyMuiProvider';
@@ -45,7 +46,7 @@ export function MyCoursesContent() {
       })
       .catch((err: unknown) => {
         if (!ignore) {
-          setError(err instanceof Error ? err.message : 'We could not load your courses.');
+          setError(isApiError(err) ? err.message : 'We could not load your courses.');
         }
       })
       .finally(() => {

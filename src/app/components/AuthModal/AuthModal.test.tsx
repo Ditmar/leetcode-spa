@@ -356,6 +356,28 @@ describe('AuthModal (SPA-005)', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     });
 
+    it('calls onClose when the person dismisses the dialog without signing in', async () => {
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      render(<AuthModal isOpen onClose={onClose} />);
+
+      await user.click(screen.getByRole('button', { name: /close dialog/i }));
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not call onClose after a successful sign in', async () => {
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      signIn.mockResolvedValue(undefined);
+      render(<AuthModal isOpen onClose={onClose} />);
+
+      await fillSignIn(user, 'ana@mail.com', 'secret1');
+      await user.keyboard('{Enter}');
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
     it('marks the active mode with aria-pressed', async () => {
       const user = userEvent.setup();
       renderModal();
