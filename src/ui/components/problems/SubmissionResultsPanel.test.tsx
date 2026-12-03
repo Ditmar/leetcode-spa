@@ -135,7 +135,10 @@ describe('SubmissionResultsPanel', () => {
       />
     );
 
-    expect(screen.getByRole('tab', { name: 'Example 1: Passed' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Example 1: Passed' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
     expect(screen.getByText('new first input')).toBeInTheDocument();
   });
 });
