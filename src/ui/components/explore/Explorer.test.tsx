@@ -23,23 +23,26 @@ vi.mock('../../../services/auth/authService.active', () => ({
   },
 }));
 
+const TOPIC_UUID_1 = '550e8400-e29b-41d4-a716-446655440001';
+const TOPIC_UUID_2 = '550e8400-e29b-41d4-a716-446655440002';
+
 const sampleTopics: ExploreTopic[] = [
   {
-    id: 1,
+    id: TOPIC_UUID_1,
     title: 'Arrays & Hashing',
     description: 'Practice foundational array and hash map problems.',
     category: 'Data Structures',
-    difficulty: 'Beginner',
+    difficulty: 'beginner',
     icon: 'array',
     totalProblems: 5,
     progress: 60,
   },
   {
-    id: 2,
+    id: TOPIC_UUID_2,
     title: 'Graph Traversal',
     description: 'Master BFS, DFS, and shortest paths.',
     category: 'Algorithms',
-    difficulty: 'Intermediate',
+    difficulty: 'intermediate',
     icon: 'graph',
     totalProblems: 8,
     progress: 25,
@@ -48,7 +51,7 @@ const sampleTopics: ExploreTopic[] = [
 
 const sampleMetadata: FiltersMetadata = {
   categories: ['Algorithms', 'Data Structures'],
-  difficulties: ['Beginner', 'Intermediate', 'Advanced'],
+  difficulties: ['beginner', 'intermediate', 'advanced'],
 };
 
 function renderWithTheme(ui: React.ReactElement) {
@@ -74,8 +77,10 @@ describe('ExplorePage', () => {
     expect(screen.getByText('25% complete')).toBeInTheDocument();
 
     const links = screen.getAllByRole('link', { name: /Open topic/i });
-    expect(links[0]).toHaveAttribute('href', '/explore/1');
-    expect(links[1]).toHaveAttribute('href', '/explore/2');
+    expect(links[0]).toHaveAttribute('href', `/explore/${TOPIC_UUID_1}`);
+    expect(links[1]).toHaveAttribute('href', `/explore/${TOPIC_UUID_2}`);
+    expect(screen.getByText('Beginner')).toBeInTheDocument();
+    expect(screen.getByText('Intermediate')).toBeInTheDocument();
   });
 
   it('filters topics by category and difficulty and clears filters', async () => {
@@ -186,6 +191,22 @@ describe('ExplorePage', () => {
     await waitFor(() => {
       expect(screen.getByText('Arrays & Hashing')).toBeInTheDocument();
       expect(screen.queryByText('Graph Traversal')).not.toBeInTheDocument();
+    });
+  });
+
+  it('renders SSR fallback error alert and recovers on Retry', async () => {
+    mockGetTopics.mockResolvedValueOnce([sampleTopics[0]]);
+    mockGetFiltersMetadata.mockResolvedValueOnce(sampleMetadata);
+
+    renderWithTheme(<ExploreContent initialError="The backend could not be reached right now." />);
+
+    expect(screen.getByText('Could not load topics')).toBeInTheDocument();
+    expect(screen.getByText('The backend could not be reached right now.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Arrays & Hashing')).toBeInTheDocument();
     });
   });
 });

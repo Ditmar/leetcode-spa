@@ -24,7 +24,14 @@ import { submissionsService } from '../../../services/submissions/submissionsSer
 import { ExecutionStatus } from '../../../services/submissions/submissionsService.constants';
 import ClientOnlyMuiProvider from '../../../style-library/ClientOnlyMuiProvider';
 
-import { TOPIC_DIFFICULTY_COLORS, clampProgress, resolveTopicIcon } from './exploreUtils';
+import {
+  PROBLEM_DIFFICULTY_COLORS,
+  TOPIC_DIFFICULTY_COLORS,
+  clampProgress,
+  formatProblemDifficultyLabel,
+  formatTopicDifficultyLabel,
+  resolveTopicIcon,
+} from './exploreUtils';
 
 import type { TopicDetail, TopicProblem } from '../../../services/explore/exploreService.types';
 
@@ -45,7 +52,7 @@ function computeCompletedCount(problems: TopicProblem[]): number {
  */
 export async function syncTopicWithAcceptedSubmissions(
   currentTopic: TopicDetail,
-  excludedIds: ReadonlySet<number> = new Set()
+  excludedIds: ReadonlySet<string> = new Set()
 ): Promise<TopicDetail> {
   const uncompleted = currentTopic.problems.filter(
     (problem) => !problem.completed && !excludedIds.has(problem.id)
@@ -60,14 +67,17 @@ export async function syncTopicWithAcceptedSubmissions(
   const acceptedIds = new Set(
     (history.items ?? [])
       .filter((item) => item.status === ExecutionStatus.ACCEPTED)
-      .map((item) => item.problemId)
+      .map((item) => String(item.problemId))
   );
 
-  const newlySolved = uncompleted.filter((problem) => acceptedIds.has(problem.id));
+  const newlySolved = uncompleted.filter(
+    (problem) =>
+      acceptedIds.has(problem.id) || (problem.slug ? acceptedIds.has(problem.slug) : false)
+  );
   if (newlySolved.length === 0) return currentTopic;
 
   let latestProgress = currentTopic.progress;
-  const syncedIds = new Set<number>();
+  const syncedIds = new Set<string>();
 
   for (const problem of newlySolved) {
     try {
@@ -97,13 +107,13 @@ export async function syncTopicWithAcceptedSubmissions(
  */
 export function TopicDetailContent({ initialTopic }: TopicDetailViewProps) {
   const [topic, setTopic] = useState<TopicDetail>(initialTopic);
-  const [updatingProblemId, setUpdatingProblemId] = useState<number | null>(null);
+  const [updatingProblemId, setUpdatingProblemId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [requiresSignIn, setRequiresSignIn] = useState<boolean>(false);
-  const manuallyPendingIdsRef = useRef<Set<number>>(new Set());
+  const manuallyPendingIdsRef = useRef<Set<string>>(new Set());
   const syncRequestIdRef = useRef<number>(0);
 
-  const reloadTopicAndSync = useCallback(async (topicId: number) => {
+  const reloadTopicAndSync = useCallback(async (topicId: string) => {
     const reqId = ++syncRequestIdRef.current;
     try {
       const freshTopic = await exploreService.getTopicById(topicId);
@@ -241,9 +251,9 @@ export function TopicDetailContent({ initialTopic }: TopicDetailViewProps) {
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 0.75 }}>
               <Chip label={topic.category} size="small" variant="outlined" />
               <Chip
-                label={topic.difficulty}
+                label={formatTopicDifficultyLabel(topic.difficulty)}
                 size="small"
-                color={TOPIC_DIFFICULTY_COLORS[topic.difficulty]}
+                color={TOPIC_DIFFICULTY_COLORS[topic.difficulty] ?? 'default'}
                 variant="outlined"
               />
             </Box>
@@ -357,7 +367,7 @@ export function TopicDetailContent({ initialTopic }: TopicDetailViewProps) {
                     <Box sx={{ minWidth: 0 }}>
                       <Typography
                         component="a"
-                        href={`/problems/${problem.id}`}
+                        href={`/problems/${problem.slug || problem.id}`}
                         variant="body1"
                         sx={{
                           fontWeight: 600,
@@ -366,16 +376,16 @@ export function TopicDetailContent({ initialTopic }: TopicDetailViewProps) {
                           '&:hover': { textDecoration: 'underline' },
                         }}
                       >
-                        {problem.id}. {problem.title}
+                        {problem.title}
                       </Typography>
                     </Box>
                   </Box>
 
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Chip
-                      label={problem.difficulty}
+                      label={formatProblemDifficultyLabel(problem.difficulty)}
                       size="small"
-                      color={TOPIC_DIFFICULTY_COLORS[problem.difficulty]}
+                      color={PROBLEM_DIFFICULTY_COLORS[problem.difficulty] ?? 'default'}
                       variant="outlined"
                     />
                     <Chip
@@ -386,7 +396,7 @@ export function TopicDetailContent({ initialTopic }: TopicDetailViewProps) {
                     />
                     <Button
                       component="a"
-                      href={`/problems/${problem.id}`}
+                      href={`/problems/${problem.slug || problem.id}`}
                       size="small"
                       variant="outlined"
                       endIcon={<OpenInNewOutlinedIcon fontSize="small" />}

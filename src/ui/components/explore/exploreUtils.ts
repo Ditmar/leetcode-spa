@@ -7,19 +7,44 @@ import FunctionsOutlinedIcon from '@mui/icons-material/FunctionsOutlined';
 import HubOutlinedIcon from '@mui/icons-material/HubOutlined';
 import SortOutlinedIcon from '@mui/icons-material/SortOutlined';
 
-import type { TopicDifficulty, TopicFilters } from '../../../services/explore/exploreService.types';
+import type {
+  TopicDifficulty,
+  TopicFilters,
+  TopicProblemDifficulty,
+} from '../../../services/explore/exploreService.types';
 import type { SvgIconComponent } from '@mui/icons-material';
 
 export const TOPIC_DIFFICULTY_ORDER: readonly TopicDifficulty[] = [
-  'Beginner',
-  'Intermediate',
-  'Advanced',
+  'beginner',
+  'intermediate',
+  'advanced',
 ];
 
 export const TOPIC_DIFFICULTY_COLORS: Record<TopicDifficulty, 'success' | 'warning' | 'error'> = {
-  Beginner: 'success',
-  Intermediate: 'warning',
-  Advanced: 'error',
+  beginner: 'success',
+  intermediate: 'warning',
+  advanced: 'error',
+};
+
+export const TOPIC_DIFFICULTY_LABELS: Record<TopicDifficulty, string> = {
+  beginner: 'Beginner',
+  intermediate: 'Intermediate',
+  advanced: 'Advanced',
+};
+
+export const PROBLEM_DIFFICULTY_COLORS: Record<
+  TopicProblemDifficulty,
+  'success' | 'warning' | 'error'
+> = {
+  easy: 'success',
+  medium: 'warning',
+  hard: 'error',
+};
+
+export const PROBLEM_DIFFICULTY_LABELS: Record<TopicProblemDifficulty, string> = {
+  easy: 'Easy',
+  medium: 'Medium',
+  hard: 'Hard',
 };
 
 const TOPIC_ICON_MAP: Record<string, SvgIconComponent> = {
@@ -36,6 +61,28 @@ const TOPIC_ICON_MAP: Record<string, SvgIconComponent> = {
   math: FunctionsOutlinedIcon,
   code: CodeOutlinedIcon,
 };
+
+function formatDifficultyLabel(value: string, map: Record<string, string>): string {
+  const normalized = value.trim().toLowerCase();
+  if (normalized in map) {
+    return map[normalized];
+  }
+  return normalized ? normalized[0].toUpperCase() + normalized.slice(1) : value;
+}
+
+/**
+ * Maps a topic difficulty enum (`beginner` | `intermediate` | `advanced`) to its display label.
+ */
+export function formatTopicDifficultyLabel(difficulty: string): string {
+  return formatDifficultyLabel(difficulty, TOPIC_DIFFICULTY_LABELS);
+}
+
+/**
+ * Maps a problem difficulty enum (`easy` | `medium` | `hard`) to its display label.
+ */
+export function formatProblemDifficultyLabel(difficulty: string): string {
+  return formatDifficultyLabel(difficulty, PROBLEM_DIFFICULTY_LABELS);
+}
 
 /**
  * Resolves a backend icon key into a Material UI icon component, falling back safely.
@@ -63,7 +110,7 @@ export function isTopicDifficulty(value: string | null | undefined): value is To
 export function parseTopicFiltersFromSearch(search: string | URLSearchParams): TopicFilters {
   const params = typeof search === 'string' ? new URLSearchParams(search) : search;
   const category = params.get('category')?.trim();
-  const difficulty = params.get('difficulty')?.trim();
+  const difficulty = params.get('difficulty')?.trim().toLowerCase();
 
   const filters: TopicFilters = {};
   if (category) {

@@ -6,7 +6,12 @@ import LinearProgress from '@mui/material/LinearProgress';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 
-import { TOPIC_DIFFICULTY_COLORS, clampProgress, resolveTopicIcon } from './exploreUtils';
+import {
+  TOPIC_DIFFICULTY_COLORS,
+  clampProgress,
+  formatTopicDifficultyLabel,
+  resolveTopicIcon,
+} from './exploreUtils';
 
 import type { ExploreTopic } from '../../../services/explore/exploreService.types';
 
@@ -64,9 +69,9 @@ export function TopicCard({ topic }: TopicCardProps) {
           <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             <Chip label={topic.category} size="small" variant="outlined" />
             <Chip
-              label={topic.difficulty}
+              label={formatTopicDifficultyLabel(topic.difficulty)}
               size="small"
-              color={TOPIC_DIFFICULTY_COLORS[topic.difficulty]}
+              color={TOPIC_DIFFICULTY_COLORS[topic.difficulty] ?? 'default'}
               variant="outlined"
             />
           </Box>

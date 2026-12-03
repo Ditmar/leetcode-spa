@@ -4,17 +4,12 @@ export const prerender = false;
 import AppLayout from '../layouts/AppLayout.astro';
 import { getServerAuthConfig } from '../server/bff';
 import ExplorePage from '../ui/components/Explorer';
-import ErrorMessage from '../ui/components/common/ErrorMessage.astro';
 import { loadExploreListPage } from '../ui/components/explore/exploreLoader';
 import { parseTopicFiltersFromSearch } from '../ui/components/explore/exploreUtils';
 
 const filters = parseTopicFiltersFromSearch(Astro.url.searchParams);
 const authConfig = getServerAuthConfig(Astro.cookies);
 const result = await loadExploreListPage(filters, authConfig);
-
-if (result.status !== 200) {
-  Astro.response.status = result.status;
-}
 ---
 
 <AppLayout
@@ -22,25 +17,16 @@ if (result.status !== 200) {
   description="Browse curated problem tracks and track your progress by topic."
 >
   <div class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
-    {
-      result.kind === 'error' ? (
-        <ErrorMessage
-          code="503"
-          title="Could not load Explore topics"
-          message="The backend could not be reached right now. Please try again in a moment."
-          actions={[
-            { label: 'Retry', href: Astro.url.pathname },
-            { label: 'Go to home', href: '/' },
-          ]}
-        />
-      ) : (
-        <ExplorePage
-          client:load
-          initialTopics={result.topics}
-          initialMetadata={result.metadata}
-          initialFilters={result.filters}
-        />
-      )
-    }
+    <ExplorePage
+      client:load
+      initialTopics={result.kind === 'ok' ? result.topics : undefined}
+      initialMetadata={result.kind === 'ok' ? result.metadata : undefined}
+      initialFilters={result.kind === 'ok' ? result.filters : filters}
+      initialError={
+        result.kind === 'error'
+          ? 'The backend could not be reached right now. Please try again in a moment.'
+          : null
+      }
+    />
   </div>
 </AppLayout>

@@ -4,13 +4,14 @@ import type {
   ExploreTopic,
   FiltersMetadata,
   TopicDetail,
+  TopicDifficulty,
   TopicFilters,
   TopicProgress,
 } from './exploreService.types';
 import type { ApiError, RequestConfig } from '../api/apiClient';
 
 const EXPLORE_BASE_PATH = '/explore';
-const TOPIC_DIFFICULTIES = ['Beginner', 'Intermediate', 'Advanced'];
+const TOPIC_DIFFICULTIES: readonly TopicDifficulty[] = ['beginner', 'intermediate', 'advanced'];
 
 function createBadRequestError(message: string, details?: unknown): ApiError {
   return {
@@ -47,7 +48,7 @@ function validateTopicFilters(filters?: TopicFilters): void {
 
   if (filters.difficulty !== undefined && !TOPIC_DIFFICULTIES.includes(filters.difficulty)) {
     throw createBadRequestError(
-      'Topic difficulty filter must be Beginner, Intermediate, or Advanced',
+      'Topic difficulty filter must be beginner, intermediate, or advanced',
       filters.difficulty
     );
   }
@@ -74,8 +75,11 @@ export async function getTopics(
 }
 
 /** `config`: server-side only, e.g. `getServerAuthConfig(Astro.cookies)` (SPA-003). */
-export async function getTopicById(id: number, config?: RequestConfig): Promise<TopicDetail> {
-  const response = await apiClient.get<TopicDetail>(`${EXPLORE_BASE_PATH}/topics/${id}`, config);
+export async function getTopicById(id: string, config?: RequestConfig): Promise<TopicDetail> {
+  const response = await apiClient.get<TopicDetail>(
+    `${EXPLORE_BASE_PATH}/topics/${encodeURIComponent(id)}`,
+    config
+  );
 
   return response.data;
 }
@@ -88,13 +92,13 @@ export async function getFiltersMetadata(config?: RequestConfig): Promise<Filter
 }
 
 export async function updateProgress(
-  topicId: number,
-  problemId: number,
+  topicId: string,
+  problemId: string,
   completed: boolean
 ): Promise<TopicProgress> {
   try {
     const response = await apiClient.patch<TopicProgress>(
-      `${EXPLORE_BASE_PATH}/topics/${topicId}/problems/${problemId}`,
+      `${EXPLORE_BASE_PATH}/topics/${encodeURIComponent(topicId)}/problems/${encodeURIComponent(problemId)}`,
       { completed }
     );
 
@@ -129,5 +133,6 @@ export type {
   TopicDifficulty,
   TopicFilters,
   TopicProblem,
+  TopicProblemDifficulty,
   TopicProgress,
 } from './exploreService.types';

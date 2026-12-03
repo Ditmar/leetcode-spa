@@ -17,7 +17,11 @@ import { AUTH_SIGN_IN_EVENT, AUTH_SIGN_OUT_EVENT } from '../../services/auth/aut
 import { exploreService } from '../../services/explore/exploreService';
 import ClientOnlyMuiProvider from '../../style-library/ClientOnlyMuiProvider';
 
-import { TOPIC_DIFFICULTY_ORDER, buildExploreSearchQuery } from './explore/exploreUtils';
+import {
+  TOPIC_DIFFICULTY_ORDER,
+  buildExploreSearchQuery,
+  formatTopicDifficultyLabel,
+} from './explore/exploreUtils';
 import { TopicCard } from './explore/TopicCard';
 
 import type {
@@ -31,6 +35,7 @@ export interface ExplorePageProps {
   initialTopics?: ExploreTopic[];
   initialMetadata?: FiltersMetadata;
   initialFilters?: TopicFilters;
+  initialError?: string | null;
 }
 
 const EMPTY_FILTERS: TopicFilters = {};
@@ -55,12 +60,13 @@ export function ExploreContent({
   initialTopics,
   initialMetadata,
   initialFilters = EMPTY_FILTERS,
+  initialError = null,
 }: ExplorePageProps) {
   const [topics, setTopics] = useState<ExploreTopic[]>(initialTopics ?? []);
   const [metadata, setMetadata] = useState<FiltersMetadata>(initialMetadata ?? DEFAULT_METADATA);
   const [filters, setFilters] = useState<TopicFilters>(initialFilters);
-  const [loading, setLoading] = useState<boolean>(initialTopics === undefined);
-  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState<boolean>(initialTopics === undefined && !initialError);
+  const [error, setError] = useState<string | null>(initialError);
   const requestIdRef = useRef<number>(0);
 
   const loadTopicsAndMetadata = useCallback(
@@ -94,6 +100,10 @@ export function ExploreContent({
     let cancelled = false;
 
     async function initOnClient() {
+      if (initialError) {
+        return;
+      }
+
       if (initialTopics === undefined) {
         await loadTopicsAndMetadata(initialFilters, true);
         return;
@@ -116,7 +126,7 @@ export function ExploreContent({
     return () => {
       cancelled = true;
     };
-  }, [initialFilters, initialTopics, loadTopicsAndMetadata]);
+  }, [initialError, initialFilters, initialTopics, loadTopicsAndMetadata]);
 
   useEffect(() => {
     function handleAuthChange() {
@@ -219,7 +229,7 @@ export function ExploreContent({
             <MenuItem value="">All difficulties</MenuItem>
             {difficulties.map((difficulty) => (
               <MenuItem key={difficulty} value={difficulty}>
-                {difficulty}
+                {formatTopicDifficultyLabel(difficulty)}
               </MenuItem>
             ))}
           </Select>
