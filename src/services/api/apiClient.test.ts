@@ -53,6 +53,22 @@ describe('apiClient.get', () => {
     expect(result.data).toEqual(payload);
   });
 
+  it('wraps successful raw API payloads in ApiResponse', async () => {
+    const payload = { id: '00000000-0000-4000-8000-000000000501', title: 'Sum Two Integers' };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => payload,
+      })
+    );
+
+    await expect(
+      apiClient.get<typeof payload>('/problems/00000000-0000-4000-8000-000000000501')
+    ).resolves.toEqual({ data: payload });
+  });
+
   it.each([204, 205])('handles HTTP %i without a response body', async (status) => {
     const json = vi.fn();
 
