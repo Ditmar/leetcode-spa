@@ -1,0 +1,62 @@
+---
+export const prerender = false;
+
+import AppLayout from '../../layouts/AppLayout.astro';
+import { getServerAuthConfig } from '../../server/bff';
+import ErrorMessage from '../../ui/components/common/ErrorMessage.astro';
+import ContestDetailView from '../../ui/components/contest/ContestDetailView';
+import { loadContestDetailPage } from '../../ui/components/contest/contestLoader';
+
+const { id } = Astro.params;
+const authConfig = getServerAuthConfig(Astro.cookies);
+const rawLbPage = Number(Astro.url.searchParams.get('leaderboardPage'));
+const leaderboardPage = Number.isInteger(rawLbPage) && rawLbPage > 0 ? rawLbPage : 1;
+
+const result = await loadContestDetailPage(id, leaderboardPage, authConfig);
+
+if (result.status !== 200) {
+  Astro.response.status = result.status;
+}
+
+const title =
+  result.kind === 'ok'
+    ? `${result.contest.title} | Contests`
+    : result.kind === 'not-found'
+      ? 'Contest not found | Contests'
+      : 'Contest unavailable | Contests';
+---
+
+<AppLayout title={title} description="Contest details, registration, problems, and leaderboard.">
+  <div class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+    {
+      result.kind === 'not-found' ? (
+        <ErrorMessage
+          code="404"
+          title="Contest not found"
+          message="No contest matches this ID."
+          actions={[
+            { label: 'Back to Contests', href: '/contest' },
+            { label: 'Go to home', href: '/' },
+          ]}
+        />
+      ) : result.kind === 'error' ? (
+        <ErrorMessage
+          code="503"
+          title="Contest temporarily unavailable"
+          message="Could not reach the backend to load this contest. Try again in a moment."
+          actions={[
+            { label: 'Retry', href: Astro.url.pathname },
+            { label: 'Back to Contests', href: '/contest' },
+          ]}
+        />
+      ) : (
+        <ContestDetailView
+          client:load
+          initialContest={result.contest}
+          initialLeaderboard={result.leaderboard}
+          initialLeaderboardError={result.leaderboardError}
+        />
+      )
+    }
+  </div>
+</AppLayout>
