@@ -28,7 +28,12 @@ const dataSource = getProblemsDataSource();
 let initialData: ProblemListResponse | null = null;
 let initialError: string | null = null;
 try {
-  initialData = await dataSource.getProblems(toProblemFilters(query), requestConfig);
+  const result = await dataSource.getProblems(toProblemFilters(query), requestConfig);
+  // Never trust the shape: a wrong body shows the error state, not a 500.
+  if (!Array.isArray(result?.data) || typeof result?.meta?.totalPages !== 'number') {
+    throw new Error('Could not load the problems.');
+  }
+  initialData = result;
 } catch (error) {
   initialError =
     typeof error === 'object' && error !== null && 'message' in error
@@ -39,7 +44,7 @@ try {
 const tags = await dataSource.getTags(requestConfig).catch(() => [] as string[]);
 
 const problems = initialData?.data ?? [];
-const totalPages = initialData?.meta.totalPages ?? 0;
+const totalPages = initialData?.meta?.totalPages ?? 0;
 const pageHref = (page: number) => `/problems${buildProblemsSearch({ ...query, page })}`;
 ---
 
