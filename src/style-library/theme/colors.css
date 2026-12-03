@@ -5,6 +5,7 @@
 
 :root {
   --font-size: 16px;
+  --focus-ring: #005fcc;
 
   /* Surfaces */
   --background: #ffffff;
@@ -111,6 +112,7 @@
 
 .dark,
 [data-theme='dark'] {
+  --focus-ring: #8ab4ff;
   /* Surfaces */
   --background: #0a0a0f;
   --foreground: #fafafa;
