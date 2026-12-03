@@ -20,6 +20,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { useState } from 'react';
 
 import ProblemDetail from '../../../component-catalog/ProblemDetail/ProblemDetail';
+import DiscussPage from '../discuss/DiscussPage';
 import ClientOnlyMuiProvider from '../../../style-library/ClientOnlyMuiProvider';
 
 import type { ProblemDetail as ProblemDetailType } from '../../../services/problems/problemsService.types';
@@ -47,20 +48,20 @@ export function ProblemWorkspaceView({
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
-  const [leftTab, setLeftTab] = useState<'description' | 'submissions'>('description');
-  const [mobileTab, setMobileTab] = useState<'description' | 'code' | 'submissions'>('description');
+  const [leftTab, setLeftTab] = useState<'description' | 'submissions' | 'discuss'>('description');
+  const [mobileTab, setMobileTab] = useState<'description' | 'code' | 'submissions' | 'discuss'>('description');
   const [language, setLanguage] = useState<string>('javascript');
 
   const starterCode =
     problem.starterCode || DEFAULT_STARTER_CODES[language] || DEFAULT_STARTER_CODES.javascript;
 
-  const handleLeftTabChange = (_event: SyntheticEvent, newValue: 'description' | 'submissions') => {
+  const handleLeftTabChange = (_event: SyntheticEvent, newValue: 'description' | 'submissions' | 'discuss') => {
     setLeftTab(newValue);
   };
 
   const handleMobileTabChange = (
     _event: SyntheticEvent,
-    newValue: 'description' | 'code' | 'submissions'
+    newValue: 'description' | 'code' | 'submissions' | 'discuss'
   ) => {
     setMobileTab(newValue);
   };
@@ -106,6 +107,7 @@ export function ProblemWorkspaceView({
             data-testid="tab-submissions"
             sx={{ textTransform: 'none', fontWeight: 600 }}
           />
+          <Tab label="Discuss" value="discuss" id="tab-discuss" aria-controls="panel-discuss" data-testid="tab-discuss" sx={{ textTransform: 'none', fontWeight: 600 }} />
         </Tabs>
       </Box>
 
@@ -116,12 +118,12 @@ export function ProblemWorkspaceView({
           p: leftTab === 'description' ? 0 : 3,
         }}
         role="tabpanel"
-        id={leftTab === 'description' ? 'panel-description' : 'panel-submissions'}
-        aria-labelledby={leftTab === 'description' ? 'tab-description' : 'tab-submissions'}
+        id={`panel-${leftTab}`}
+        aria-labelledby={`tab-${leftTab}`}
       >
         {leftTab === 'description' ? (
           <ProblemDetail problem={problem} />
-        ) : (
+        ) : leftTab === 'submissions' ? (
           <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
             <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
               No Submissions Yet
@@ -130,7 +132,7 @@ export function ProblemWorkspaceView({
               Submit your code to see your run and submission history here.
             </Typography>
           </Box>
-        )}
+        ) : <DiscussPage problemId={problem.id} />}
       </Box>
     </Box>
   );
@@ -407,12 +409,14 @@ export function ProblemWorkspaceView({
                 data-testid="mobile-tab-submissions"
                 sx={{ textTransform: 'none', fontWeight: 600 }}
               />
+              <Tab label="Discuss" value="discuss" id="mobile-tab-discuss" aria-controls="mobile-panel-discuss" data-testid="mobile-tab-discuss" sx={{ textTransform: 'none', fontWeight: 600 }} />
             </Tabs>
           </Box>
 
           <Box sx={{ flex: 1 }}>
             {mobileTab === 'description' && descriptionPanel}
             {mobileTab === 'code' && codePanel}
+            {mobileTab === 'discuss' && <DiscussPage problemId={problem.id} />}
             {mobileTab === 'submissions' && (
               <Box
                 sx={{
