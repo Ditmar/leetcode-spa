@@ -17,6 +17,8 @@ describe('AllowListRoutePolicy', () => {
     ['PATCH', '/explore/topics/3/problems/9'],
     ['DELETE', '/contests/5/register'],
     ['GET', '/users/me/'],
+    ['GET', '/tests'],
+    ['GET', '/tests/11111111-1111-4111-8111-111111111111'],
   ])('allows %s %s', (method, path) => {
     expect(policy.isAllowed(method, path)).toBe(true);
   });
@@ -31,8 +33,10 @@ describe('AllowListRoutePolicy', () => {
     // not in the ADR-003 mapping table
     ['GET', '/courses'],
     ['POST', '/courses/1/enroll'],
-    ['GET', '/tests'],
     ['POST', '/tests/7/submit'],
+    ['GET', '/tests/7/session'],
+    ['PUT', '/tests/7/answers'],
+    ['POST', '/tests/7/start'],
     // wrong method / shape / tricks
     ['DELETE', '/problems/1'],
     ['POST', '/problems/1'],
