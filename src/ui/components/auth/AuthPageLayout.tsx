@@ -1,6 +1,5 @@
 import { Box, Container, CssBaseline, ThemeProvider, Typography } from '@mui/material';
 
-import AppProvider from '../../../context/AppConfigContext';
 import ClientOnlyMuiProvider from '../../../style-library/ClientOnlyMuiProvider';
 
 import type { Theme } from '@mui/material';
@@ -18,14 +17,12 @@ export default function AuthPageLayout({ theme, title, children }: AuthPageLayou
     <ClientOnlyMuiProvider>
       <ThemeProvider theme={theme}>
         <CssBaseline />
-        <AppProvider>
-          <Container component="main" maxWidth="sm" sx={{ py: { xs: 4, sm: 8 } }}>
-            <Typography component="h1" variant="h4" sx={{ mb: 3 }}>
-              {title}
-            </Typography>
-            <Box>{children}</Box>
-          </Container>
-        </AppProvider>
+        <Container component="main" maxWidth="sm" sx={{ py: { xs: 4, sm: 8 } }}>
+          <Typography component="h1" variant="h4" sx={{ mb: 3 }}>
+            {title}
+          </Typography>
+          <Box>{children}</Box>
+        </Container>
       </ThemeProvider>
     </ClientOnlyMuiProvider>
   );

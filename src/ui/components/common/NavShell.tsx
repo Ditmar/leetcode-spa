@@ -1,11 +1,5 @@
-import { useEffect, useState } from 'react';
-
 import { NavigationMenu } from '../../../component-catalog/NavigationMenu/NavigationMenu';
-import authService from '../../../services/auth/authService.active';
-import {
-  AUTH_SIGN_IN_EVENT,
-  AUTH_SIGN_OUT_EVENT,
-} from '../../../services/auth/authService.constants';
+import { signOut, useAuth } from '../../../services/auth/useAuth';
 import ClientOnlyMuiProvider from '../../../style-library/ClientOnlyMuiProvider';
 import { getConfig } from '../../../utils/config';
 
@@ -31,7 +25,7 @@ function buildNavSections(): NavSection[] {
 }
 
 export async function handleSignOut(reloadPage: () => void = () => window.location.reload()) {
-  await authService.signOut();
+  await signOut();
   reloadPage();
 }
 
@@ -44,42 +38,7 @@ export interface NavShellProps {
 }
 
 export default function NavShell({ children, currentPath, user = null }: NavShellProps) {
-  const [currentUser, setCurrentUser] = useState(user);
-
-  useEffect(() => {
-    let ignoreRestore = false;
-    setCurrentUser(user);
-
-    function handleSignIn(event: Event) {
-      ignoreRestore = true;
-      setCurrentUser((event as CustomEvent<AuthUser>).detail);
-    }
-
-    function handleSessionEnd() {
-      ignoreRestore = true;
-      setCurrentUser(null);
-    }
-
-    window.addEventListener(AUTH_SIGN_IN_EVENT, handleSignIn);
-    window.addEventListener(AUTH_SIGN_OUT_EVENT, handleSessionEnd);
-
-    if (!user) {
-      authService
-        .hydrateFromServer()
-        .then((session) => {
-          if (!ignoreRestore) setCurrentUser(session?.user ?? null);
-        })
-        .catch(() => {
-          if (!ignoreRestore) setCurrentUser(null);
-        });
-    }
-
-    return () => {
-      ignoreRestore = true;
-      window.removeEventListener(AUTH_SIGN_IN_EVENT, handleSignIn);
-      window.removeEventListener(AUTH_SIGN_OUT_EVENT, handleSessionEnd);
-    };
-  }, [user]);
+  const { user: currentUser } = useAuth(user);
 
   const resolvedPath =
     currentPath ?? (typeof window !== 'undefined' ? window.location.pathname : '/');
