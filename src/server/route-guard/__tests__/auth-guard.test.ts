@@ -53,6 +53,19 @@ describe('AuthGuard (SPA-007 middleware logic)', () => {
     expect(loadUser).not.toHaveBeenCalled();
   });
 
+  it.each(['/tests/notifications.v2', '/tests/abc.123', '/tests/report.pdf'])(
+    'protects %s even though it looks like a static file',
+    async (path) => {
+      const decision = await guard.decide(url(path), async () => null);
+      expect(decision.kind).toBe('redirect');
+    }
+  );
+
+  it('lets a logged-in user open a protected path that ends in .something', async () => {
+    const decision = await guard.decide(url('/tests/abc.123'), async () => user);
+    expect(decision).toEqual({ kind: 'next', user, protectedRoute: true });
+  });
+
   it('after login, sends the user from /?authRequired back to the first URL', async () => {
     const decision = await guard.decide(
       url('/?authRequired=true&redirect=%2Ftests%2F7'),

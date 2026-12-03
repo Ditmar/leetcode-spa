@@ -450,7 +450,7 @@ Add a new private page by adding its pattern there (`/page` = only that path, `/
 
 Notes:
 
-- `/api/*`, static files and `/health` are skipped (the BFF routes check the cookies themselves). Submit actions on `/problems/*` are `POST /api/...` calls: the proxy answers `401` without a session.
+- `/api/*`, static files and `/health` are skipped (the BFF routes check the cookies themselves). A protected path is never skipped, even if it ends in `.something` (`/profile/john.doe`). Submit actions on `/problems/*` are `POST /api/...` calls: the proxy answers `401` without a session.
 - `redirect` only accepts paths on our own site (no `https://…`, `//host` or `/api/…`), so it cannot be used as an open redirect.
 - Pages cannot refresh tokens (the refresh cookie has `path=/api`). If the access token expired, the page redirects to login, the auth island calls `GET /api/auth/me` (which refreshes silently) and then sends the user back to the first URL without showing the form.
 - Protected pages and their redirects are sent with `Cache-Control: private, no-store`.

@@ -13,6 +13,7 @@ import type { RequestFilter } from '../domain/request-filter';
  * tested without Astro, cookies or fetch.
  *
  * 1. Skipped requests (`/api/*`, assets…) → next, without loading the user.
+ *    Protected paths are never skipped, even when they end in `.something`.
  * 2. Load the user once per request (fills `Astro.locals.user`).
  * 3. Protected page without user → redirect to `/?authRequired=true&redirect=<first URL>`.
  * 4. Logged-in user on `/?authRequired=true&redirect=X` → redirect to X
@@ -26,13 +27,15 @@ export class AuthGuard {
 
   async decide(url: URL, loadUser: UserLoader): Promise<GuardDecision> {
     const { pathname } = url;
+    // Check protection first: a protected path is never skipped, even if it looks like
+    // a file (`/profile/john.doe`, `/settings/notifications.v2`).
+    const protectedRoute = this.policy.requiresAuth(pathname);
 
-    if (this.filter.shouldSkip(pathname)) {
+    if (!protectedRoute && this.filter.shouldSkip(pathname)) {
       return { kind: 'next', user: null, protectedRoute: false };
     }
 
     const user = await loadUser();
-    const protectedRoute = this.policy.requiresAuth(pathname);
 
     if (protectedRoute && !user) {
       return {

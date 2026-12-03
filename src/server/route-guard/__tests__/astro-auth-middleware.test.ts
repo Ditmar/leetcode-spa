@@ -68,6 +68,20 @@ describe('Astro auth middleware (SPA-007)', () => {
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
   });
 
+  it.each(['/profile/john.doe', '/settings/notifications.v2', '/submissions/abc.123'])(
+    'redirects %s to login (protected paths are never skipped as files)',
+    async (path) => {
+      const { middleware, next } = setup(null);
+      const response = await middleware(context(path), next);
+
+      expect(response.status).toBe(302);
+      expect(response.headers.get('Location')).toBe(
+        `/?authRequired=true&redirect=${encodeURIComponent(path)}`
+      );
+      expect(next).not.toHaveBeenCalled();
+    }
+  );
+
   it('returns to the first URL after login', async () => {
     const { middleware, next } = setup({ user });
     const response = await middleware(context('/?authRequired=true&redirect=%2Ftests%2F3'), next);
