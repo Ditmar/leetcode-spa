@@ -4,6 +4,8 @@ import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import React from 'react';
 
+import { getSafeMarkdownUrl } from '../../../utils/safeMarkdownUrl';
+
 import type { ReactNode } from 'react';
 
 interface SafeMarkdownProps {
@@ -65,13 +67,12 @@ function parseInline(text: string): ReactNode[] {
     const linkMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
     if (linkMatch) {
       const [, label, url] = linkMatch;
-      // Sanitize URL against javascript: and protocol-relative //evil.com links
-      const isSafe = /^(https?:\/\/|\/(?!\/))/i.test(url.trim());
-      if (isSafe) {
+      const safeUrl = getSafeMarkdownUrl(url);
+      if (safeUrl) {
         return (
           <Link
             key={index}
-            href={url.trim()}
+            href={safeUrl}
             target="_blank"
             rel="noopener noreferrer"
             sx={{ color: 'primary.main', textDecoration: 'underline' }}

@@ -116,5 +116,21 @@ module.exports = [
     },
   },
   ...astro.configs['flat/recommended'],
+  {
+    files: ['src/**/*.{js,jsx,ts,tsx,astro}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'JSXAttribute[name.name="dangerouslySetInnerHTML"]',
+          message: 'Render untrusted content with SafeMarkdown; raw HTML injection is forbidden.',
+        },
+        {
+          selector: 'JSXAttribute[name.namespace.name="set"][name.name.name="html"]',
+          message: 'Render untrusted content with SafeMarkdown; set:html is forbidden.',
+        },
+      ],
+    },
+  },
   prettier,
 ];

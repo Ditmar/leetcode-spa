@@ -42,3 +42,5 @@ jobs:
         run: yarn typecheck
       - name: Build
         run: yarn build
+      - name: Scan frontend security
+        run: node scripts/check-security.mjs --local
