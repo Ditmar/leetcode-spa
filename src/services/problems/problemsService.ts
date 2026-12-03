@@ -1,6 +1,7 @@
 import { apiClient } from '../api/apiClient';
 
 import type {
+  Problem,
   ProblemDetail,
   ProblemFilters,
   ProblemId,
@@ -151,14 +152,26 @@ async function getProblems(
 ): Promise<ProblemListResponse> {
   const query = buildQueryString(filters);
 
-  const response = await apiClient.get<ProblemListResponse>(`/problems?${query}`, config);
-  const payload = response.data;
-  if (!payload || !Array.isArray(payload.data) || !payload.meta) {
+  const response = await apiClient.get<Problem[]>(`/problems?${query}`, config);
+  const meta = response.meta;
+  if (
+    !Array.isArray(response.data) ||
+    !meta ||
+    typeof meta.page !== 'number' ||
+    typeof meta.pageSize !== 'number' ||
+    typeof meta.total !== 'number' ||
+    typeof meta.totalPages !== 'number'
+  ) {
     throw new Error('Invalid problems response');
   }
   return {
-    data: payload.data.map((problem) => normalizeProblem(problem)),
-    meta: payload.meta,
+    data: response.data.map((problem) => normalizeProblem(problem)),
+    meta: {
+      page: meta.page,
+      pageSize: meta.pageSize,
+      total: meta.total,
+      totalPages: meta.totalPages,
+    },
   };
 }
 
