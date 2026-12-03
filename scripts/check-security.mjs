@@ -19,6 +19,10 @@ function checkHeaders(response) {
   assert.equal(response.headers.get('x-frame-options'), 'DENY');
   assert.equal(response.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
   assert.match(response.headers.get('permissions-policy') ?? '', /camera=\(\)/);
+  const maxAge = /(?:^|;)\s*max-age=(\d+)/i.exec(
+    response.headers.get('strict-transport-security') ?? ''
+  );
+  assert(maxAge && Number(maxAge[1]) >= 31536000, 'Missing or short HSTS max-age');
   const policy = response.headers.get('content-security-policy') ?? '';
   assert.match(policy, /connect-src 'self'(?:;|$)/);
   assert.match(policy, /frame-ancestors 'none'(?:;|$)/);
@@ -55,10 +59,19 @@ try {
     assert(ready, 'Production server did not become ready');
   }
 
-  for (const path of ['/', '/login', '/signup']) {
+  for (const [path, status] of [
+    ['/', 200],
+    ['/login', 200],
+    ['/signup', 200],
+    ['/problems', 200],
+    ['/explore', 200],
+    ['/contest', 200],
+    ['/spa033-missing-page', 404],
+  ]) {
     const response = await request(path);
-    assert.equal(response.status, 200, `${path} must render`);
+    assert.equal(response.status, status, `${path} must render with its expected status`);
     const policy = checkHeaders(response);
+    assert.match(policy, /img-src[^;]*\bblob:/);
     const scriptPolicy = policy
       .split(';')
       .find((directive) => directive.trim().startsWith('script-src '));

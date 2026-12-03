@@ -21,6 +21,11 @@ export function createSecurityMiddleware(isProduction: boolean) {
     headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
     headers.set('X-Frame-Options', 'DENY');
     headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    // Railway terminates TLS before Node. Browsers honor HSTS only over HTTPS;
+    // emitting it on every production response avoids trusting forwarded headers.
+    if (isProduction) {
+      headers.set('Strict-Transport-Security', 'max-age=31536000');
+    }
     // SSR HTML gets Astro's hash-based CSP. Non-HTML/early responses need no scripts.
     if (isProduction && !headers.has('Content-Security-Policy')) {
       headers.set(

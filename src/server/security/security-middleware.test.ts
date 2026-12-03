@@ -8,6 +8,25 @@ import type { APIContext } from 'astro';
 const context = (path: string) => ({ url: new URL(path, 'https://app.example') }) as APIContext;
 
 describe('security middleware', () => {
+  it('sets HSTS in production even behind a TLS proxy, but not in development', async () => {
+    const next = async () => new Response('ok');
+    const https = await createSecurityMiddleware(true)(context('/'), next);
+    expect(https.headers.get('Strict-Transport-Security')).toBe('max-age=31536000');
+    const httpContext = {
+      url: new URL('http://localhost:4408/'),
+      request: new Request('http://localhost:4408/', { headers: { 'X-Forwarded-Proto': 'https' } }),
+    } as APIContext;
+    expect(
+      (await createSecurityMiddleware(true)(httpContext, next)).headers.get(
+        'Strict-Transport-Security'
+      )
+    ).toBe('max-age=31536000');
+    expect(
+      (await createSecurityMiddleware(false)(context('/'), next)).headers.has(
+        'Strict-Transport-Security'
+      )
+    ).toBe(false);
+  });
   it.each([200, 401, 403, 404, 503])(
     'protects a %s response without changing it',
     async (status) => {

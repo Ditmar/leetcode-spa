@@ -19,7 +19,7 @@ export default defineConfig({
         "base-uri 'none'",
         "frame-ancestors 'none'",
         "form-action 'self'",
-        "img-src 'self' data: https:",
+        "img-src 'self' data: blob: https:",
         "font-src 'self'",
       ],
     },

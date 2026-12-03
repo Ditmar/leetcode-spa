@@ -26,13 +26,17 @@ hashes and adds the following protections to pages, API errors and redirects:
 - `X-Frame-Options: DENY` and CSP `frame-ancestors 'none'`
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()`
+- Production sends `Strict-Transport-Security: max-age=31536000`, including behind
+  Railway's TLS proxy. Browsers honor HSTS only on HTTPS responses; development
+  does not send it. No subdomain or preload commitment is made.
 - CSP restricts connections to `'self'`, forms to `'self'`, objects and base URLs
   to `'none'`. Only self-hosted scripts and Astro's generated script hashes run;
   inline script attributes and eval are not allowed.
 
 The theme initializer lives at `/theme-init.js` and runs synchronously before
 painting. It no longer needs an inline-script exception. Fonts are self-hosted.
-Images allow self, data and HTTPS sources. MUI/Emotion requires inline style
+Images allow self, data, blob and HTTPS sources. Blob URLs support local avatar
+previews from the settings page. MUI/Emotion requires inline style
 elements and attributes, so `style-src-elem` and `style-src-attr` permit them. This
 is a deliberate CSS exception, not permission to execute inline JavaScript.
 Astro's 5.13 CSP configuration cannot express these CSP3 directives, so middleware
@@ -86,7 +90,8 @@ node scripts/check-security.mjs --local
 
 The scan starts an isolated production server on loopback port 4408 and stops it
 afterward. Keep that port free. It checks CSP headers and exact inline script
-hashes on home/login/signup, the hidden version endpoint, health, and cross-origin
+hashes on home/login/signup/problems/explore/contest and a missing-page 404,
+the hidden version endpoint, health, and cross-origin
 CSRF rejection on auth routes and the proxy. It uses an unavailable loopback API
 address; these rejected requests must never reach an upstream service. Unit tests
 also verify production cookie flags, malicious Markdown and redirects.
