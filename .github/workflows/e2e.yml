@@ -83,6 +83,10 @@ jobs:
         run: |
           mkdir -p test-results
           cat test-results/api.log test-results/spa.log > test-results/application.log || true
+          echo '=== API log ==='
+          cat test-results/api.log || true
+          echo '=== SPA log ==='
+          cat test-results/spa.log || true
           docker compose -p api-spa-e2e -f api-leetcode/local-database/database.yaml logs db executor-python > test-results/docker-compose.log
       - name: Upload Playwright artifacts
         if: ${{ always() }}
