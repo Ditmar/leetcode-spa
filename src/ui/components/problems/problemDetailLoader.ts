@@ -104,6 +104,8 @@ export async function loadProblemDetailPage(
     if (isApiError(err) && err.status === 404) {
       return { kind: 'not-found', status: 404, problemId };
     }
+    // eslint-disable-next-line no-console
+    console.error('[problem-detail] failed to load problem', err);
     return { kind: 'error', status: 503, problemId };
   }
 
