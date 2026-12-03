@@ -2,15 +2,13 @@ import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import authService from '../../../services/auth/authService.active';
-import {
-  AUTH_SIGN_IN_EVENT,
-  AUTH_SIGN_OUT_EVENT,
-} from '../../../services/auth/authService.constants';
+import { AUTH_SIGN_OUT_EVENT } from '../../../services/auth/authService.constants';
+import { useAuth } from '../../../services/auth/useAuth';
 
 import NavShell, { handleSignOut } from './NavShell';
 
 vi.mock('../../../services/auth/authService.active', () => ({
-  default: { hydrateFromServer: vi.fn(), signOut: vi.fn() },
+  default: { hydrateFromServer: vi.fn(), signIn: vi.fn(), signOut: vi.fn() },
 }));
 
 describe('handleSignOut', () => {
@@ -51,8 +49,18 @@ describe('NavShell session', () => {
     await act(async () => {});
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument();
 
-    act(() => {
-      window.dispatchEvent(new CustomEvent(AUTH_SIGN_IN_EVENT, { detail: user }));
+    vi.mocked(authService.signIn).mockResolvedValue({ user });
+    function SignInIsland() {
+      const { signIn } = useAuth();
+      return (
+        <button onClick={() => void signIn({ email: user.email, password: 'test' })}>
+          Sign in from island
+        </button>
+      );
+    }
+    render(<SignInIsland />);
+    await act(async () => {
+      screen.getByRole('button', { name: 'Sign in from island' }).click();
     });
     expect(screen.getByRole('button', { name: 'Open user menu' })).toBeInTheDocument();
 

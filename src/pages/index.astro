@@ -3,7 +3,7 @@ import AppLayout from '../layouts/AppLayout.astro';
 import HomeAuthGate from '../app/components/HomeAuthGate/HomeAuthGate';
 import HomeView from '../ui/components/home/HomeView';
 import { loadHomeData } from '../ui/components/home/homeLoader';
-import { getServerAuthConfig, getSession } from '../server/bff';
+import { getServerAuthConfig } from '../server/bff';
 import type { AuthUser } from '../services/auth/authService.types';
 import type { AppConfig } from '../utils/config.types';
 
@@ -13,13 +13,10 @@ const pageTitle = 'LeetCode Clone - Practice Coding Interviews';
 const pageDescription =
   'Practice coding interview problems, compete in contests, and master data structures and algorithms.';
 
-const { config = null, user: localsUser = null } = Astro.locals as {
+const { config = null, user: resolvedUser = null } = Astro.locals as {
   config?: AppConfig | null;
   user?: AuthUser | null;
 };
-
-const resolvedUser =
-  localsUser ?? (await getSession(Astro.cookies, { hostname: Astro.url.hostname }))?.user ?? null;
 
 const authConfig = resolvedUser ? getServerAuthConfig(Astro.cookies) : undefined;
 const homeData = await loadHomeData({ user: resolvedUser, authConfig });
@@ -28,5 +25,5 @@ const authRequired = Astro.url.searchParams.get('authRequired') === 'true';
 
 <AppLayout title={pageTitle} description={pageDescription}>
   <HomeView initialData={homeData} user={resolvedUser} client:load />
-  <HomeAuthGate config={config} user={resolvedUser} isOpen={authRequired} client:load />
+  <HomeAuthGate config={config} isOpen={authRequired} client:load />
 </AppLayout>
