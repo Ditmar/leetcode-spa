@@ -3,6 +3,12 @@ import { useEffect, useState } from 'react';
 
 import { Button } from '../../../component-catalog/button/Button';
 import { Dialog } from '../../../component-catalog/dialog/Dialog';
+import {
+  AUTH_REQUIRED_PARAM,
+  REDIRECT_PARAM,
+  navigateTo,
+  readRedirectTarget,
+} from '../../../services/auth/authRedirect';
 import { useAuth } from '../../../services/auth/useAuth';
 
 import AuthModalForm from './AuthModal.Form';
@@ -27,12 +33,13 @@ const MODES: AuthMode[] = ['signin', 'signup'];
 
 function removeAuthRequiredParam() {
   const url = new URL(window.location.href);
-  url.searchParams.delete('authRequired');
+  url.searchParams.delete(AUTH_REQUIRED_PARAM);
+  url.searchParams.delete(REDIRECT_PARAM);
   window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
 }
 
 export default function AuthModal({ isOpen }: AuthModalProps) {
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, isAuthenticated, isLoading } = useAuth();
   const [open, setOpen] = useState(isOpen);
   const [mode, setMode] = useState<AuthMode>('signin');
 
@@ -40,9 +47,28 @@ export default function AuthModal({ isOpen }: AuthModalProps) {
     setOpen(isOpen);
   }, [isOpen]);
 
+  // SPA-007: a protected page sent us here with ?redirect=. If the session comes back
+  // without the form (the BFF refreshed an expired access token in /api/auth/me),
+  // go back to the first URL right away.
+  useEffect(() => {
+    if (!open || isLoading || !isAuthenticated) return;
+    const target = readRedirectTarget(window.location.search);
+    if (target) navigateTo(target);
+  }, [open, isLoading, isAuthenticated]);
+
   const handleClose = () => {
     removeAuthRequiredParam();
     setOpen(false);
+  };
+
+  // SPA-007: after login, return to the protected page that asked for it.
+  const handleSuccess = () => {
+    const target = readRedirectTarget(window.location.search);
+    if (target) {
+      navigateTo(target);
+      return;
+    }
+    handleClose();
   };
 
   // The catalog Dialog (MUI) traps focus, closes on Escape and gives focus back to the
@@ -74,7 +100,7 @@ export default function AuthModal({ isOpen }: AuthModalProps) {
         mode={mode}
         onSignIn={signIn}
         onSignUp={signUp}
-        onSuccess={handleClose}
+        onSuccess={handleSuccess}
       />
     </Dialog>
   );
