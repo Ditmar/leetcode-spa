@@ -20,8 +20,8 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { useState } from 'react';
 
 import ProblemDetail from '../../../component-catalog/ProblemDetail/ProblemDetail';
-import DiscussPage from '../discuss/DiscussPage';
 import ClientOnlyMuiProvider from '../../../style-library/ClientOnlyMuiProvider';
+import DiscussPage from '../discuss/DiscussPage';
 
 import type { ProblemDetail as ProblemDetailType } from '../../../services/problems/problemsService.types';
 import type { SelectChangeEvent } from '@mui/material/Select';
