@@ -8,9 +8,11 @@ const Button = (props: ButtonProps) => {
     disabled = false,
     onClick,
     startIcon,
+    ...rest
   } = props;
   return (
     <StyledButton
+      {...rest}
       data-testid="button"
       variant={variant}
       size={size}
