@@ -15,14 +15,31 @@ import Stack from '@mui/material/Stack';
 import { useTheme } from '@mui/material/styles';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
+import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
+import AuthModal from '../../../app/components/AuthModal/AuthModal';
 import ProblemDetail from '../../../component-catalog/ProblemDetail/ProblemDetail';
+import AppProvider from '../../../context/AppConfigContext';
+import { useAuth } from '../../../services/auth/useAuth';
+import { submissionsService } from '../../../services/submissions/submissionsService';
+import {
+  ALLOWED_LANGUAGES,
+  ExecutionStatus,
+  type AllowedLanguage,
+} from '../../../services/submissions/submissionsService.constants';
+import { SubmissionServiceError } from '../../../services/submissions/submissionsService.errors';
 import ClientOnlyMuiProvider from '../../../style-library/ClientOnlyMuiProvider';
 
+import SubmissionResultsPanel, { type SubmissionAction } from './SubmissionResultsPanel';
+
 import type { ProblemDetail as ProblemDetailType } from '../../../services/problems/problemsService.types';
+import type {
+  ExecutionResult,
+  Submission,
+} from '../../../services/submissions/submissionsService.types';
 import type { SelectChangeEvent } from '@mui/material/Select';
 import type { SyntheticEvent } from 'react';
 
@@ -30,6 +47,7 @@ export interface ProblemWorkspaceProps {
   problem: ProblemDetailType;
   prevProblemId?: number;
   nextProblemId?: number;
+  onAccepted?: (problemId: number) => void;
 }
 
 const DEFAULT_STARTER_CODES: Record<string, string> = {
@@ -39,20 +57,193 @@ const DEFAULT_STARTER_CODES: Record<string, string> = {
   cpp: `class Solution {\npublic:\n    void solve() {\n        // Write your code here\n    }\n};`,
 };
 
+interface PendingAction {
+  mode: SubmissionAction;
+  problemId: number;
+  language: AllowedLanguage;
+  code: string;
+}
+
+interface ActionResult {
+  action: PendingAction;
+  result: ExecutionResult | Submission;
+}
+
+interface WorkspaceMessage {
+  message: string;
+  severity: 'error' | 'info';
+}
+
+function isAbortError(error: unknown): boolean {
+  return (
+    (error instanceof SubmissionServiceError && error.code === 'ABORTED') ||
+    (error instanceof DOMException && error.name === 'AbortError')
+  );
+}
+
+function getActionErrorMessage(error: unknown): string {
+  if (error instanceof SubmissionServiceError) {
+    if (error.status === 429) {
+      return 'Too many requests. Please wait a moment and try again.';
+    }
+
+    if (error.status === 408) {
+      return 'The interface stopped waiting for this execution. It may still complete on the server.';
+    }
+
+    if (error.status === 401) {
+      return 'Sign-in failed. Check your credentials and try again.';
+    }
+
+    return error.message;
+  }
+
+  return error instanceof Error ? error.message : 'We could not run your code. Try again.';
+}
+
 export function ProblemWorkspaceView({
   problem,
   prevProblemId,
   nextProblemId,
+  onAccepted,
 }: ProblemWorkspaceProps) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const { isAuthenticated } = useAuth();
 
   const [leftTab, setLeftTab] = useState<'description' | 'submissions'>('description');
   const [mobileTab, setMobileTab] = useState<'description' | 'code' | 'submissions'>('description');
-  const [language, setLanguage] = useState<string>('javascript');
+  const [language, setLanguage] = useState<AllowedLanguage>('javascript');
+  const [code, setCode] = useState(() => problem.starterCode || DEFAULT_STARTER_CODES.javascript);
+  const [activeAction, setActiveAction] = useState<SubmissionAction | null>(null);
+  const [actionResult, setActionResult] = useState<ActionResult | null>(null);
+  const [message, setMessage] = useState<WorkspaceMessage | null>(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalKey, setAuthModalKey] = useState(0);
+  const [pendingAuthAction, setPendingAuthAction] = useState<PendingAction | null>(null);
+  const controllerRef = useRef<AbortController | null>(null);
+  const requestIdRef = useRef(0);
+  const pendingAuthActionRef = useRef<PendingAction | null>(null);
 
-  const starterCode =
-    problem.starterCode || DEFAULT_STARTER_CODES[language] || DEFAULT_STARTER_CODES.javascript;
+  useEffect(
+    () => () => {
+      requestIdRef.current += 1;
+      controllerRef.current?.abort();
+    },
+    []
+  );
+
+  const executeAction = useCallback(
+    async (action: PendingAction, isAuthRetry = false) => {
+      const requestId = requestIdRef.current + 1;
+      requestIdRef.current = requestId;
+
+      const controller = new AbortController();
+      controllerRef.current = controller;
+      setActiveAction(action.mode);
+      setActionResult(null);
+      setMessage(null);
+
+      try {
+        const result =
+          action.mode === 'run'
+            ? await submissionsService.run(
+                {
+                  problemId: action.problemId,
+                  language: action.language,
+                  code: action.code,
+                },
+                controller.signal
+              )
+            : await submissionsService.submit(
+                {
+                  problemId: action.problemId,
+                  language: action.language,
+                  code: action.code,
+                },
+                controller.signal
+              );
+
+        if (requestId === requestIdRef.current) {
+          setActionResult({ action, result });
+          if (action.mode === 'submit' && result.status === ExecutionStatus.ACCEPTED) {
+            onAccepted?.(action.problemId);
+          }
+        }
+      } catch (error) {
+        if (requestId !== requestIdRef.current) {
+          return;
+        }
+
+        if (isAbortError(error)) {
+          setMessage({ severity: 'info', message: 'Execution cancelled.' });
+        } else if (
+          error instanceof SubmissionServiceError &&
+          error.status === 401 &&
+          !isAuthRetry
+        ) {
+          pendingAuthActionRef.current = action;
+          setPendingAuthAction(action);
+          setAuthModalKey((key) => key + 1);
+          setAuthModalOpen(true);
+        } else {
+          setMessage({ severity: 'error', message: getActionErrorMessage(error) });
+        }
+      } finally {
+        if (requestId === requestIdRef.current) {
+          controllerRef.current = null;
+          setActiveAction(null);
+        }
+      }
+    },
+    [onAccepted]
+  );
+
+  useEffect(() => {
+    if (!isAuthenticated || pendingAuthAction === null) {
+      return;
+    }
+
+    const action = pendingAuthActionRef.current;
+    pendingAuthActionRef.current = null;
+    setPendingAuthAction(null);
+    setAuthModalOpen(false);
+
+    if (action) {
+      void executeAction(action, true);
+    }
+  }, [executeAction, isAuthenticated, pendingAuthAction]);
+
+  useEffect(() => {
+    if (activeAction === null) {
+      setElapsedSeconds(0);
+      return;
+    }
+
+    const startedAt = Date.now();
+    const intervalId = window.setInterval(() => {
+      setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000));
+    }, 1000);
+
+    return () => window.clearInterval(intervalId);
+  }, [activeAction]);
+
+  const startAction = (mode: SubmissionAction) => {
+    void executeAction({ mode, problemId: problem.id, language, code });
+  };
+
+  const cancelAction = () => {
+    if (!controllerRef.current) {
+      return;
+    }
+
+    requestIdRef.current += 1;
+    controllerRef.current.abort();
+    controllerRef.current = null;
+    setActiveAction(null);
+    setMessage({ severity: 'info', message: 'Execution cancelled.' });
+  };
 
   const handleLeftTabChange = (_event: SyntheticEvent, newValue: 'description' | 'submissions') => {
     setLeftTab(newValue);
@@ -66,7 +257,10 @@ export function ProblemWorkspaceView({
   };
 
   const handleLanguageChange = (event: SelectChangeEvent<string>) => {
-    setLanguage(event.target.value);
+    const selectedLanguage = ALLOWED_LANGUAGES.find((item) => item === event.target.value);
+    if (selectedLanguage) {
+      setLanguage(selectedLanguage);
+    }
   };
 
   const descriptionPanel = (
@@ -199,23 +393,30 @@ export function ProblemWorkspaceView({
           color: 'var(--foreground)',
         }}
       >
-        <Paper
-          component="pre"
-          elevation={0}
+        <TextField
+          label="Code editor"
+          aria-label="Code editor"
+          data-testid="code-editor"
+          value={code}
+          onChange={(event) => setCode(event.target.value)}
+          multiline
+          fullWidth
+          minRows={10}
+          maxRows={22}
+          spellCheck={false}
           sx={{
-            m: 0,
-            p: 1.5,
-            borderRadius: 1,
-            bgcolor: 'var(--muted)',
-            fontFamily: '"Fira Code", monospace',
-            fontSize: '0.85rem',
-            overflowX: 'auto',
-            whiteSpace: 'pre-wrap',
-            color: 'var(--foreground)',
+            '& .MuiInputBase-root': {
+              alignItems: 'flex-start',
+              bgcolor: 'var(--card)',
+              fontFamily: '"Fira Code", monospace',
+              fontSize: '0.875rem',
+              lineHeight: 1.6,
+            },
+            '& textarea': {
+              tabSize: 2,
+            },
           }}
-        >
-          <code>{starterCode}</code>
-        </Paper>
+        />
       </Box>
 
       {/* Code Bottom Action Bar */}
@@ -238,6 +439,8 @@ export function ProblemWorkspaceView({
           size="small"
           startIcon={<PlayArrowIcon fontSize="small" />}
           data-testid="run-code-button"
+          disabled={activeAction !== null}
+          onClick={() => startAction('run')}
           sx={{ textTransform: 'none', fontWeight: 600 }}
         >
           Run
@@ -248,11 +451,26 @@ export function ProblemWorkspaceView({
           size="small"
           startIcon={<SendIcon fontSize="small" />}
           data-testid="submit-code-button"
+          disabled={activeAction !== null}
+          onClick={() => startAction('submit')}
           sx={{ textTransform: 'none', fontWeight: 600 }}
         >
           Submit
         </Button>
       </Box>
+      <SubmissionResultsPanel
+        action={actionResult?.action.mode ?? null}
+        elapsedSeconds={elapsedSeconds}
+        error={message}
+        isRunning={activeAction !== null}
+        onCancel={cancelAction}
+        onRetry={
+          actionResult && String(actionResult.result.status) === 'system_error'
+            ? () => void executeAction(actionResult.action)
+            : undefined
+        }
+        result={actionResult?.result ?? null}
+      />
     </Box>
   );
 
@@ -449,14 +667,17 @@ export function ProblemWorkspaceView({
           <Box sx={{ height: '100%', minHeight: 0 }}>{codePanel}</Box>
         </Box>
       )}
+      <AuthModal key={authModalKey} isOpen={authModalOpen} />
     </Box>
   );
 }
 
 export default function ProblemWorkspace(props: ProblemWorkspaceProps) {
   return (
-    <ClientOnlyMuiProvider>
-      <ProblemWorkspaceView {...props} />
-    </ClientOnlyMuiProvider>
+    <AppProvider>
+      <ClientOnlyMuiProvider>
+        <ProblemWorkspaceView {...props} />
+      </ClientOnlyMuiProvider>
+    </AppProvider>
   );
 }

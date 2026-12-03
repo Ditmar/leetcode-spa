@@ -15,15 +15,15 @@
 
 ## Tasks
 
-- [ ] Add "Run" (visible examples) and "Submit" (all tests) buttons. Disable them while running.
-- [ ] Show a results panel with: status badge (Accepted, Wrong Answer, Time Limit Exceeded, Runtime Error, Compile Error), runtime, memory.
-- [ ] Show test case tabs with input, expected output, actual output, passed or failed. For hidden tests show only passed or failed.
-- [ ] Show `stderr` and compile errors in a code block.
-- [ ] Show progress while polling (`pending`, `running`) and a Cancel button.
-- [ ] If the user is not logged in, open the auth modal and continue after login.
-- [ ] Handle `429` (too many requests) with a friendly message.
-- [ ] Announce the result with `aria-live` for screen readers.
-- [ ] Update the problem status icon after a successful submit.
+- [x] Add "Run" (visible examples) and "Submit" (all tests) buttons. Disable them while running.
+- [x] Show a results panel with: status badge (Accepted, Wrong Answer, Time Limit Exceeded, Runtime Error, Compile Error), runtime, memory.
+- [x] Show test case tabs with input, expected output, actual output, passed or failed. For hidden tests show only passed or failed.
+- [x] Show `stderr` and compile errors in a code block.
+- [x] Show general progress, elapsed time, and a Cancel button while the service polls.
+- [x] If the user is not logged in, open the auth modal and continue after login.
+- [x] Handle `429` (too many requests) with a friendly message.
+- [x] Announce progress and results with `aria-live` for screen readers.
+- [x] Notify the workspace owner with `onAccepted(problemId)` after an accepted submit so it can update the problem status icon.
 
 ## Acceptance criteria
 
@@ -34,3 +34,5 @@
 ## Update after decision X-004 (Piston + RabbitMQ)
 
 Jobs go through a queue, so show "In queue" (`pending`) and "Running" (`running`) as two different states, with the elapsed time. Handle the new status `system_error` with a message like "We could not run your code. Try again." and a retry button. `MAX_POLL_ATTEMPTS` (20 x 1.5 s) may be too short when the queue is busy: make it a setting and show a clear message when the time is over (the submission may still finish).
+
+`submissionsService` currently returns only the final result, so the workspace cannot distinguish `pending` from `running`; it shows general progress and elapsed time without duplicating polling. The status-icon update remains the responsibility of the workspace owner through `onAccepted`.
