@@ -46,8 +46,16 @@ export function createAuthMiddleware({ guard, getSession, loadConfig }: AuthMidd
 function withNoStore(response: Response): Response {
   try {
     response.headers.set('Cache-Control', 'private, no-store');
+    return response;
   } catch {
-    // Some responses have immutable headers; the redirect/page still works.
+    // Immutable headers (e.g. `Response.redirect()`): copy the response so the status,
+    // `Location` and body stay the same and the header is still added.
+    const headers = new Headers(response.headers);
+    headers.set('Cache-Control', 'private, no-store');
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
   }
-  return response;
 }

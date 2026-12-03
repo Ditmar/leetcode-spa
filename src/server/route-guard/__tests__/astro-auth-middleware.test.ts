@@ -101,10 +101,15 @@ describe('Astro auth middleware (SPA-007)', () => {
     expect(ctx.locals.user).toBeNull();
   });
 
-  it('still renders when the response headers are immutable', async () => {
+  it('adds no-store to a response with immutable headers, keeping status and Location', async () => {
     const { middleware } = setup({ user });
     const frozen = Response.redirect('http://localhost:4321/x', 302);
+    expect(() => frozen.headers.set('X-Test', '1')).toThrow();
+
     const response = await middleware(context('/settings'), async () => frozen);
-    expect(response).toBe(frozen);
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get('Location')).toBe('http://localhost:4321/x');
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
   });
 });
