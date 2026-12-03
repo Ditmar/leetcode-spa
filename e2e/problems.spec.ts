@@ -29,6 +29,15 @@ test('lists, filters, and opens a seeded problem', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Sum Two Integers' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Easy' })).toBeVisible();
 
+  const detailResponse = await page.request.get(
+    'http://127.0.0.1:4321/api/problems/00000000-0000-4000-8000-000000000501'
+  );
+  expect(detailResponse.status(), await detailResponse.text()).toBe(200);
+  await expect(detailResponse.json()).resolves.toMatchObject({
+    id: '00000000-0000-4000-8000-000000000501',
+    title: 'Sum Two Integers',
+  });
+
   await page.getByRole('link', { name: 'Sum Two Integers' }).click();
   await expect(page).toHaveURL(/\/problems\/[0-9a-f-]+$/i);
   await expect(page.getByRole('heading', { name: /Sum Two Integers/ })).toBeVisible();
