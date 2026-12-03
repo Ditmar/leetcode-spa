@@ -3,6 +3,7 @@ import { Box, Drawer, Fab, List, Typography, useMediaQuery, useTheme } from '@mu
 import { useState } from 'react';
 
 import { problemListTokens as T } from '../../style-library/theme/theme';
+import { formatDifficultyLabel } from '../../utils/mappers';
 
 import { useProblemList } from './ProblemList.hook';
 import {
@@ -17,18 +18,21 @@ import {
 } from './ProblemList.styles';
 import { formatAcceptanceRate, getDifficultyTextColor } from './ProblemList.utils';
 
-import type { Problem, ProblemListProps } from './ProblemList.types';
+import type { ProblemListProps } from './ProblemList.types';
+import type { Problem } from '../../types';
 
 const ProblemList = ({ problems, selectedProblemId, onSelectProblem }: ProblemListProps) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const { getStatusIcon, isSelected } = useProblemList(selectedProblemId ?? -1);
+  const { getStatusIcon, isSelected } = useProblemList(selectedProblemId ?? '');
 
   const renderProblemItem = (problem: Problem) => {
     const selected = isSelected(problem.id);
     const difficultyColor = getDifficultyTextColor(problem.difficulty);
+    const difficultyLabel = formatDifficultyLabel(problem.difficulty);
+    const status = problem.status ?? 'unsolved';
 
     return (
       <StyledListItemButton
@@ -39,11 +43,11 @@ const ProblemList = ({ problems, selectedProblemId, onSelectProblem }: ProblemLi
           if (isMobile) setDrawerOpen(false);
         }}
         aria-current={selected ? 'true' : undefined}
-        aria-label={`Problem ${problem.id}: ${problem.title}, ${problem.difficulty}, ${formatAcceptanceRate(problem.acceptanceRate)} acceptance rate`}
+        aria-label={`Problem ${problem.number}: ${problem.title}, ${difficultyLabel}, ${formatAcceptanceRate(problem.acceptanceRate)} acceptance rate`}
         data-testid={`problem-item-${problem.id}`}
       >
         {/* Status icon */}
-        <StyledIconWrapper>{getStatusIcon(problem.status)}</StyledIconWrapper>
+        <StyledIconWrapper>{getStatusIcon(status)}</StyledIconWrapper>
 
         {/* Text content */}
         <StyledTextColumn>
@@ -61,7 +65,7 @@ const ProblemList = ({ problems, selectedProblemId, onSelectProblem }: ProblemLi
                 flexShrink: 0,
               }}
             >
-              {problem.id}.
+              {problem.number}.
             </Typography>
 
             <Typography
@@ -95,7 +99,7 @@ const ProblemList = ({ problems, selectedProblemId, onSelectProblem }: ProblemLi
                 color: difficultyColor,
               }}
             >
-              {problem.difficulty}
+              {difficultyLabel}
             </Typography>
 
             <Typography

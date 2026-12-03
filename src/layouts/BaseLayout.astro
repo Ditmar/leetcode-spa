@@ -29,6 +29,11 @@ const {
   </head>
   <body>
     <slot />
+    <script>
+      if (import.meta.env.VITE_USE_MOCK_API === 'true') {
+        import('../mocks/browser').then(({ startMockWorker }) => startMockWorker());
+      }
+    </script>
   </body>
 </html>
 
