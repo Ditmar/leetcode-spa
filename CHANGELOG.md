@@ -1,5 +1,23 @@
 # Changelog
 
+# [0.13.0](https://github.com/Ditmar/leetcode-spa/compare/v0.12.0...v0.13.0) (2026-12-03)
+
+
+### Bug Fixes
+
+* **auth:** connect SPA authentication to Astro routes (SPA-001) ([#475](https://github.com/Ditmar/leetcode-spa/issues/475)) ([bd76233](https://github.com/Ditmar/leetcode-spa/commit/bd76233fab0552344a68e3ffd46bf677658110a8))
+* **spa-002:** show user name and email in the user menu and cover the auth payload mappers ([#477](https://github.com/Ditmar/leetcode-spa/issues/477)) ([7d44d7d](https://github.com/Ditmar/leetcode-spa/commit/7d44d7d5f8b8d2946f89b5c1d17c533ad58e5b31))
+* **spa-003:** keep the user state in one place, no tokens in the browser ([#378](https://github.com/Ditmar/leetcode-spa/issues/378)) ([#473](https://github.com/Ditmar/leetcode-spa/issues/473)) ([e1556c9](https://github.com/Ditmar/leetcode-spa/commit/e1556c92a8a4e3bde172332da4be3cd96c8a16be))
+* **spa-005:** show real errors in the auth modal and make it accessible ([#478](https://github.com/Ditmar/leetcode-spa/issues/478)) ([fee1513](https://github.com/Ditmar/leetcode-spa/commit/fee151370000f82ea835da29353fe0b15bdaa179))
+* **SPA-006:** fix apiClient error handling ([#446](https://github.com/Ditmar/leetcode-spa/issues/446)) ([e470f11](https://github.com/Ditmar/leetcode-spa/commit/e470f11389e890a4aa1025deec01c94f9de28be3))
+
+
+### Features
+
+* **bff:** [SPA-036] auth routes + API proxy (BFF) ([#444](https://github.com/Ditmar/leetcode-spa/issues/444)) ([48795c5](https://github.com/Ditmar/leetcode-spa/commit/48795c5cbe51a760ac2de02ac1f4aec27773b72a))
+* **spa-018:** build the problem detail page with split workspace and safe markdown ([#393](https://github.com/Ditmar/leetcode-spa/issues/393)) ([#474](https://github.com/Ditmar/leetcode-spa/issues/474)) ([1f63c63](https://github.com/Ditmar/leetcode-spa/commit/1f63c63ed8ddb7444a399f2b136c5d7a416672bc))
+* **spa-034:** implement dark mode support and remove unused i18n ([#409](https://github.com/Ditmar/leetcode-spa/issues/409)) ([#472](https://github.com/Ditmar/leetcode-spa/issues/472)) ([31f493b](https://github.com/Ditmar/leetcode-spa/commit/31f493bb882e5ff76c1642c964b26f9265956742))
+
 # [0.12.0](https://github.com/Ditmar/leetcode-spa/compare/v0.11.4...v0.12.0) (2026-11-11)
 
 
