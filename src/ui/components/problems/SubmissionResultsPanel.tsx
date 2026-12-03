@@ -6,7 +6,7 @@ import Paper from '@mui/material/Paper';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import type { ExecutionResult } from '../../../services/submissions/submissionsService.types';
 
@@ -97,6 +97,10 @@ export default function SubmissionResultsPanel({
   const [selectedTest, setSelectedTest] = useState(0);
   const isSystemError = result?.status === 'system_error';
   const selectedResult = result?.testResults[selectedTest];
+
+  useEffect(() => {
+    setSelectedTest(0);
+  }, [action, result]);
 
   return (
     <Box

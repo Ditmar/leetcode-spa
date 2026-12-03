@@ -99,4 +99,43 @@ describe('SubmissionResultsPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onCancel).toHaveBeenCalledOnce();
   });
+
+  it('resets the selected example when a new run result arrives', () => {
+    const { rerender } = render(
+      <SubmissionResultsPanel
+        action="run"
+        elapsedSeconds={0}
+        isRunning={false}
+        onCancel={vi.fn()}
+        result={{
+          status: 'wrong_answer',
+          testResults: [
+            { input: 'first input', expectedOutput: 'one', actualOutput: 'one', passed: true },
+            { input: 'second input', expectedOutput: 'two', actualOutput: 'wrong', passed: false },
+          ],
+        }}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Example 2: Failed' }));
+    expect(screen.getByText('second input')).toBeInTheDocument();
+
+    rerender(
+      <SubmissionResultsPanel
+        action="run"
+        elapsedSeconds={0}
+        isRunning={false}
+        onCancel={vi.fn()}
+        result={{
+          status: 'accepted',
+          testResults: [
+            { input: 'new first input', expectedOutput: 'one', actualOutput: 'one', passed: true },
+          ],
+        }}
+      />
+    );
+
+    expect(screen.getByRole('tab', { name: 'Example 1: Passed' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('new first input')).toBeInTheDocument();
+  });
 });
