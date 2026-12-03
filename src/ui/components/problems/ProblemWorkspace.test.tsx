@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -162,7 +162,8 @@ describe('ProblemWorkspaceView', () => {
           language: 'javascript',
           code: 'function twoSum() { return [0, 1]; }',
         },
-        expect.any(AbortSignal)
+        expect.any(AbortSignal),
+        expect.any(Function)
       );
     });
     expect(await screen.findByText('Accepted')).toBeInTheDocument();
@@ -207,7 +208,8 @@ describe('ProblemWorkspaceView', () => {
         language: 'javascript',
         code: starterCode,
       },
-      expect.any(AbortSignal)
+      expect.any(AbortSignal),
+      expect.any(Function)
     );
   });
 
@@ -231,16 +233,18 @@ describe('ProblemWorkspaceView', () => {
   it('disables both actions while running and clears loading when cancelled', async () => {
     const actor = userEvent.setup();
     let resolveRun!: (result: ExecutionResult) => void;
-    vi.mocked(submissionsService.run).mockReturnValue(
-      new Promise<ExecutionResult>((resolve) => {
+    vi.mocked(submissionsService.run).mockImplementation(async (_payload, _signal, onProgress) => {
+      onProgress?.(ExecutionStatus.PENDING);
+      onProgress?.(ExecutionStatus.RUNNING);
+      return await new Promise<ExecutionResult>((resolve) => {
         resolveRun = resolve;
-      })
-    );
+      });
+    });
     renderWorkspace(true);
 
     await actor.click(screen.getByTestId('run-code-button'));
 
-    expect(await screen.findByText(/Executing your code/)).toBeInTheDocument();
+    expect(await screen.findByText(/Running… 0s elapsed/)).toBeInTheDocument();
     expect(screen.getByTestId('run-code-button')).toBeDisabled();
     expect(screen.getByTestId('submit-code-button')).toBeDisabled();
     await actor.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -249,7 +253,10 @@ describe('ProblemWorkspaceView', () => {
     expect(screen.getByTestId('run-code-button')).toBeEnabled();
     expect(screen.getByTestId('submit-code-button')).toBeEnabled();
 
-    resolveRun(acceptedResult);
+    await act(async () => {
+      resolveRun(acceptedResult);
+    });
+    expect(screen.queryByTestId('execution-status')).not.toBeInTheDocument();
   });
 
   it('retries the pending action once after authentication', async () => {
@@ -271,4 +278,5 @@ describe('ProblemWorkspaceView', () => {
     await waitFor(() => expect(submissionsService.run).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('Accepted')).toBeInTheDocument();
   });
+
 });

@@ -10,6 +10,7 @@ export type {
   Submission,
   SubmissionFilters,
   SubmissionListResponse,
+  SubmissionProgressStatus,
   SubmitPayload,
   TestCase,
   TestResult,

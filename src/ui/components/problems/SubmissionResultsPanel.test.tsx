@@ -3,6 +3,8 @@ import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { ExecutionStatus } from '../../../services/submissions/submissionsService.constants';
+
 import SubmissionResultsPanel from './SubmissionResultsPanel';
 
 describe('SubmissionResultsPanel', () => {
@@ -98,6 +100,25 @@ describe('SubmissionResultsPanel', () => {
     expect(progressMessage.closest('[aria-live="polite"]')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onCancel).toHaveBeenCalledOnce();
+  });
+
+  it('distinguishes queued and running polling states', () => {
+    const props = {
+      action: null,
+      elapsedSeconds: 4,
+      isRunning: true,
+      onCancel: vi.fn(),
+      result: null,
+    };
+    const { rerender } = render(
+      <SubmissionResultsPanel {...props} progressStatus={ExecutionStatus.PENDING} />
+    );
+
+    expect(screen.getByText('In queue… 4s elapsed.')).toBeInTheDocument();
+
+    rerender(<SubmissionResultsPanel {...props} progressStatus={ExecutionStatus.RUNNING} />);
+
+    expect(screen.getByText('Running… 4s elapsed.')).toBeInTheDocument();
   });
 
   it('resets the selected example when a new run result arrives', () => {

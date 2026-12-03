@@ -20,6 +20,7 @@ import type {
   Submission,
   SubmissionFilters,
   SubmissionListResponse,
+  SubmissionProgressStatus,
   SubmitPayload,
 } from '../../types';
 
@@ -167,7 +168,11 @@ function submissionToExecutionResult(submission: Submission): ExecutionResult {
   };
 }
 
-async function pollSubmission(submissionId: string, signal?: AbortSignal): Promise<Submission> {
+async function pollSubmission(
+  submissionId: string,
+  signal?: AbortSignal,
+  onProgress?: (status: SubmissionProgressStatus) => void
+): Promise<Submission> {
   for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt += 1) {
     if (signal?.aborted) {
       throw new SubmissionServiceError(0, 'ABORTED', 'Request was aborted');
@@ -175,6 +180,12 @@ async function pollSubmission(submissionId: string, signal?: AbortSignal): Promi
 
     const response = await apiClient.get<Submission>(`/submissions/${submissionId}`, { signal });
     const submission = response.data;
+    if (
+      submission.status === ExecutionStatus.PENDING ||
+      submission.status === ExecutionStatus.RUNNING
+    ) {
+      onProgress?.(submission.status);
+    }
 
     const isFinished =
       submission.status !== ExecutionStatus.PENDING &&
@@ -221,7 +232,11 @@ function buildQueryParams(filters?: SubmissionFilters): string {
 }
 
 export const submissionsService = {
-  async run(payload: RunPayload, signal?: AbortSignal): Promise<ExecutionResult> {
+  async run(
+    payload: RunPayload,
+    signal?: AbortSignal,
+    onProgress?: (status: SubmissionProgressStatus) => void
+  ): Promise<ExecutionResult> {
     try {
       validateLanguage(payload.language);
 
@@ -240,7 +255,8 @@ export const submissionsService = {
       const data = response.data;
 
       if (isQueuedResponse(data)) {
-        const submission = await pollSubmission(data.submissionId, signal);
+        onProgress?.(data.status);
+        const submission = await pollSubmission(data.submissionId, signal, onProgress);
         return submissionToExecutionResult(submission);
       }
 
@@ -250,7 +266,11 @@ export const submissionsService = {
     }
   },
 
-  async submit(payload: SubmitPayload, signal?: AbortSignal): Promise<Submission> {
+  async submit(
+    payload: SubmitPayload,
+    signal?: AbortSignal,
+    onProgress?: (status: SubmissionProgressStatus) => void
+  ): Promise<Submission> {
     try {
       validateLanguage(payload.language);
 
@@ -269,7 +289,8 @@ export const submissionsService = {
       const data = response.data;
 
       if (isQueuedResponse(data)) {
-        return await pollSubmission(data.submissionId, signal);
+        onProgress?.(data.status);
+        return await pollSubmission(data.submissionId, signal, onProgress);
       }
 
       return data;

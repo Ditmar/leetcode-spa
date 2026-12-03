@@ -8,7 +8,10 @@ import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
 import { useEffect, useState } from 'react';
 
-import type { ExecutionResult } from '../../../services/submissions/submissionsService.types';
+import type {
+  ExecutionResult,
+  SubmissionProgressStatus,
+} from '../../../services/submissions/submissionsService.types';
 
 export type SubmissionAction = 'run' | 'submit';
 
@@ -23,6 +26,7 @@ interface SubmissionResultsPanelProps {
   isRunning: boolean;
   onCancel: () => void;
   onRetry?: () => void;
+  progressStatus?: SubmissionProgressStatus | null;
   result: DisplayExecutionResult | null;
 }
 
@@ -92,6 +96,7 @@ export default function SubmissionResultsPanel({
   isRunning,
   onCancel,
   onRetry,
+  progressStatus,
   result,
 }: SubmissionResultsPanelProps) {
   const [selectedTest, setSelectedTest] = useState(0);
@@ -123,7 +128,12 @@ export default function SubmissionResultsPanel({
             }
             sx={{ mb: 2 }}
           >
-            Executing your code… {elapsedSeconds}s elapsed.
+            {progressStatus === 'pending'
+              ? 'In queue'
+              : progressStatus === 'running'
+                ? 'Running'
+                : 'Executing your code'}
+            … {elapsedSeconds}s elapsed.
           </Alert>
         )}
 

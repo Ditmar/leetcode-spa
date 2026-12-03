@@ -74,3 +74,5 @@ export interface QueuedSubmissionResponse {
   submissionId: UUID;
   status: ExecutionStatus.PENDING | ExecutionStatus.RUNNING;
 }
+
+export type SubmissionProgressStatus = ExecutionStatus.PENDING | ExecutionStatus.RUNNING;
