@@ -46,7 +46,6 @@ export async function loadHomeData(options: LoadHomeDataOptions = {}): Promise<H
 
   let problemStats: ProblemStats | null = null;
   let totalProblems: number | null = null;
-  let problemsEndpointFailed = false;
 
   try {
     problemStats = await deps.getProblemStats(authConfig);
@@ -57,7 +56,7 @@ export async function loadHomeData(options: LoadHomeDataOptions = {}): Promise<H
     problemStats = null;
   }
 
-  // Fallback to the paginated problems endpoint if `/problems/stats` is unavailable.
+  // Fallback to the paginated problems endpoint when `/problems/stats` is unavailable or requires auth.
   if (totalProblems === null) {
     try {
       const listResponse = await deps.getProblems({ page: 1, pageSize: 1 }, authConfig);
@@ -66,7 +65,6 @@ export async function loadHomeData(options: LoadHomeDataOptions = {}): Promise<H
       }
     } catch {
       totalProblems = null;
-      problemsEndpointFailed = true;
     }
   }
 
@@ -88,7 +86,7 @@ export async function loadHomeData(options: LoadHomeDataOptions = {}): Promise<H
   let solved: number | null = isFiniteNonNegative(problemStats?.solved)
     ? problemStats.solved
     : null;
-  let attempted: number | null = isFiniteNonNegative(problemStats?.attempted)
+  const attempted: number | null = isFiniteNonNegative(problemStats?.attempted)
     ? problemStats.attempted
     : null;
   let lastProblem: LastProblemSummary | null = null;
@@ -113,57 +111,7 @@ export async function loadHomeData(options: LoadHomeDataOptions = {}): Promise<H
       };
     }
   } catch {
-    // User stats (API-032) are optional on the home page; fall back to problem filters below.
-  }
-
-  if (!problemsEndpointFailed && (attempted === null || (lastProblem === null && attempted > 0))) {
-    try {
-      const attemptedProblems = await deps.getProblems(
-        { status: 'attempted', page: 1, pageSize: 1 },
-        authConfig
-      );
-
-      if (attempted === null && isFiniteNonNegative(attemptedProblems?.meta?.total)) {
-        attempted = attemptedProblems.meta.total;
-      }
-
-      const latestAttempted = attemptedProblems?.data?.[0];
-      if (lastProblem === null && latestAttempted?.id != null && latestAttempted?.title) {
-        lastProblem = {
-          id: String(latestAttempted.id),
-          title: latestAttempted.title,
-          status: latestAttempted.status ?? 'attempted',
-          href: buildProblemHref(latestAttempted.id),
-        };
-      }
-    } catch {
-      problemsEndpointFailed = true;
-    }
-  }
-
-  if (!problemsEndpointFailed && (solved === null || (lastProblem === null && solved > 0))) {
-    try {
-      const solvedProblems = await deps.getProblems(
-        { status: 'solved', page: 1, pageSize: 1 },
-        authConfig
-      );
-
-      if (solved === null && isFiniteNonNegative(solvedProblems?.meta?.total)) {
-        solved = solvedProblems.meta.total;
-      }
-
-      const latestSolved = solvedProblems?.data?.[0];
-      if (lastProblem === null && latestSolved?.id != null && latestSolved?.title) {
-        lastProblem = {
-          id: String(latestSolved.id),
-          title: latestSolved.title,
-          status: latestSolved.status ?? 'solved',
-          href: buildProblemHref(latestSolved.id),
-        };
-      }
-    } catch {
-      // Keep partial stats if the solved filter fails.
-    }
+    // User stats (API-032) are optional on the home page; keep `lastProblem: null` so the UI shows "Browse problems".
   }
 
   const personalUnavailable = solved === null && attempted === null;
