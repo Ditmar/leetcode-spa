@@ -55,7 +55,7 @@ const quickLinks = [
 ---
 
 <AppLayout title={pageTitle} description={pageDescription}>
-  <main class="home-page">
+  <div class="home-page">
     <section class="hero" aria-labelledby="home-title">
       <div class="hero__content">
         <p class="hero__eyebrow">Coding interview practice</p>
@@ -105,7 +105,7 @@ const quickLinks = [
         ))
       }
     </section>
-  </main>
+  </div>
 
   <HomeAuthGate config={config} user={user} isOpen={authRequired} client:load />
 </AppLayout>
