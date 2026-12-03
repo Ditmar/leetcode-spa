@@ -112,6 +112,62 @@ describe('submissionsService', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/submissions/sub_123', { signal: undefined });
   });
 
+  it('maps the API polling response and does not expose hidden test inputs or outputs', async () => {
+    const problemId = '00000000-0000-4000-8000-000000000501';
+    vi.mocked(apiClient.post).mockResolvedValue({
+      data: { submissionId: 'sub_python', status: ExecutionStatus.PENDING },
+    });
+    vi.mocked(apiClient.get).mockResolvedValue({
+      data: {
+        submissionId: 'sub_python',
+        problemId,
+        language: 'python',
+        mode: 'submit',
+        status: 'accepted',
+        runtimeMs: 14,
+        memoryMb: 3,
+        score: 1,
+        createdAt: '2026-10-07T12:00:00.000Z',
+        result: {
+          compileError: null,
+          testCaseResults: [
+            {
+              testCaseId: 'visible',
+              passed: true,
+              input: '2 3',
+              expectedOutput: '5',
+              actualOutput: '5',
+              runtimeMs: 10,
+              status: 'accepted',
+            },
+            { testCaseId: 'hidden', passed: true, runtimeMs: 4, status: 'accepted' },
+          ],
+        },
+      },
+    });
+
+    const result = await submissionsService.submit({
+      problemId,
+      language: 'python',
+      code: 'print(5)',
+    });
+
+    expect(result).toMatchObject({
+      id: 'sub_python',
+      problemId,
+      language: 'python',
+      status: ExecutionStatus.ACCEPTED,
+      runtime: 14,
+      memory: 3,
+      totalTests: 2,
+      passedTests: 2,
+      testResults: [
+        { input: '2 3', expectedOutput: '5', actualOutput: '5', passed: true },
+        { input: '', expectedOutput: '', actualOutput: '', passed: true },
+      ],
+    });
+  });
+
   it('should throw timeout error when polling exceeds max attempts with backoff', async () => {
     vi.useFakeTimers();
 

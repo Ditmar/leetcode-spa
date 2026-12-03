@@ -88,7 +88,7 @@ describe('problemsService', () => {
       });
 
       expect(apiClient.get).toHaveBeenCalledWith(
-        '/problems?search=tree&difficulty=Easy&status=solved&tag=array&page=2&pageSize=10',
+        '/problems?search=tree&difficulty=EASY&status=solved&tag=array&page=2&pageSize=10',
         undefined
       );
     });
@@ -127,6 +127,54 @@ describe('problemsService', () => {
 
       expect(apiClient.get).toHaveBeenCalledWith('/problems/1', undefined);
       expect(result).toEqual(mockProblem);
+    });
+
+    it('normalizes API enum values and only exposes public example cases', async () => {
+      const problemId = 'c0a80101-0000-4000-8000-000000000001';
+      vi.mocked(apiClient.get).mockResolvedValue({
+        data: {
+          id: problemId,
+          title: 'Two Sum',
+          difficulty: 'HARD',
+          tags: ['Array'],
+          description: 'Find two values.',
+          testCases: [
+            { input: '[2, 7], 9', expectedOutput: '[0, 1]', isExample: true },
+            { input: '[1, 2], 4', expectedOutput: '[]', isExample: false },
+          ],
+          constraints: ['2 <= nums.length'],
+          starterCode: 'function twoSum() {}',
+        },
+      });
+
+      const result = await problemsService.getProblemById(problemId);
+
+      expect(apiClient.get).toHaveBeenCalledWith(`/problems/${problemId}`, undefined);
+      expect(result).toMatchObject({
+        id: problemId,
+        difficulty: 'Hard',
+        examples: [{ input: '[2, 7], 9', output: '[0, 1]' }],
+      });
+    });
+
+    it('maps visible API detail cases that do not include a visibility flag', async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({
+        data: {
+          id: '00000000-0000-4000-8000-000000000501',
+          title: 'Sum Two Integers',
+          difficulty: 'EASY',
+          tags: ['Math'],
+          description: 'Read two integers and print their sum.',
+          testCases: [{ input: '2 3', explanation: 'Add both values.', order: 1 }],
+          constraints: [],
+        },
+      });
+
+      const result = await problemsService.getProblemById('00000000-0000-4000-8000-000000000501');
+
+      expect(result.examples).toEqual([
+        { input: '2 3', output: '', explanation: 'Add both values.' },
+      ]);
     });
 
     it('should throw ApiError with status 404 when problem is not found', async () => {

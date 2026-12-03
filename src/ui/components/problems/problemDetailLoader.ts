@@ -2,25 +2,25 @@ import { isApiError } from '../../../services/api/apiClient';
 import { problemsService } from '../../../services/problems/problemsService';
 
 import type { RequestConfig } from '../../../services/api/apiClient.types';
-import type { ProblemDetail } from '../../../services/problems/problemsService.types';
+import type { ProblemDetail, ProblemId } from '../../../services/problems/problemsService.types';
 
 export type ProblemDetailPageResult =
   | {
       kind: 'ok';
       status: 200;
       problem: ProblemDetail;
-      prevProblemId?: number;
-      nextProblemId?: number;
+      prevProblemId?: ProblemId;
+      nextProblemId?: ProblemId;
     }
   | {
       kind: 'not-found';
       status: 404;
-      problemId: number | null;
+      problemId: ProblemId | null;
     }
   | {
       kind: 'error';
       status: 503;
-      problemId: number;
+      problemId: ProblemId;
     };
 
 const MAX_NEIGHBOR_PAGES = 5;
@@ -31,10 +31,10 @@ const NEIGHBOR_PAGE_SIZE = 100;
  * ID gaps or list boundaries never produce broken `id ± 1` links.
  */
 async function resolveProblemNeighbors(
-  problemId: number,
+  problemId: ProblemId,
   authConfig?: RequestConfig
-): Promise<{ prevProblemId?: number; nextProblemId?: number }> {
-  let prevFromPreviousPage: number | undefined;
+): Promise<{ prevProblemId?: ProblemId; nextProblemId?: ProblemId }> {
+  let prevFromPreviousPage: ProblemId | undefined;
 
   try {
     for (let page = 1; page <= MAX_NEIGHBOR_PAGES; page++) {
@@ -43,11 +43,11 @@ async function resolveProblemNeighbors(
         authConfig
       );
       const items = response?.data ?? [];
-      const index = items.findIndex((item) => item.id === problemId);
+      const index = items.findIndex((item) => String(item.id) === String(problemId));
 
       if (index !== -1) {
         const prevProblemId = index > 0 ? items[index - 1].id : prevFromPreviousPage;
-        let nextProblemId: number | undefined =
+        let nextProblemId: ProblemId | undefined =
           index < items.length - 1 ? items[index + 1].id : undefined;
 
         if (
@@ -87,10 +87,15 @@ export async function loadProblemDetailPage(
   idParam: string | undefined,
   authConfig?: RequestConfig
 ): Promise<ProblemDetailPageResult> {
-  const problemId = Number(idParam);
-  if (!idParam || !Number.isInteger(problemId) || problemId <= 0) {
+  const numericId = Number(idParam);
+  const isNumericId = Number.isSafeInteger(numericId) && numericId > 0;
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    idParam ?? ''
+  );
+  if (!idParam || (!isNumericId && !isUuid)) {
     return { kind: 'not-found', status: 404, problemId: null };
   }
+  const problemId: ProblemId = isNumericId ? numericId : idParam;
 
   let problem: ProblemDetail;
   try {

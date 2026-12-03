@@ -7,7 +7,8 @@ export interface ProblemExampleObject {
 export type ProblemExample = string | ProblemExampleObject;
 
 export interface Problem {
-  id: number;
+  id: number | string;
+  order?: number;
   title: string;
   difficulty: 'Easy' | 'Medium' | 'Hard';
   tags: string[];
