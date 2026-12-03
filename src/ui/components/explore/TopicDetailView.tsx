@@ -10,7 +10,7 @@ import LinearProgress from '@mui/material/LinearProgress';
 import Paper from '@mui/material/Paper';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Alert } from '../../../component-catalog/Alert/Alert';
 import { isApiError } from '../../../services/api/apiClient';
@@ -44,9 +44,12 @@ function computeCompletedCount(problems: TopicProblem[]): number {
  * automatically count toward Explore progress without requiring manual checkbox toggles.
  */
 export async function syncTopicWithAcceptedSubmissions(
-  currentTopic: TopicDetail
+  currentTopic: TopicDetail,
+  excludedIds: ReadonlySet<number> = new Set()
 ): Promise<TopicDetail> {
-  const uncompleted = currentTopic.problems.filter((problem) => !problem.completed);
+  const uncompleted = currentTopic.problems.filter(
+    (problem) => !problem.completed && !excludedIds.has(problem.id)
+  );
   if (uncompleted.length === 0) return currentTopic;
 
   const history = await submissionsService.getHistory({
@@ -97,11 +100,19 @@ export function TopicDetailContent({ initialTopic }: TopicDetailViewProps) {
   const [updatingProblemId, setUpdatingProblemId] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [requiresSignIn, setRequiresSignIn] = useState<boolean>(false);
+  const manuallyPendingIdsRef = useRef<Set<number>>(new Set());
+  const syncRequestIdRef = useRef<number>(0);
 
   const reloadTopicAndSync = useCallback(async (topicId: number) => {
+    const reqId = ++syncRequestIdRef.current;
     try {
       const freshTopic = await exploreService.getTopicById(topicId);
-      const synced = await syncTopicWithAcceptedSubmissions(freshTopic).catch(() => freshTopic);
+      if (reqId !== syncRequestIdRef.current) return;
+      const synced = await syncTopicWithAcceptedSubmissions(
+        freshTopic,
+        manuallyPendingIdsRef.current
+      ).catch(() => freshTopic);
+      if (reqId !== syncRequestIdRef.current) return;
       setTopic(synced);
     } catch {
       // Keep current topic data rendered if silent refresh fails.
@@ -115,8 +126,7 @@ export function TopicDetailContent({ initialTopic }: TopicDetailViewProps) {
       try {
         const session = await authService.hydrateFromServer();
         if (cancelled || !session) return;
-        const synced = await syncTopicWithAcceptedSubmissions(initialTopic);
-        if (!cancelled) setTopic(synced);
+        await reloadTopicAndSync(initialTopic.id);
       } catch {
         // Ignore silent sync errors on background check.
       }
@@ -125,12 +135,15 @@ export function TopicDetailContent({ initialTopic }: TopicDetailViewProps) {
     void syncIfSignedIn();
 
     function handleSignIn() {
+      manuallyPendingIdsRef.current.clear();
       setRequiresSignIn(false);
       setActionError(null);
       void reloadTopicAndSync(initialTopic.id);
     }
 
     function handleSignOut() {
+      manuallyPendingIdsRef.current.clear();
+      syncRequestIdRef.current++;
       setTopic((prev) => ({
         ...prev,
         progress: 0,
@@ -151,9 +164,10 @@ export function TopicDetailContent({ initialTopic }: TopicDetailViewProps) {
       window.removeEventListener(AUTH_SIGN_OUT_EVENT, handleSignOut);
       window.removeEventListener('focus', handleFocus);
     };
-  }, [initialTopic, reloadTopicAndSync]);
+  }, [initialTopic.id, reloadTopicAndSync]);
 
   const handleToggleProblem = async (problem: TopicProblem) => {
+    syncRequestIdRef.current++;
     const nextCompleted = !problem.completed;
     setUpdatingProblemId(problem.id);
     setActionError(null);
@@ -161,6 +175,11 @@ export function TopicDetailContent({ initialTopic }: TopicDetailViewProps) {
 
     try {
       const updated = await exploreService.updateProgress(topic.id, problem.id, nextCompleted);
+      if (nextCompleted) {
+        manuallyPendingIdsRef.current.delete(problem.id);
+      } else {
+        manuallyPendingIdsRef.current.add(problem.id);
+      }
       setTopic((prev) => ({
         ...prev,
         progress: updated.progress,
@@ -267,7 +286,7 @@ export function TopicDetailContent({ initialTopic }: TopicDetailViewProps) {
           <Box component="span" sx={{ display: 'block', mb: 1.5 }}>
             Sign in to save your problem completion progress across sessions.
           </Box>
-          <Button variant="contained" size="small" href="/?authRequired=true">
+          <Button variant="contained" size="small" href={`/login?redirect=/explore/${topic.id}`}>
             Sign in
           </Button>
         </Alert>

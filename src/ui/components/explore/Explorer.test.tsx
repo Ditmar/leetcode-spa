@@ -145,4 +145,47 @@ describe('ExplorePage', () => {
       expect(screen.getByText('Arrays & Hashing')).toBeInTheDocument();
     });
   });
+
+  it('ignores out-of-order responses when changing filters rapidly', async () => {
+    let resolveSlow!: (value: ExploreTopic[]) => void;
+    let resolveFast!: (value: ExploreTopic[]) => void;
+
+    mockGetTopics
+      .mockImplementationOnce(
+        () =>
+          new Promise<ExploreTopic[]>((resolve) => {
+            resolveSlow = resolve;
+          })
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise<ExploreTopic[]>((resolve) => {
+            resolveFast = resolve;
+          })
+      );
+
+    renderWithTheme(
+      <ExploreContent initialTopics={sampleTopics} initialMetadata={sampleMetadata} />
+    );
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Category' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Algorithms' }));
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Category' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Data Structures' }));
+
+    resolveFast([sampleTopics[0]]);
+
+    await waitFor(() => {
+      expect(screen.getByText('Arrays & Hashing')).toBeInTheDocument();
+      expect(screen.queryByText('Graph Traversal')).not.toBeInTheDocument();
+    });
+
+    resolveSlow([sampleTopics[1]]);
+
+    await waitFor(() => {
+      expect(screen.getByText('Arrays & Hashing')).toBeInTheDocument();
+      expect(screen.queryByText('Graph Traversal')).not.toBeInTheDocument();
+    });
+  });
 });

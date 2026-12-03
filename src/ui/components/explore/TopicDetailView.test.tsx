@@ -55,6 +55,7 @@ describe('TopicDetailView', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockHydrateFromServer.mockResolvedValue(null);
+    mockGetTopicById.mockResolvedValue(sampleTopic);
     mockGetHistory.mockResolvedValue({ items: [], page: 1, limit: 100, total: 0, totalPages: 0 });
   });
 
@@ -154,7 +155,7 @@ describe('TopicDetailView', () => {
       expect(screen.getByText('Sign in required')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
         'href',
-        '/?authRequired=true'
+        '/login?redirect=/explore/1'
       );
     });
   });
@@ -167,5 +168,116 @@ describe('TopicDetailView', () => {
     );
 
     expect(screen.getByText('No problems yet')).toBeInTheDocument();
+  });
+
+  it('refetches fresh topic on window focus instead of reverting to stale initialTopic', async () => {
+    const completedTopic: TopicDetail = {
+      ...sampleTopic,
+      progress: 100,
+      problems: [
+        { id: 101, title: 'Two Sum', difficulty: 'Beginner', completed: true },
+        { id: 102, title: 'Valid Anagram', difficulty: 'Beginner', completed: true },
+      ],
+    };
+
+    mockUpdateProgress.mockResolvedValueOnce({
+      topicId: 1,
+      progress: 100,
+      totalProblems: 2,
+    });
+    mockHydrateFromServer.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      user: { id: 'user-1', username: 'alice', email: 'alice@example.com', role: 'user' },
+      tokens: { accessToken: 'tok', expiresIn: 900 },
+    });
+    mockGetTopicById.mockResolvedValueOnce(completedTopic);
+
+    renderWithTheme(<TopicDetailContent initialTopic={sampleTopic} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mark Valid Anagram as completed' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('2 of 2 completed')).toBeInTheDocument();
+      expect(screen.getByText('100%')).toBeInTheDocument();
+    });
+
+    fireEvent.focus(window);
+
+    await waitFor(() => {
+      expect(mockGetTopicById).toHaveBeenCalledWith(1);
+      expect(screen.getByText('2 of 2 completed')).toBeInTheDocument();
+      expect(screen.getByText('100%')).toBeInTheDocument();
+    });
+  });
+
+  it('remembers manual pending choice across focus sync for accepted problems', async () => {
+    const initiallyCompleted: TopicDetail = {
+      ...sampleTopic,
+      progress: 100,
+      problems: [
+        { id: 101, title: 'Two Sum', difficulty: 'Beginner', completed: true },
+        { id: 102, title: 'Valid Anagram', difficulty: 'Beginner', completed: true },
+      ],
+    };
+    const afterManualPending: TopicDetail = {
+      ...sampleTopic,
+      progress: 50,
+      problems: [
+        { id: 101, title: 'Two Sum', difficulty: 'Beginner', completed: false },
+        { id: 102, title: 'Valid Anagram', difficulty: 'Beginner', completed: true },
+      ],
+    };
+
+    mockUpdateProgress.mockResolvedValueOnce({
+      topicId: 1,
+      progress: 50,
+      totalProblems: 2,
+    });
+    mockHydrateFromServer.mockResolvedValue({
+      user: { id: 'user-1', username: 'alice', email: 'alice@example.com', role: 'user' },
+      tokens: { accessToken: 'tok', expiresIn: 900 },
+    });
+    mockGetTopicById
+      .mockResolvedValueOnce(initiallyCompleted)
+      .mockResolvedValueOnce(afterManualPending);
+    mockGetHistory.mockResolvedValue({
+      items: [
+        {
+          id: 'sub-101',
+          problemId: 101,
+          language: 'javascript',
+          code: 'return [0,1];',
+          status: ExecutionStatus.ACCEPTED,
+          testResults: [],
+          submittedAt: '2026-12-02T12:00:00Z',
+          totalTests: 3,
+          passedTests: 3,
+        },
+      ],
+      page: 1,
+      limit: 100,
+      total: 1,
+      totalPages: 1,
+    });
+
+    renderWithTheme(<TopicDetailContent initialTopic={initiallyCompleted} />);
+
+    await waitFor(() => {
+      expect(mockGetTopicById).toHaveBeenCalledTimes(1);
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mark Two Sum as pending' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('1 of 2 completed')).toBeInTheDocument();
+    });
+
+    fireEvent.focus(window);
+
+    await waitFor(() => {
+      expect(mockGetTopicById).toHaveBeenCalledTimes(2);
+    });
+
+    expect(mockUpdateProgress).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('1 of 2 completed')).toBeInTheDocument();
   });
 });
