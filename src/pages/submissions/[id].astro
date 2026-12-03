@@ -1,0 +1,70 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import { getServerAuthConfig } from '../../server/bff';
+import ErrorMessage from '../../ui/components/common/ErrorMessage.astro';
+import SubmissionDetailView from '../../ui/components/submissions/SubmissionDetailView';
+import { loadSubmissionDetailPage } from '../../ui/components/submissions/submissionsLoader';
+
+export const prerender = false;
+
+const { id = '' } = Astro.params;
+const authConfig = getServerAuthConfig(Astro.cookies);
+const result = await loadSubmissionDetailPage(id, authConfig);
+
+Astro.response.status = result.status;
+
+const pageTitle =
+  result.kind === 'ok'
+    ? `Submission #${result.submission.id} | LeetCode SPA`
+    : result.kind === 'not-found'
+      ? 'Submission not found | LeetCode SPA'
+      : result.kind === 'error'
+        ? 'Could not load submission | LeetCode SPA'
+        : 'Submission | LeetCode SPA';
+---
+
+{
+  result.kind === 'not-found' ? (
+    <AppLayout
+      title={pageTitle}
+      description="The requested submission could not be found."
+    >
+      <ErrorMessage
+        code="404"
+        title="Submission not found"
+        message={`Submission #${id} could not be found or is not accessible.`}
+        actions={[
+          { label: 'Back to submissions', href: '/submissions' },
+          { label: 'Browse problems', href: '/problems' },
+        ]}
+      />
+    </AppLayout>
+  ) : result.kind === 'error' ? (
+    <AppLayout
+      title={pageTitle}
+      description="The requested submission could not be loaded right now."
+    >
+      <ErrorMessage
+        code="503"
+        title="Could not load submission"
+        message="Could not load this submission right now. Please try again."
+        actions={[
+          { label: 'Retry', href: Astro.url.pathname },
+          { label: 'Back to submissions', href: '/submissions' },
+        ]}
+      />
+    </AppLayout>
+  ) : (
+    <AppLayout
+      title={pageTitle}
+      description="Inspect submitted source code, verdict, and execution metrics."
+    >
+      <SubmissionDetailView
+        client:load
+        submissionId={id}
+        initialSubmission={result.kind === 'ok' ? result.submission : null}
+        initialUnauthenticated={result.kind === 'unauthenticated'}
+      />
+    </AppLayout>
+  )
+}

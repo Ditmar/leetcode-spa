@@ -17,12 +17,17 @@ import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import ProblemDetail from '../../../component-catalog/ProblemDetail/ProblemDetail';
+import { submissionsService } from '../../../services/submissions/submissionsService';
 import ClientOnlyMuiProvider from '../../../style-library/ClientOnlyMuiProvider';
+import { readEditorDraft, saveEditorDraft } from '../submissions/submissionsUtils';
+
+import { ProblemSubmissionsTab } from './ProblemSubmissionsTab';
 
 import type { ProblemDetail as ProblemDetailType } from '../../../services/problems/problemsService.types';
+import type { Submission } from '../../../services/submissions/submissionsService.types';
 import type { SelectChangeEvent } from '@mui/material/Select';
 import type { SyntheticEvent } from 'react';
 
@@ -50,9 +55,73 @@ export function ProblemWorkspaceView({
   const [leftTab, setLeftTab] = useState<'description' | 'submissions'>('description');
   const [mobileTab, setMobileTab] = useState<'description' | 'code' | 'submissions'>('description');
   const [language, setLanguage] = useState<string>('javascript');
+  const [codeOverride, setCodeOverride] = useState<string | null>(null);
+  const [loadedSubmissionId, setLoadedSubmissionId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const params =
+      typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const submissionId = params?.get('submissionId')?.trim();
+
+    if (submissionId) {
+      const draft = readEditorDraft(problem.id);
+      if (draft && draft.submissionId === submissionId) {
+        setLanguage(draft.language);
+        setCodeOverride(draft.code);
+        setLoadedSubmissionId(submissionId);
+        return;
+      }
+
+      submissionsService
+        .getById(submissionId)
+        .then((loaded) => {
+          if (cancelled || loaded.problemId !== problem.id) return;
+          setLanguage(loaded.language);
+          setCodeOverride(loaded.code);
+          setLoadedSubmissionId(loaded.id);
+        })
+        .catch(() => {
+          // Ignore unauthorized or invalid submissionId query hydration.
+        });
+
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const draft = readEditorDraft(problem.id);
+    if (draft) {
+      setLanguage(draft.language);
+      setCodeOverride(draft.code);
+      setLoadedSubmissionId(draft.submissionId ?? null);
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [problem.id]);
 
   const starterCode =
-    problem.starterCode || DEFAULT_STARTER_CODES[language] || DEFAULT_STARTER_CODES.javascript;
+    codeOverride ??
+    problem.starterCode ??
+    DEFAULT_STARTER_CODES[language] ??
+    DEFAULT_STARTER_CODES.javascript;
+
+  const handleOpenSubmissionInEditor = useCallback(
+    (submission: Submission) => {
+      saveEditorDraft(problem.id, {
+        code: submission.code,
+        language: submission.language,
+        submissionId: submission.id,
+      });
+      setLanguage(submission.language);
+      setCodeOverride(submission.code);
+      setLoadedSubmissionId(submission.id);
+      setMobileTab('code');
+    },
+    [problem.id]
+  );
 
   const handleLeftTabChange = (_event: SyntheticEvent, newValue: 'description' | 'submissions') => {
     setLeftTab(newValue);
@@ -67,6 +136,8 @@ export function ProblemWorkspaceView({
 
   const handleLanguageChange = (event: SelectChangeEvent<string>) => {
     setLanguage(event.target.value);
+    setCodeOverride(null);
+    setLoadedSubmissionId(null);
   };
 
   const descriptionPanel = (
@@ -122,14 +193,10 @@ export function ProblemWorkspaceView({
         {leftTab === 'description' ? (
           <ProblemDetail problem={problem} />
         ) : (
-          <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
-            <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
-              No Submissions Yet
-            </Typography>
-            <Typography variant="body2">
-              Submit your code to see your run and submission history here.
-            </Typography>
-          </Box>
+          <ProblemSubmissionsTab
+            problemId={problem.id}
+            onOpenInEditor={handleOpenSubmissionInEditor}
+          />
         )}
       </Box>
     </Box>
@@ -182,7 +249,7 @@ export function ProblemWorkspaceView({
         </FormControl>
 
         <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500 }}>
-          Code Editor (SPA-019)
+          {loadedSubmissionId ? `Loaded submission ${loadedSubmissionId}` : 'Code Editor (SPA-019)'}
         </Typography>
       </Box>
 
@@ -416,20 +483,17 @@ export function ProblemWorkspaceView({
             {mobileTab === 'submissions' && (
               <Box
                 sx={{
-                  p: 3,
-                  textAlign: 'center',
+                  p: 2,
                   bgcolor: 'var(--card)',
                   borderRadius: 2,
                   border: 1,
                   borderColor: 'var(--border)',
                 }}
               >
-                <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
-                  Submissions
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  No submissions recorded yet for this problem.
-                </Typography>
+                <ProblemSubmissionsTab
+                  problemId={problem.id}
+                  onOpenInEditor={handleOpenSubmissionInEditor}
+                />
               </Box>
             )}
           </Box>

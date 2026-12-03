@@ -1,12 +1,24 @@
 import '@testing-library/jest-dom/vitest';
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { ExecutionStatus } from '../../../services/submissions/submissionsService.constants';
 
 import { ProblemWorkspaceView } from './ProblemWorkspace';
 
 import type { ProblemDetail } from '../../../services/problems/problemsService.types';
+
+const mockGetHistory = vi.fn();
+const mockGetById = vi.fn();
+
+vi.mock('../../../services/submissions/submissionsService', () => ({
+  submissionsService: {
+    getHistory: (...args: unknown[]) => mockGetHistory(...args),
+    getById: (...args: unknown[]) => mockGetById(...args),
+  },
+}));
 
 const mockProblem: ProblemDetail = {
   id: 1,
@@ -27,6 +39,19 @@ const mockProblem: ProblemDetail = {
 };
 
 describe('ProblemWorkspaceView', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.sessionStorage.clear();
+    window.history.replaceState(null, '', '/problems/1');
+    mockGetHistory.mockResolvedValue({
+      items: [],
+      page: 1,
+      limit: 20,
+      total: 0,
+      totalPages: 0,
+    });
+  });
+
   it('renders problem header with title, difficulty, and navigation links', () => {
     render(
       <ProblemWorkspaceView problem={mockProblem} prevProblemId={undefined} nextProblemId={2} />
@@ -60,12 +85,50 @@ describe('ProblemWorkspaceView', () => {
     const submissionsTab = screen.getByTestId('tab-submissions');
     await actor.click(submissionsTab);
 
-    expect(screen.getByText('No Submissions Yet')).toBeInTheDocument();
+    expect(await screen.findByText('No Submissions Yet')).toBeInTheDocument();
 
     const descriptionTab = screen.getByTestId('tab-description');
     await actor.click(descriptionTab);
 
     expect(screen.getByText(/Given an array of integers/)).toBeInTheDocument();
+  });
+
+  it('loads problem submissions in Submissions tab and opens old code in editor', async () => {
+    const actor = userEvent.setup();
+    mockGetHistory.mockResolvedValueOnce({
+      items: [
+        {
+          id: 'sub-99',
+          problemId: 1,
+          language: 'python',
+          code: 'def solve(): return [0, 1]',
+          status: ExecutionStatus.ACCEPTED,
+          runtime: 18,
+          testResults: [],
+          submittedAt: '2026-12-03T08:00:00.000Z',
+          totalTests: 3,
+          passedTests: 3,
+        },
+      ],
+      page: 1,
+      limit: 20,
+      total: 1,
+      totalPages: 1,
+    });
+
+    render(<ProblemWorkspaceView problem={mockProblem} />);
+
+    await actor.click(screen.getByTestId('tab-submissions'));
+
+    await waitFor(() => {
+      expect(mockGetHistory).toHaveBeenCalledWith({ problemId: 1, page: 1, limit: 20 });
+      expect(screen.getByText('Accepted')).toBeInTheDocument();
+    });
+
+    await actor.click(screen.getByRole('button', { name: 'Open in editor' }));
+
+    expect(screen.getByText(/def solve\(\): return \[0, 1\]/)).toBeInTheDocument();
+    expect(screen.getByText('Loaded submission sub-99')).toBeInTheDocument();
   });
 
   it('renders code editor area with language selector, starter code, and action buttons', () => {

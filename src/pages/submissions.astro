@@ -1,0 +1,52 @@
+---
+import AppLayout from '../layouts/AppLayout.astro';
+import { getServerAuthConfig } from '../server/bff';
+import ErrorMessage from '../ui/components/common/ErrorMessage.astro';
+import SubmissionsView from '../ui/components/submissions/SubmissionsView';
+import { loadSubmissionsHistoryPage } from '../ui/components/submissions/submissionsLoader';
+import { parseSubmissionFiltersFromSearch } from '../ui/components/submissions/submissionsUtils';
+
+export const prerender = false;
+
+const initialFilters = parseSubmissionFiltersFromSearch(Astro.url.searchParams);
+const authConfig = getServerAuthConfig(Astro.cookies);
+const result = await loadSubmissionsHistoryPage(initialFilters, authConfig);
+
+Astro.response.status = result.status;
+
+const pageTitle =
+  result.kind === 'error'
+    ? 'Could not load submissions | LeetCode SPA'
+    : 'Submissions | LeetCode SPA';
+---
+
+{
+  result.kind === 'error' ? (
+    <AppLayout
+      title={pageTitle}
+      description="Your submission history could not be loaded right now."
+    >
+      <ErrorMessage
+        code="503"
+        title="Could not load submissions"
+        message="Could not load your submission history right now. Please try again."
+        actions={[
+          { label: 'Retry', href: `${Astro.url.pathname}${Astro.url.search}` },
+          { label: 'Browse problems', href: '/problems' },
+        ]}
+      />
+    </AppLayout>
+  ) : (
+    <AppLayout
+      title={pageTitle}
+      description="Inspect your past code submissions filtered by problem, language, and execution verdict."
+    >
+      <SubmissionsView
+        client:load
+        initialResponse={result.kind === 'ok' ? result.response : null}
+        initialFilters={result.filters}
+        initialUnauthenticated={result.kind === 'unauthenticated'}
+      />
+    </AppLayout>
+  )
+}

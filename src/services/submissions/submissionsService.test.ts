@@ -500,4 +500,20 @@ describe('submissionsService', () => {
     expect(result.id).toBe('sub_456');
     expect(apiClient.get).toHaveBeenCalledWith('/submissions/sub_456', { signal: undefined });
   });
+
+  it('forwards RequestConfig auth headers for SSR getHistory and getById', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({
+      data: { items: [], page: 1, limit: 15, total: 0, totalPages: 0 },
+    });
+
+    const authConfig = { headers: { Authorization: 'Bearer ssr-token' } };
+    await submissionsService.getHistory({ problemId: 42 }, authConfig);
+    expect(apiClient.get).toHaveBeenCalledWith('/submissions?problemId=42', authConfig);
+
+    vi.mocked(apiClient.get).mockResolvedValue({
+      data: { id: 'sub_789', status: ExecutionStatus.ACCEPTED, testResults: [] },
+    });
+    await submissionsService.getById('sub_789', authConfig);
+    expect(apiClient.get).toHaveBeenCalledWith('/submissions/sub_789', authConfig);
+  });
 });

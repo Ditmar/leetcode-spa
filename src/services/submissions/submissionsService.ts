@@ -21,6 +21,17 @@ import type {
   SubmissionListResponse,
   SubmitPayload,
 } from './submissionsService.types';
+import type { RequestConfig } from '../api/apiClient.types';
+
+function resolveReadConfig(signalOrConfig?: AbortSignal | RequestConfig): RequestConfig {
+  if (!signalOrConfig) {
+    return { signal: undefined };
+  }
+  if ('aborted' in signalOrConfig) {
+    return { signal: signalOrConfig };
+  }
+  return signalOrConfig;
+}
 
 function isApiErrorLike(
   error: unknown
@@ -279,14 +290,15 @@ export const submissionsService = {
 
   async getHistory(
     filters?: SubmissionFilters,
-    signal?: AbortSignal
+    signalOrConfig?: AbortSignal | RequestConfig
   ): Promise<SubmissionListResponse> {
     try {
       const query = buildQueryParams(filters);
 
-      const response = await apiClient.get<SubmissionListResponse>(`/submissions${query}`, {
-        signal,
-      });
+      const response = await apiClient.get<SubmissionListResponse>(
+        `/submissions${query}`,
+        resolveReadConfig(signalOrConfig)
+      );
 
       return response.data;
     } catch (error) {
@@ -294,9 +306,12 @@ export const submissionsService = {
     }
   },
 
-  async getById(id: string, signal?: AbortSignal): Promise<Submission> {
+  async getById(id: string, signalOrConfig?: AbortSignal | RequestConfig): Promise<Submission> {
     try {
-      const response = await apiClient.get<Submission>(`/submissions/${id}`, { signal });
+      const response = await apiClient.get<Submission>(
+        `/submissions/${id}`,
+        resolveReadConfig(signalOrConfig)
+      );
 
       return response.data;
     } catch (error) {
