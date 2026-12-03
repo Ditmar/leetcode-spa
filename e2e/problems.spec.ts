@@ -40,7 +40,7 @@ test('lists, filters, and opens a seeded problem', async ({ page }) => {
 
   await page.getByRole('link', { name: 'Sum Two Integers' }).click();
   await expect(page).toHaveURL(/\/problems\/[0-9a-f-]+$/i);
-  await expect(page.getByRole('heading', { name: /Sum Two Integers/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sum Two Integers', level: 1 })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Code editor' })).toBeVisible();
 });
 
