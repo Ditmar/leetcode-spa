@@ -11,6 +11,14 @@ const API_BASE_URL = isServer
   : '/api';
 const DEFAULT_TIMEOUT_MS = 15_000;
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isApiResponse<T>(value: unknown): value is ApiResponse<T> {
+  return isRecord(value) && 'data' in value;
+}
+
 function resolveUrl(path: string): string {
   const base = API_BASE_URL.endsWith('/') ? API_BASE_URL.slice(0, -1) : API_BASE_URL;
   const p = path.startsWith('/') ? path : `/${path}`;
@@ -144,7 +152,9 @@ async function request<T>(
   }
 
   try {
-    return (await response.json()) as ApiResponse<T>;
+    const payload: unknown = await response.json();
+    if (isApiResponse<T>(payload)) return payload;
+    return { data: payload as T };
   } catch {
     const error: ApiError = {
       status: 500,
