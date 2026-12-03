@@ -25,6 +25,7 @@ function CompanyTestsContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
+  const [companies, setCompanies] = useState<Record<string, string>>({});
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
@@ -35,6 +36,13 @@ function CompanyTestsContent() {
         if (controller.signal.aborted) return;
         setItems(result.data);
         setTotalPages(result.pagination.totalPages);
+        setCompanies((previous) => {
+          const known = { ...previous };
+          for (const test of result.data) {
+            if (test.company?.id) known[test.company.id] = test.company.name;
+          }
+          return known;
+        });
       })
       .catch(() => {
         if (!controller.signal.aborted) setError('Unable to load tests. Please try again.');
@@ -49,8 +57,10 @@ function CompanyTestsContent() {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const selected = String(data.get('difficulty') ?? '');
+    const companyId = String(data.get('companyId') ?? '');
     setFilters({
       search: String(data.get('search') ?? '').trim(),
+      ...(companyId ? { companyId } : {}),
       ...(selected === 'EASY' || selected === 'MEDIUM' || selected === 'HARD'
         ? { difficulty: selected }
         : {}),
@@ -74,6 +84,23 @@ function CompanyTestsContent() {
         sx={{ mb: 3 }}
       >
         <TextField name="search" label="Search tests" inputProps={{ maxLength: 200 }} />
+        <TextField
+          select
+          name="companyId"
+          label="Company"
+          defaultValue=""
+          sx={{ minWidth: 180 }}
+          helperText="Companies from tests you have loaded"
+        >
+          <MenuItem value="">All companies</MenuItem>
+          {Object.entries(companies)
+            .sort((a, b) => a[1].localeCompare(b[1]))
+            .map(([id, name]) => (
+              <MenuItem key={id} value={id}>
+                {name}
+              </MenuItem>
+            ))}
+        </TextField>
         <TextField
           select
           name="difficulty"

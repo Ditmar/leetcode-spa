@@ -10,6 +10,37 @@ vi.mock('../../../services/tests/testsService', () => ({ testsService: { list: v
 const pagination = { page: 1, limit: 10, total: 0, totalPages: 0 };
 
 describe('company test catalog', () => {
+  it('filters by a real loaded company, preserves the option and resets pagination', async () => {
+    const companyId = '22222222-2222-4222-8222-222222222222';
+    const test = {
+      id: '11111111-1111-4111-8111-111111111111',
+      name: 'Arrays',
+      description: 'Practice',
+      difficulty: 'EASY' as const,
+      duration: 20,
+      totalQuestions: 2,
+      company: { id: companyId, name: 'Acme' },
+    };
+    vi.mocked(testsService.list).mockResolvedValue({
+      data: [test],
+      pagination: { page: 1, limit: 10, total: 20, totalPages: 2 },
+    });
+    render(<CompanyTests />);
+    await screen.findByRole('link', { name: 'Arrays' });
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await waitFor(() =>
+      expect(testsService.list).toHaveBeenLastCalledWith({ page: 2 }, expect.anything())
+    );
+    await userEvent.click(screen.getByRole('combobox', { name: 'Company' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Acme' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Search$/ }));
+    await waitFor(() =>
+      expect(testsService.list).toHaveBeenLastCalledWith(
+        { search: '', companyId, page: 1 },
+        expect.anything()
+      )
+    );
+  });
   beforeEach(() => vi.clearAllMocks());
   it('shows an empty state, not fake tests', async () => {
     vi.mocked(testsService.list).mockResolvedValue({ data: [], pagination });

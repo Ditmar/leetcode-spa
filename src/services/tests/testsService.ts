@@ -11,7 +11,11 @@ const testSchema = z.object({
   name: z.string(),
   description: z.string(),
   company: z
-    .object({ id: z.string(), name: z.string(), logo: z.string().nullable().optional() })
+    .object({
+      id: uuid.or(z.literal('')),
+      name: z.string(),
+      logo: z.string().nullable().optional(),
+    })
     .nullable(),
   difficulty,
   duration: z.number().int().positive(),
