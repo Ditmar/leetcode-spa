@@ -19,11 +19,12 @@ describe('problemsService', () => {
 
   describe('buildQueryString (via getProblems)', () => {
     it('should use default page=1 and pageSize=20 when no filters are provided', async () => {
-      const mockResponse: { data: ProblemListResponse } = {
-        data: { data: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 } },
+      const mockResponse: ProblemListResponse = {
+        data: [],
+        meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 },
       };
 
-      vi.mocked(apiClient.get).mockResolvedValue(mockResponse);
+      vi.mocked(apiClient.get).mockResolvedValue(mockResponse as never);
 
       await problemsService.getProblems();
 
@@ -31,11 +32,12 @@ describe('problemsService', () => {
     });
 
     it('should clamp page to minimum 1 when an invalid value is passed', async () => {
-      const mockResponse: { data: ProblemListResponse } = {
-        data: { data: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 } },
+      const mockResponse: ProblemListResponse = {
+        data: [],
+        meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 },
       };
 
-      vi.mocked(apiClient.get).mockResolvedValue(mockResponse);
+      vi.mocked(apiClient.get).mockResolvedValue(mockResponse as never);
 
       await problemsService.getProblems({ page: -5 });
 
@@ -43,11 +45,12 @@ describe('problemsService', () => {
     });
 
     it('should clamp pageSize to maximum 100 when an out-of-range value is passed', async () => {
-      const mockResponse: { data: ProblemListResponse } = {
-        data: { data: [], meta: { page: 1, pageSize: 100, total: 0, totalPages: 0 } },
+      const mockResponse: ProblemListResponse = {
+        data: [],
+        meta: { page: 1, pageSize: 100, total: 0, totalPages: 0 },
       };
 
-      vi.mocked(apiClient.get).mockResolvedValue(mockResponse);
+      vi.mocked(apiClient.get).mockResolvedValue(mockResponse as never);
 
       await problemsService.getProblems({ pageSize: 9999 });
 
@@ -60,11 +63,12 @@ describe('problemsService', () => {
 
   describe('getProblems', () => {
     it('should fetch problems with default pagination params', async () => {
-      const mockResponse: { data: ProblemListResponse } = {
-        data: { data: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 } },
+      const mockResponse: ProblemListResponse = {
+        data: [],
+        meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 },
       };
 
-      vi.mocked(apiClient.get).mockResolvedValue(mockResponse);
+      vi.mocked(apiClient.get).mockResolvedValue(mockResponse as never);
 
       await problemsService.getProblems();
 
@@ -72,11 +76,12 @@ describe('problemsService', () => {
     });
 
     it('should build query string with all filters', async () => {
-      const mockResponse: { data: ProblemListResponse } = {
-        data: { data: [], meta: { page: 2, pageSize: 10, total: 1, totalPages: 1 } },
+      const mockResponse: ProblemListResponse = {
+        data: [],
+        meta: { page: 2, pageSize: 10, total: 1, totalPages: 1 },
       };
 
-      vi.mocked(apiClient.get).mockResolvedValue(mockResponse);
+      vi.mocked(apiClient.get).mockResolvedValue(mockResponse as never);
 
       await problemsService.getProblems({
         search: 'tree',
@@ -94,11 +99,12 @@ describe('problemsService', () => {
     });
 
     it('should forward request config (server auth header)', async () => {
-      const mockResponse: { data: ProblemListResponse } = {
-        data: { data: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 } },
+      const mockResponse: ProblemListResponse = {
+        data: [],
+        meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 },
       };
 
-      vi.mocked(apiClient.get).mockResolvedValue(mockResponse);
+      vi.mocked(apiClient.get).mockResolvedValue(mockResponse as never);
 
       const config = { headers: { Authorization: 'Bearer test-token' } };
 
