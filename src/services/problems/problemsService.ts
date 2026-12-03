@@ -1,6 +1,7 @@
 import { apiClient } from '../api/apiClient';
 
 import type {
+  Problem,
   ProblemDetail,
   ProblemFilters,
   ProblemListResponse,
@@ -10,6 +11,24 @@ import type { RequestConfig } from '../api/apiClient.types';
 
 const MIN_PAGE_SIZE = 1;
 const MAX_PAGE_SIZE = 100;
+
+function isProblemListResponse(value: unknown): value is ProblemListResponse {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    Array.isArray((value as { data?: unknown }).data) &&
+    typeof (value as { meta?: unknown }).meta === 'object' &&
+    (value as { meta?: unknown }).meta !== null
+  );
+}
+
+function isProblemStats(value: unknown): value is ProblemStats {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { total?: unknown }).total === 'number'
+  );
+}
 
 function buildQueryString(filters: ProblemFilters = {}): string {
   const params = new URLSearchParams();
@@ -48,9 +67,32 @@ async function getProblems(
 ): Promise<ProblemListResponse> {
   const query = buildQueryString(filters);
 
-  const response = await apiClient.get<ProblemListResponse>(`/problems?${query}`, config);
+  const response = await apiClient.get<ProblemListResponse | Problem[]>(
+    `/problems?${query}`,
+    config
+  );
+  const raw: unknown = response;
 
-  return response.data;
+  // Real API / ADR-003 envelope: `{ data: Problem[], meta: { page, pageSize, total, totalPages } }`
+  if (isProblemListResponse(raw)) {
+    return raw;
+  }
+
+  // Backward-compatible fallback for nested `{ data: { data: Problem[], meta } }` mocks
+  if (isProblemListResponse(response?.data)) {
+    return response.data;
+  }
+
+  const items = Array.isArray(response?.data) ? response.data : [];
+  return {
+    data: items,
+    meta: {
+      page: filters.page && filters.page > 0 ? filters.page : 1,
+      pageSize: filters.pageSize && filters.pageSize > 0 ? filters.pageSize : 20,
+      total: items.length,
+      totalPages: items.length > 0 ? 1 : 0,
+    },
+  };
 }
 
 async function getProblemById(id: number, config?: RequestConfig): Promise<ProblemDetail> {
@@ -74,13 +116,20 @@ async function getTags(config?: RequestConfig): Promise<string[]> {
  * `Authorization`, not cookies, so a raw cookie string is no longer accepted (SPA-003).
  */
 async function getStats(config?: RequestConfig): Promise<ProblemStats> {
-  try {
-    const response = await apiClient.get<ProblemStats>('/problems/stats', config);
+  const response = await apiClient.get<ProblemStats>('/problems/stats', config);
+  const raw: unknown = response;
 
+  // ADR-003 envelope: `{ data: { total, solved, attempted } }`
+  if (isProblemStats(response?.data)) {
     return response.data;
-  } catch {
-    throw new Error('Failed to fetch problem stats');
   }
+
+  // Direct API response (`api-leetcode`): `{ total, solved, attempted, unsolved }`
+  if (isProblemStats(raw)) {
+    return raw;
+  }
+
+  return response.data;
 }
 
 export const problemsService = {
