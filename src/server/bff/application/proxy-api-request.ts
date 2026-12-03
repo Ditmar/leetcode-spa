@@ -18,6 +18,8 @@ export interface ProxyApiRequestDeps {
   guards: RequestGuard[];
   routePolicy: RoutePolicy;
   bodyReader: BodyReader;
+  /** Optional per-route body size override (in bytes) when a route permits larger payloads. */
+  maxBodyBytesFor?: (method: string, path: string) => number | undefined;
   upstream: UpstreamClient;
   /** Should be a SingleFlightTokenRefresher so parallel requests share one refresh. */
   refresher: TokenRefresher;
@@ -62,7 +64,8 @@ export class ProxyApiRequest {
     }
 
     try {
-      const body = await this.deps.bodyReader.read(request);
+      const routeMaxBodyBytes = this.deps.maxBodyBytesFor?.(request.method, path);
+      const body = await this.deps.bodyReader.read(request, routeMaxBodyBytes);
       const base: Omit<UpstreamRequest, 'accessToken'> = {
         method: request.method,
         pathWithQuery: `${path}${search}`,

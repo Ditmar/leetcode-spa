@@ -23,6 +23,8 @@ import type { AllowedRoute } from '../routing/api-allow-list';
 
 /** Auth bodies are tiny; 16 KiB is plenty and stops abuse early. */
 const AUTH_MAX_BODY_BYTES = 16 * 1024;
+/** Avatar uploads allow up to 2 MiB images plus multipart/form-data framing overhead. */
+const AVATAR_UPLOAD_MAX_BODY_BYTES = 2.5 * 1024 * 1024;
 
 export interface BffContainerOptions {
   config?: BffConfig;
@@ -68,6 +70,10 @@ export function createBffContainer(options: BffContainerOptions = {}): BffContai
       guards: [csrfGuard],
       routePolicy: new AllowListRoutePolicy(options.allowList ?? API_ALLOW_LIST),
       bodyReader: new LimitedBodyReader(config.maxBodyBytes),
+      maxBodyBytesFor: (method, path) =>
+        method.toUpperCase() === 'POST' && path === '/users/me/avatar'
+          ? Math.max(config.maxBodyBytes, AVATAR_UPLOAD_MAX_BODY_BYTES)
+          : undefined,
       upstream: new FetchUpstreamClient({ apiBaseUrl, timeoutMs, fetchFn }),
       refresher,
       createRequestId: options.createRequestId ?? randomUUID,
