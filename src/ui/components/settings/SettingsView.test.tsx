@@ -204,6 +204,28 @@ describe('SettingsView', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Sign in required')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+        'href',
+        '/login?redirect=/settings'
+      );
+    });
+  });
+
+  it('displays server ApiError messages directly instead of generic fallbacks', async () => {
+    mockUpdateProfile.mockRejectedValueOnce({
+      status: 400,
+      code: 'BAD_REQUEST',
+      message: 'Display name contains invalid characters',
+    });
+
+    renderWithTheme(
+      <SettingsContent initialProfile={sampleProfile} initialPreferences={samplePreferences} />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save profile' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Display name contains invalid characters')).toBeInTheDocument();
     });
   });
 });

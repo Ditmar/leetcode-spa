@@ -298,7 +298,7 @@ export function ProfileContent({
           Sign in to view your solved problem statistics, 365-day submission heatmap, and recent
           submissions.
         </Typography>
-        <Button variant="contained" size="small" href="/?authRequired=true">
+        <Button variant="contained" size="small" href="/login?redirect=/profile">
           Sign in
         </Button>
       </Alert>

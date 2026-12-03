@@ -67,6 +67,9 @@ function getInitials(name: string): string {
 }
 
 function getErrorMessage(err: unknown, fallback: string): string {
+  if (isApiError(err) && err.message) {
+    return err.message;
+  }
   if (err instanceof Error && err.message) {
     return err.message;
   }
@@ -379,7 +382,7 @@ export function SettingsContent({
         <Typography variant="body2" sx={{ mb: 1.5 }}>
           Sign in to manage your profile details, editor preferences, avatar, and account settings.
         </Typography>
-        <Button variant="contained" size="small" href="/?authRequired=true">
+        <Button variant="contained" size="small" href="/login?redirect=/settings">
           Sign in
         </Button>
       </Alert>

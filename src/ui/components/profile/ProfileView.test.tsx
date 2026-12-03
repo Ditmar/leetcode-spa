@@ -206,7 +206,7 @@ describe('ProfileView', () => {
       expect(screen.getByText('Sign in required')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
         'href',
-        '/?authRequired=true'
+        '/login?redirect=/profile'
       );
     });
   });
