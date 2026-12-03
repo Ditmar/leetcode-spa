@@ -1,12 +1,14 @@
 import { apiClient } from '../api/apiClient';
 
 import type {
+  Problem,
   ProblemDetail,
+  ProblemDifficulty,
   ProblemFilters,
   ProblemListResponse,
   ProblemStats,
 } from './problemsService.types';
-import type { RequestConfig } from '../api/apiClient.types';
+import type { ApiError, RequestConfig } from '../api/apiClient.types';
 
 const MIN_PAGE_SIZE = 1;
 const MAX_PAGE_SIZE = 100;
@@ -42,15 +44,74 @@ function buildQueryString(filters: ProblemFilters = {}): string {
   return params.toString();
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function invalidResponse(path: string): ApiError {
+  return {
+    status: 502,
+    code: 'INVALID_RESPONSE',
+    message: `The API returned an unexpected response for ${path}`,
+  };
+}
+
+const DIFFICULTY_LABELS: Record<string, ProblemDifficulty> = {
+  easy: 'Easy',
+  medium: 'Medium',
+  hard: 'Hard',
+};
+
+/** The API sends `EASY` (and lowercase after API-042); the UI uses `Easy`. */
+function toProblem(item: unknown): Problem {
+  if (!isRecord(item)) {
+    throw invalidResponse('/problems');
+  }
+  const difficulty = DIFFICULTY_LABELS[String(item.difficulty).toLowerCase()];
+
+  return {
+    ...(item as unknown as Problem),
+    ...(difficulty ? { difficulty } : {}),
+    tags: Array.isArray(item.tags) ? item.tags.map(String) : [],
+  };
+}
+
+/**
+ * The list endpoint answers with the ADR-003 envelope `{ data: [...], meta }`, and
+ * `apiClient` returns that whole body. Check the shape here, so a wrong body becomes
+ * an `ApiError` (error state in the page) instead of a crash.
+ */
+function toProblemListResponse(body: unknown): ProblemListResponse {
+  if (!isRecord(body) || !Array.isArray(body.data) || !isRecord(body.meta)) {
+    throw invalidResponse('/problems');
+  }
+
+  const { page, pageSize, total, totalPages } = body.meta;
+  const numbers = [page, pageSize, total, totalPages];
+  if (!numbers.every((value) => typeof value === 'number' && Number.isFinite(value))) {
+    throw invalidResponse('/problems');
+  }
+
+  return {
+    data: body.data.map(toProblem),
+    meta: {
+      page: page as number,
+      pageSize: pageSize as number,
+      total: total as number,
+      totalPages: totalPages as number,
+    },
+  };
+}
+
 async function getProblems(
   filters: ProblemFilters = {},
   config?: RequestConfig
 ): Promise<ProblemListResponse> {
   const query = buildQueryString(filters);
 
-  const response = await apiClient.get<ProblemListResponse>(`/problems?${query}`, config);
+  const body: unknown = await apiClient.get<Problem[]>(`/problems?${query}`, config);
 
-  return response.data;
+  return toProblemListResponse(body);
 }
 
 async function getProblemById(id: number, config?: RequestConfig): Promise<ProblemDetail> {
