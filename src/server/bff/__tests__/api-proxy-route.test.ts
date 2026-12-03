@@ -112,7 +112,7 @@ describe('BFF proxy /api/[...path]', () => {
   });
 
   it('returns 404 for a path that is not in the allow-list (API is not called)', async () => {
-    const { response } = await call(route, '/api/courses');
+    const { response } = await call(route, '/api/tests');
     expect(response.status).toBe(404);
     expect(await response.json()).toMatchObject({ code: 'NOT_FOUND' });
     expect(fetchMock).not.toHaveBeenCalled();

@@ -1,0 +1,10 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import MyCoursesPage from '../../ui/components/courses/MyCoursesPage';
+
+export const prerender = false;
+---
+
+<AppLayout title="My courses | LeetCode SPA" description="The courses you are enrolled in.">
+  <MyCoursesPage client:load />
+</AppLayout>

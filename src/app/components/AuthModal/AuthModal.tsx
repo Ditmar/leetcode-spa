@@ -11,6 +11,8 @@ import type { AuthMode } from './AuthModal.Form';
 
 interface AuthModalProps {
   isOpen: boolean;
+  /** Called when the user dismisses the dialog without signing in. */
+  onClose?: () => void;
 }
 
 const MODE_TITLES: Record<AuthMode, string> = {
@@ -31,7 +33,7 @@ function removeAuthRequiredParam() {
   window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
 }
 
-export default function AuthModal({ isOpen }: AuthModalProps) {
+export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
   const { signIn, signUp } = useAuth();
   const [open, setOpen] = useState(isOpen);
   const [mode, setMode] = useState<AuthMode>('signin');
@@ -40,9 +42,21 @@ export default function AuthModal({ isOpen }: AuthModalProps) {
     setOpen(isOpen);
   }, [isOpen]);
 
-  const handleClose = () => {
+  const closeDialog = () => {
     removeAuthRequiredParam();
     setOpen(false);
+  };
+
+  // The user dismissed the dialog (close button, Escape, backdrop) without signing in.
+  const handleDismiss = () => {
+    closeDialog();
+    onClose?.();
+  };
+
+  // A successful sign in or sign up closes the dialog but is not a dismissal, so `onClose`
+  // is not called.
+  const handleSuccess = () => {
+    closeDialog();
   };
 
   // The catalog Dialog (MUI) traps focus, closes on Escape and gives focus back to the
@@ -50,7 +64,7 @@ export default function AuthModal({ isOpen }: AuthModalProps) {
   return (
     <Dialog
       open={open}
-      onClose={handleClose}
+      onClose={handleDismiss}
       title={MODE_TITLES[mode]}
       description="Continue with your account to access protected practice areas and keep your progress in sync."
       maxWidth="xs"
@@ -74,7 +88,7 @@ export default function AuthModal({ isOpen }: AuthModalProps) {
         mode={mode}
         onSignIn={signIn}
         onSignUp={signUp}
-        onSuccess={handleClose}
+        onSuccess={handleSuccess}
       />
     </Dialog>
   );

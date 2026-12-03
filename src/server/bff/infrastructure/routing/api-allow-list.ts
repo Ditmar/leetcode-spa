@@ -9,8 +9,10 @@
  *
  * Source of truth: the "SPA service to API mapping" table of ADR-003 (X-003).
  * `/users/:id/stats` is NOT allowed: ADR-003 removes it from the contract.
- * `/courses/*` and `/tests/*` are NOT allowed: they are not in the ADR-003 mapping
- * table (review of PR #444). Add them only after an explicit team decision.
+ * `/tests/*` is NOT allowed: it is not in the ADR-003 mapping table (review of PR #444).
+ * Add it only after an explicit team decision.
+ * `/courses/*` is allowed only for the four calls of the courses pages (SPA-025). Course
+ * admin routes (create, edit) do not exist and are not exposed.
  *
  * When the API adds an endpoint the SPA needs, add one line here (and a test).
  */
@@ -43,6 +45,13 @@ export const API_ALLOW_LIST: readonly AllowedRoute[] = [
   { methods: ['GET'], pattern: '/explore/topics/:id' },
   { methods: ['GET'], pattern: '/explore/metadata' },
   { methods: ['PATCH'], pattern: '/explore/topics/:topicId/problems/:problemId' },
+
+  // Courses (SPA coursesService → SPA-025). `/courses/me/courses` is the current API route
+  // for "my courses"; API-013 plans to rename it, then update this line and coursesService.
+  { methods: ['GET'], pattern: '/courses' },
+  { methods: ['GET'], pattern: '/courses/me/courses' },
+  { methods: ['GET'], pattern: '/courses/:id' },
+  { methods: ['POST'], pattern: '/courses/:id/enroll' },
 
   // Contests (SPA contestsService → API-037)
   { methods: ['GET'], pattern: '/contests' },
