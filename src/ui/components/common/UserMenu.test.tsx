@@ -38,6 +38,15 @@ describe('UserMenu', () => {
     expect(screen.getByRole('menuitem', { name: 'Sign out' })).toBeTruthy();
   });
 
+  it('shows the real user name and email inside the dropdown', async () => {
+    const actor = userEvent.setup();
+    render(<UserMenu user={signedInUser} />);
+    await actor.click(screen.getByTestId('user-menu-trigger'));
+    const identity = screen.getByTestId('user-menu-identity');
+    expect(identity.textContent).toContain('jhoel');
+    expect(identity.textContent).toContain('jhoel@example.com');
+  });
+
   it('calls onSignOut when Sign out is clicked', async () => {
     const actor = userEvent.setup();
     const onSignOut = vi.fn();
