@@ -72,6 +72,23 @@ describe('loadProblemDetailPage', () => {
     });
   });
 
+  it('accepts UUID problem IDs from the API', async () => {
+    const problemId = 'c0a80101-0000-4000-8000-000000000001';
+    vi.spyOn(problemsService, 'getProblemById').mockResolvedValue({
+      ...mockProblem,
+      id: problemId,
+    });
+    vi.spyOn(problemsService, 'getProblems').mockResolvedValue({
+      data: [{ id: problemId, title: mockProblem.title, difficulty: 'Medium', tags: [] }],
+      meta: { page: 1, pageSize: 100, total: 1, totalPages: 1 },
+    });
+
+    const result = await loadProblemDetailPage(problemId);
+
+    expect(problemsService.getProblemById).toHaveBeenCalledWith(problemId, undefined);
+    expect(result).toMatchObject({ kind: 'ok', problem: { id: problemId } });
+  });
+
   it('returns 503 error state when API responds with 500 or non-404 ApiError', async () => {
     const api500: ApiError = {
       status: 500,

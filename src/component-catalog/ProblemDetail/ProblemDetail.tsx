@@ -79,7 +79,12 @@ export const ProblemDetail = ({ problem }: ProblemDetailProps) => {
       <Stack spacing={2.5}>
         <Stack spacing={1}>
           <Typography id="problem-detail-title" variant="h5" component="h1" sx={titleSx}>
-            {problem.id}. {problem.title}
+            {typeof problem.order === 'number'
+              ? `${problem.order}. `
+              : typeof problem.id === 'number'
+                ? `${problem.id}. `
+                : ''}
+            {problem.title}
           </Typography>
 
           <Stack direction="row" component="ul" sx={chipRowSx} aria-label="Problem metadata">
