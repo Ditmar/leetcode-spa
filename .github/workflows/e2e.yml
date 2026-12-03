@@ -50,20 +50,21 @@ jobs:
           JWT_SECRET: spa-e2e-only-secret-at-least-32-chars
           JWT_REFRESH_TOKEN_SECRET: spa-e2e-refresh-secret-at-least-32-chars
         run: |
-          mkdir -p ../test-results
+          mkdir -p ../service-logs
           npm ci
           npx prisma generate
           npx prisma migrate deploy
           npm run db:seed:problems
-          npm run dev > ../test-results/api.log 2>&1 &
-          echo $! > ../test-results/api.pid
+          npm run dev > ../service-logs/api.log 2>&1 &
+          echo $! > ../service-logs/api.pid
       - name: Start the SPA
         env:
           API_BASE_URL: http://127.0.0.1:3000
           PORT: '4321'
         run: |
-          yarn dev --host 127.0.0.1 --port 4321 > test-results/spa.log 2>&1 &
-          echo $! > test-results/spa.pid
+          mkdir -p service-logs
+          yarn dev --host 127.0.0.1 --port 4321 > service-logs/spa.log 2>&1 &
+          echo $! > service-logs/spa.pid
       - name: Wait for the API and SPA
         run: |
           for attempt in {1..60}; do
@@ -73,7 +74,7 @@ jobs:
             fi
             sleep 5
           done
-          cat test-results/api.log test-results/spa.log
+          cat service-logs/api.log service-logs/spa.log
           docker compose -p api-spa-e2e -f api-leetcode/local-database/database.yaml logs db executor-python
           exit 1
       - name: Run E2E tests
@@ -82,11 +83,11 @@ jobs:
         if: ${{ always() }}
         run: |
           mkdir -p test-results
-          cat test-results/api.log test-results/spa.log > test-results/application.log || true
+          cat service-logs/api.log service-logs/spa.log > test-results/application.log || true
           echo '=== API log ==='
-          cat test-results/api.log || true
+          cat service-logs/api.log || true
           echo '=== SPA log ==='
-          cat test-results/spa.log || true
+          cat service-logs/spa.log || true
           docker compose -p api-spa-e2e -f api-leetcode/local-database/database.yaml logs db executor-python > test-results/docker-compose.log
       - name: Upload Playwright artifacts
         if: ${{ always() }}
