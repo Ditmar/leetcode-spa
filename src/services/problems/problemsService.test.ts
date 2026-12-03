@@ -112,6 +112,26 @@ describe('problemsService', () => {
 
       expect(apiClient.get).toHaveBeenCalledWith('/problems?page=1&pageSize=20', config);
     });
+
+    it('should preserve data and meta when apiClient returns the real ADR-003 envelope', async () => {
+      const realApiBody: ProblemListResponse = {
+        data: [
+          {
+            id: 1,
+            title: 'Two Sum',
+            difficulty: 'Easy',
+            tags: ['Array'],
+          },
+        ],
+        meta: { page: 1, pageSize: 1, total: 42, totalPages: 42 },
+      };
+
+      vi.mocked(apiClient.get).mockResolvedValue(realApiBody as never);
+
+      const result = await problemsService.getProblems({ page: 1, pageSize: 1 });
+
+      expect(result).toEqual(realApiBody);
+    });
   });
 
   describe('getProblemById', () => {
@@ -188,9 +208,19 @@ describe('problemsService', () => {
     it('should call the endpoint without auth config when no argument is passed', async () => {
       vi.mocked(apiClient.get).mockResolvedValue({ data: mockStats });
 
-      await problemsService.getStats();
+      const result = await problemsService.getStats();
 
       expect(apiClient.get).toHaveBeenCalledWith('/problems/stats', undefined);
+      expect(result).toEqual(mockStats);
+    });
+
+    it('should return stats directly when the API sends the stats object without a data envelope', async () => {
+      const directApiBody = { total: 42, solved: 5, attempted: 3, unsolved: 34 };
+      vi.mocked(apiClient.get).mockResolvedValue(directApiBody as never);
+
+      const result = await problemsService.getStats();
+
+      expect(result).toEqual(directApiBody);
     });
 
     it('should propagate ApiError instead of hiding it behind a generic error', async () => {
