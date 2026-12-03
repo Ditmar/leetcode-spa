@@ -8,6 +8,10 @@ import { TopicDetailContent } from './TopicDetailView';
 
 import type { TopicDetail } from '../../../services/explore/exploreService.types';
 
+const TOPIC_UUID = '550e8400-e29b-41d4-a716-446655440000';
+const PROB_UUID_1 = '660e8400-e29b-41d4-a716-446655440101';
+const PROB_UUID_2 = '660e8400-e29b-41d4-a716-446655440102';
+
 const mockUpdateProgress = vi.fn();
 const mockGetTopicById = vi.fn();
 const mockGetHistory = vi.fn();
@@ -33,17 +37,23 @@ vi.mock('../../../services/auth/authService.active', () => ({
 }));
 
 const sampleTopic: TopicDetail = {
-  id: 1,
+  id: TOPIC_UUID,
   title: 'Arrays & Hashing',
   description: 'Core array patterns.',
   category: 'Data Structures',
-  difficulty: 'Beginner',
+  difficulty: 'beginner',
   icon: 'array',
   totalProblems: 2,
   progress: 50,
   problems: [
-    { id: 101, title: 'Two Sum', difficulty: 'Beginner', completed: true },
-    { id: 102, title: 'Valid Anagram', difficulty: 'Beginner', completed: false },
+    { id: PROB_UUID_1, slug: 'two-sum', title: 'Two Sum', difficulty: 'easy', completed: true },
+    {
+      id: PROB_UUID_2,
+      slug: 'valid-anagram',
+      title: 'Valid Anagram',
+      difficulty: 'medium',
+      completed: false,
+    },
   ],
 };
 
@@ -59,7 +69,7 @@ describe('TopicDetailView', () => {
     mockGetHistory.mockResolvedValue({ items: [], page: 1, limit: 100, total: 0, totalPages: 0 });
   });
 
-  it('renders topic metadata, progress bar, problem list, and back link', () => {
+  it('renders topic metadata, display difficulty labels, progress bar, problem links, and back link', () => {
     renderWithTheme(<TopicDetailContent initialTopic={sampleTopic} />);
 
     expect(screen.getByRole('link', { name: /Back to Explore/i })).toHaveAttribute(
@@ -67,21 +77,24 @@ describe('TopicDetailView', () => {
       '/explore'
     );
     expect(screen.getByRole('heading', { name: 'Arrays & Hashing' })).toBeInTheDocument();
+    expect(screen.getByText('Beginner')).toBeInTheDocument();
+    expect(screen.getByText('Easy')).toBeInTheDocument();
+    expect(screen.getByText('Medium')).toBeInTheDocument();
     expect(screen.getByText('1 of 2 completed')).toBeInTheDocument();
     expect(screen.getByText('50%')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /101\. Two Sum/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Two Sum' })).toHaveAttribute(
       'href',
-      '/problems/101'
+      '/problems/two-sum'
     );
-    expect(screen.getByRole('link', { name: /102\. Valid Anagram/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Valid Anagram' })).toHaveAttribute(
       'href',
-      '/problems/102'
+      '/problems/valid-anagram'
     );
   });
 
   it('toggles completion manually and updates progress', async () => {
     mockUpdateProgress.mockResolvedValueOnce({
-      topicId: 1,
+      topicId: TOPIC_UUID,
       progress: 100,
       totalProblems: 2,
     });
@@ -91,7 +104,7 @@ describe('TopicDetailView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mark Valid Anagram as completed' }));
 
     await waitFor(() => {
-      expect(mockUpdateProgress).toHaveBeenCalledWith(1, 102, true);
+      expect(mockUpdateProgress).toHaveBeenCalledWith(TOPIC_UUID, PROB_UUID_2, true);
       expect(screen.getByText('2 of 2 completed')).toBeInTheDocument();
       expect(screen.getByText('100%')).toBeInTheDocument();
     });
@@ -106,7 +119,7 @@ describe('TopicDetailView', () => {
       items: [
         {
           id: 'sub-1',
-          problemId: 102,
+          problemId: PROB_UUID_2,
           language: 'javascript',
           code: 'return true;',
           status: ExecutionStatus.ACCEPTED,
@@ -122,7 +135,7 @@ describe('TopicDetailView', () => {
       totalPages: 1,
     });
     mockUpdateProgress.mockResolvedValueOnce({
-      topicId: 1,
+      topicId: TOPIC_UUID,
       progress: 100,
       totalProblems: 2,
     });
@@ -134,7 +147,7 @@ describe('TopicDetailView', () => {
         status: ExecutionStatus.ACCEPTED,
         limit: 100,
       });
-      expect(mockUpdateProgress).toHaveBeenCalledWith(1, 102, true);
+      expect(mockUpdateProgress).toHaveBeenCalledWith(TOPIC_UUID, PROB_UUID_2, true);
       expect(screen.getByText('2 of 2 completed')).toBeInTheDocument();
       expect(screen.getByText('100%')).toBeInTheDocument();
     });
@@ -155,7 +168,7 @@ describe('TopicDetailView', () => {
       expect(screen.getByText('Sign in required')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
         'href',
-        '/login?redirect=/explore/1'
+        `/login?redirect=/explore/${TOPIC_UUID}`
       );
     });
   });
@@ -175,13 +188,19 @@ describe('TopicDetailView', () => {
       ...sampleTopic,
       progress: 100,
       problems: [
-        { id: 101, title: 'Two Sum', difficulty: 'Beginner', completed: true },
-        { id: 102, title: 'Valid Anagram', difficulty: 'Beginner', completed: true },
+        { id: PROB_UUID_1, slug: 'two-sum', title: 'Two Sum', difficulty: 'easy', completed: true },
+        {
+          id: PROB_UUID_2,
+          slug: 'valid-anagram',
+          title: 'Valid Anagram',
+          difficulty: 'medium',
+          completed: true,
+        },
       ],
     };
 
     mockUpdateProgress.mockResolvedValueOnce({
-      topicId: 1,
+      topicId: TOPIC_UUID,
       progress: 100,
       totalProblems: 2,
     });
@@ -203,7 +222,7 @@ describe('TopicDetailView', () => {
     fireEvent.focus(window);
 
     await waitFor(() => {
-      expect(mockGetTopicById).toHaveBeenCalledWith(1);
+      expect(mockGetTopicById).toHaveBeenCalledWith(TOPIC_UUID);
       expect(screen.getByText('2 of 2 completed')).toBeInTheDocument();
       expect(screen.getByText('100%')).toBeInTheDocument();
     });
@@ -214,21 +233,39 @@ describe('TopicDetailView', () => {
       ...sampleTopic,
       progress: 100,
       problems: [
-        { id: 101, title: 'Two Sum', difficulty: 'Beginner', completed: true },
-        { id: 102, title: 'Valid Anagram', difficulty: 'Beginner', completed: true },
+        { id: PROB_UUID_1, slug: 'two-sum', title: 'Two Sum', difficulty: 'easy', completed: true },
+        {
+          id: PROB_UUID_2,
+          slug: 'valid-anagram',
+          title: 'Valid Anagram',
+          difficulty: 'medium',
+          completed: true,
+        },
       ],
     };
     const afterManualPending: TopicDetail = {
       ...sampleTopic,
       progress: 50,
       problems: [
-        { id: 101, title: 'Two Sum', difficulty: 'Beginner', completed: false },
-        { id: 102, title: 'Valid Anagram', difficulty: 'Beginner', completed: true },
+        {
+          id: PROB_UUID_1,
+          slug: 'two-sum',
+          title: 'Two Sum',
+          difficulty: 'easy',
+          completed: false,
+        },
+        {
+          id: PROB_UUID_2,
+          slug: 'valid-anagram',
+          title: 'Valid Anagram',
+          difficulty: 'medium',
+          completed: true,
+        },
       ],
     };
 
     mockUpdateProgress.mockResolvedValueOnce({
-      topicId: 1,
+      topicId: TOPIC_UUID,
       progress: 50,
       totalProblems: 2,
     });
@@ -243,7 +280,7 @@ describe('TopicDetailView', () => {
       items: [
         {
           id: 'sub-101',
-          problemId: 101,
+          problemId: PROB_UUID_1,
           language: 'javascript',
           code: 'return [0,1];',
           status: ExecutionStatus.ACCEPTED,

@@ -88,19 +88,18 @@ export async function loadExploreTopicPage(
   authConfig?: RequestConfig
 ): Promise<ExploreTopicPageResult> {
   const trimmed = rawId?.trim();
-  const numericId = Number(trimmed);
-  if (!trimmed || !Number.isInteger(numericId) || numericId <= 0) {
+  if (!trimmed || trimmed.includes('/')) {
     return { kind: 'not-found', status: 404 };
   }
 
   try {
-    const topic = await exploreService.getTopicById(numericId, authConfig);
+    const topic = await exploreService.getTopicById(trimmed, authConfig);
     if (!topic || !topic.id) {
       return { kind: 'not-found', status: 404 };
     }
     return { kind: 'ok', status: 200, topic };
   } catch (err) {
-    if (isApiError(err) && err.status === 404) {
+    if (isApiError(err) && (err.status === 404 || err.status === 400)) {
       return { kind: 'not-found', status: 404 };
     }
     return { kind: 'error', status: 503 };
