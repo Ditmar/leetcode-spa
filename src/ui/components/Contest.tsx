@@ -27,6 +27,7 @@ export interface ContestPageProps {
   initialResponse?: ContestListResponse;
   initialStatus?: ContestStatus;
   initialPage?: number;
+  initialError?: string | null;
 }
 
 const EMPTY_RESPONSE: ContestListResponse = {
@@ -54,12 +55,13 @@ export function ContestListContent({
   initialResponse,
   initialStatus = 'active',
   initialPage = 1,
+  initialError = null,
 }: ContestPageProps) {
   const [data, setData] = useState<ContestListResponse>(initialResponse ?? EMPTY_RESPONSE);
   const [status, setStatus] = useState<ContestStatus>(initialStatus);
   const [page, setPage] = useState<number>(initialPage);
-  const [loading, setLoading] = useState<boolean>(initialResponse === undefined);
-  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState<boolean>(initialResponse === undefined && !initialError);
+  const [error, setError] = useState<string | null>(initialError);
   const requestIdRef = useRef<number>(0);
 
   const loadContests = useCallback(async (nextStatus: ContestStatus, nextPage: number) => {
@@ -85,10 +87,10 @@ export function ContestListContent({
   }, []);
 
   useEffect(() => {
-    if (initialResponse === undefined) {
+    if (initialResponse === undefined && !initialError) {
       void loadContests(initialStatus, initialPage);
     }
-  }, [initialPage, initialResponse, initialStatus, loadContests]);
+  }, [initialError, initialPage, initialResponse, initialStatus, loadContests]);
 
   const handleStatusChange = (_event: SyntheticEvent, nextStatus: ContestStatus) => {
     setStatus(nextStatus);

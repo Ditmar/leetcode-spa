@@ -4,17 +4,12 @@ export const prerender = false;
 import AppLayout from '../layouts/AppLayout.astro';
 import { getServerAuthConfig } from '../server/bff';
 import ContestPage from '../ui/components/Contest';
-import ErrorMessage from '../ui/components/common/ErrorMessage.astro';
 import { loadContestListPage } from '../ui/components/contest/contestLoader';
 import { parseContestListQuery } from '../ui/components/contest/contestUtils';
 
 const { status, page } = parseContestListQuery(Astro.url.searchParams);
 const authConfig = getServerAuthConfig(Astro.cookies);
 const result = await loadContestListPage(status, page, authConfig);
-
-if (result.status !== 200) {
-  Astro.response.status = result.status;
-}
 ---
 
 <AppLayout
@@ -22,25 +17,16 @@ if (result.status !== 200) {
   description="Browse active, upcoming, and past coding contests."
 >
   <div class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
-    {
-      result.kind === 'error' ? (
-        <ErrorMessage
-          code="503"
-          title="Could not load contests"
-          message="The backend could not be reached right now. Please try again in a moment."
-          actions={[
-            { label: 'Retry', href: Astro.url.pathname },
-            { label: 'Go to home', href: '/' },
-          ]}
-        />
-      ) : (
-        <ContestPage
-          client:load
-          initialResponse={result.response}
-          initialStatus={result.statusFilter}
-          initialPage={result.page}
-        />
-      )
-    }
+    <ContestPage
+      client:load
+      initialResponse={result.kind === 'ok' ? result.response : undefined}
+      initialStatus={result.kind === 'ok' ? result.statusFilter : status}
+      initialPage={result.kind === 'ok' ? result.page : page}
+      initialError={
+        result.kind === 'error'
+          ? 'The backend could not be reached right now. Please try again in a moment.'
+          : null
+      }
+    />
   </div>
 </AppLayout>

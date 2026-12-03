@@ -185,4 +185,25 @@ describe('ContestPage', () => {
       expect(screen.queryByText('Biweekly Contest 11')).not.toBeInTheDocument();
     });
   });
+
+  it('renders SSR fallback error alert and retries loading on click', async () => {
+    mockGetContests.mockResolvedValueOnce(activeResponse);
+
+    renderWithTheme(
+      <ContestListContent
+        initialStatus="active"
+        initialPage={1}
+        initialError="The backend could not be reached right now."
+      />
+    );
+
+    expect(screen.getByText('Could not load contests')).toBeInTheDocument();
+    expect(screen.getByText('The backend could not be reached right now.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Weekly Contest 10')).toBeInTheDocument();
+    });
+  });
 });
