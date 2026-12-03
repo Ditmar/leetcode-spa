@@ -7,14 +7,14 @@ export interface TestCase {
 }
 
 export interface RunPayload {
-  problemId: number;
+  problemId: number | string;
   language: AllowedLanguage;
   code: string;
   testCases?: TestCase[];
 }
 
 export interface SubmitPayload {
-  problemId: number;
+  problemId: number | string;
   language: AllowedLanguage;
   code: string;
 }
@@ -22,7 +22,7 @@ export interface SubmitPayload {
 export interface SubmissionFilters {
   page?: number;
   limit?: number;
-  problemId?: number;
+  problemId?: number | string;
   language?: AllowedLanguage;
   status?: ExecutionStatus;
 }
@@ -46,7 +46,7 @@ export interface ExecutionResult {
 
 export interface Submission extends ExecutionResult {
   id: string;
-  problemId: number;
+  problemId: number | string;
   language: AllowedLanguage;
   code: string;
   submittedAt: string;

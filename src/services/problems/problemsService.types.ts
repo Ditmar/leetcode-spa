@@ -2,8 +2,11 @@ export type ProblemDifficulty = 'Easy' | 'Medium' | 'Hard';
 
 export type ProblemStatus = 'solved' | 'attempted' | 'unsolved';
 
+export type ProblemId = number | string;
+
 export interface Problem {
-  id: number;
+  id: ProblemId;
+  order?: number;
   title: string;
   difficulty: ProblemDifficulty;
   tags: string[];

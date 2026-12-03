@@ -5,6 +5,10 @@ export interface ApiResponse<T> {
     pageCount?: number;
     currentPage?: number;
     perPage?: number;
+    page?: number;
+    pageSize?: number;
+    total?: number;
+    totalPages?: number;
   };
 }
 export interface ApiError {

@@ -1,0 +1,100 @@
+name: End-to-end tests
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: Playwright
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: Ditmar/api-leetcode
+          ref: marcocaure31-api-support-spa-e2e
+          path: api-leetcode
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Enable Yarn
+        run: |
+          corepack enable
+          corepack prepare yarn@1.22.22 --activate
+      - run: yarn install --frozen-lockfile
+      - name: Install Playwright browser
+        run: yarn playwright install --with-deps chromium
+      - name: Start API database and Python executor
+        run: docker compose -p api-spa-e2e -f api-leetcode/local-database/database.yaml up -d --build --wait db executor-python
+      - name: Migrate, seed, and start the API
+        working-directory: api-leetcode
+        env:
+          NODE_ENV: development
+          PORT: '3000'
+          DATABASE_URL: postgresql://your_username:your_password@localhost:5432/leetcode_db?schema=public
+          JWT_SECRET: spa-e2e-only-secret-at-least-32-chars
+          JWT_REFRESH_TOKEN_SECRET: spa-e2e-refresh-secret-at-least-32-chars
+        run: |
+          mkdir -p ../service-logs
+          npm ci
+          npx prisma generate
+          npx prisma migrate deploy
+          npm run db:seed:problems
+          npm run dev > ../service-logs/api.log 2>&1 &
+          echo $! > ../service-logs/api.pid
+      - name: Start the SPA
+        env:
+          API_BASE_URL: http://127.0.0.1:3000
+          PORT: '4321'
+        run: |
+          mkdir -p service-logs
+          yarn dev --host 127.0.0.1 --port 4321 > service-logs/spa.log 2>&1 &
+          echo $! > service-logs/spa.pid
+      - name: Wait for the API and SPA
+        run: |
+          for attempt in {1..60}; do
+            if curl --fail --silent http://127.0.0.1:3000/health/ready >/dev/null &&
+              curl --fail --silent http://127.0.0.1:4321/login >/dev/null; then
+              exit 0
+            fi
+            sleep 5
+          done
+          cat service-logs/api.log service-logs/spa.log
+          docker compose -p api-spa-e2e -f api-leetcode/local-database/database.yaml logs db executor-python
+          exit 1
+      - name: Run E2E tests
+        run: yarn test:e2e
+      - name: Capture service logs
+        if: ${{ always() }}
+        run: |
+          mkdir -p test-results
+          cat service-logs/api.log service-logs/spa.log > test-results/application.log || true
+          docker compose -p api-spa-e2e -f api-leetcode/local-database/database.yaml logs db executor-python > test-results/docker-compose.log
+      - name: Upload Playwright artifacts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-results
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Stop the local stack
+        if: ${{ always() }}
+        run: docker compose -p api-spa-e2e -f api-leetcode/local-database/database.yaml down -v

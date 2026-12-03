@@ -130,6 +130,10 @@ function validateLanguage(language: string): asserts language is AllowedLanguage
   }
 }
 
+function isAllowedLanguage(value: string): value is AllowedLanguage {
+  return ALLOWED_LANGUAGES.some((language) => language === value);
+}
+
 function sanitizeCode(code: string): string {
   if (typeof code !== 'string' || code.trim().length === 0) {
     throw new SubmissionServiceError(400, 'EMPTY_CODE', 'Code cannot be empty');
@@ -166,14 +170,180 @@ function submissionToExecutionResult(submission: Submission): ExecutionResult {
   };
 }
 
-async function pollSubmission(submissionId: string, signal?: AbortSignal): Promise<Submission> {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function normalizeExecutionStatus(value: unknown): ExecutionStatus {
+  if (typeof value !== 'string') {
+    throw new SubmissionServiceError(
+      502,
+      'INVALID_SUBMISSION_RESPONSE',
+      'Missing execution status'
+    );
+  }
+
+  const status = value.toLowerCase();
+  switch (status) {
+    case ExecutionStatus.ACCEPTED:
+      return ExecutionStatus.ACCEPTED;
+    case ExecutionStatus.WRONG_ANSWER:
+      return ExecutionStatus.WRONG_ANSWER;
+    case ExecutionStatus.TIME_LIMIT_EXCEEDED:
+      return ExecutionStatus.TIME_LIMIT_EXCEEDED;
+    case ExecutionStatus.RUNTIME_ERROR:
+      return ExecutionStatus.RUNTIME_ERROR;
+    case ExecutionStatus.COMPILE_ERROR:
+      return ExecutionStatus.COMPILE_ERROR;
+    case ExecutionStatus.PENDING:
+      return ExecutionStatus.PENDING;
+    case ExecutionStatus.RUNNING:
+      return ExecutionStatus.RUNNING;
+    default:
+      throw new SubmissionServiceError(
+        502,
+        'INVALID_SUBMISSION_RESPONSE',
+        `Unsupported execution status: ${value}`
+      );
+  }
+}
+
+function normalizeTestResults(value: unknown): Submission['testResults'] {
+  if (!Array.isArray(value)) return [];
+
+  return value.filter(isRecord).map((testResult) => ({
+    input: typeof testResult.input === 'string' ? testResult.input : '',
+    expectedOutput: typeof testResult.expectedOutput === 'string' ? testResult.expectedOutput : '',
+    actualOutput: typeof testResult.actualOutput === 'string' ? testResult.actualOutput : '',
+    passed: testResult.passed === true,
+    ...(typeof testResult.runtimeMs === 'number'
+      ? { runtime: testResult.runtimeMs }
+      : typeof testResult.runtime === 'number'
+        ? { runtime: testResult.runtime }
+        : {}),
+  }));
+}
+
+function normalizeSubmission(
+  value: unknown,
+  fallback: Pick<SubmitPayload, 'problemId' | 'language' | 'code'>
+): Submission {
+  if (!isRecord(value)) {
+    throw new SubmissionServiceError(
+      502,
+      'INVALID_SUBMISSION_RESPONSE',
+      'Invalid submission response'
+    );
+  }
+
+  const result = isRecord(value.result) ? value.result : undefined;
+  const id =
+    typeof value.id === 'string'
+      ? value.id
+      : typeof value.submissionId === 'string'
+        ? value.submissionId
+        : undefined;
+  const submittedAt =
+    typeof value.submittedAt === 'string'
+      ? value.submittedAt
+      : typeof value.createdAt === 'string'
+        ? value.createdAt
+        : undefined;
+  if (
+    value.language !== undefined &&
+    (typeof value.language !== 'string' || !isAllowedLanguage(value.language))
+  ) {
+    throw new SubmissionServiceError(
+      502,
+      'INVALID_SUBMISSION_RESPONSE',
+      'Submission response contains an unsupported language'
+    );
+  }
+  const language = typeof value.language === 'string' ? value.language : fallback.language;
+  const status = normalizeExecutionStatus(value.status);
+  const rawTestResults = value.testResults ?? result?.testCaseResults;
+  if (
+    !Array.isArray(rawTestResults) &&
+    status !== ExecutionStatus.PENDING &&
+    status !== ExecutionStatus.RUNNING
+  ) {
+    throw new SubmissionServiceError(
+      502,
+      'INVALID_SUBMISSION_RESPONSE',
+      'Completed submission response is missing test results'
+    );
+  }
+  const testResults = normalizeTestResults(rawTestResults);
+  if (
+    value.problemId !== undefined &&
+    typeof value.problemId !== 'string' &&
+    typeof value.problemId !== 'number'
+  ) {
+    throw new SubmissionServiceError(
+      502,
+      'INVALID_SUBMISSION_RESPONSE',
+      'Submission response contains an invalid problem ID'
+    );
+  }
+  const runtime =
+    typeof value.runtime === 'number'
+      ? value.runtime
+      : typeof value.runtimeMs === 'number'
+        ? value.runtimeMs
+        : undefined;
+  const memory =
+    typeof value.memory === 'number'
+      ? value.memory
+      : typeof value.memoryMb === 'number'
+        ? value.memoryMb
+        : undefined;
+  const stderr =
+    typeof value.stderr === 'string'
+      ? value.stderr
+      : typeof result?.compileError === 'string'
+        ? result.compileError
+        : undefined;
+
+  if (!id || !submittedAt) {
+    throw new SubmissionServiceError(
+      502,
+      'INVALID_SUBMISSION_RESPONSE',
+      'Submission response is missing its ID or creation time'
+    );
+  }
+
+  return {
+    id,
+    problemId:
+      typeof value.problemId === 'string' || typeof value.problemId === 'number'
+        ? value.problemId
+        : fallback.problemId,
+    language,
+    code: typeof value.code === 'string' ? value.code : fallback.code,
+    submittedAt,
+    status,
+    ...(runtime !== undefined ? { runtime } : {}),
+    ...(memory !== undefined ? { memory } : {}),
+    testResults,
+    totalTests: testResults.length,
+    passedTests: testResults.filter((testResult) => testResult.passed).length,
+    ...(stderr ? { stderr } : {}),
+    ...(typeof value.stdout === 'string' ? { stdout: value.stdout } : {}),
+  };
+}
+
+async function pollSubmission(
+  submissionId: string,
+  fallback: Pick<SubmitPayload, 'problemId' | 'language' | 'code'>,
+  signal?: AbortSignal
+): Promise<Submission> {
   for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt += 1) {
     if (signal?.aborted) {
       throw new SubmissionServiceError(0, 'ABORTED', 'Request was aborted');
     }
 
-    const response = await apiClient.get<Submission>(`/submissions/${submissionId}`, { signal });
-    const submission = response.data;
+    const response = await apiClient.get<unknown>(`/submissions/${submissionId}`, { signal });
+    const submission = normalizeSubmission(response.data, fallback);
 
     const isFinished =
       submission.status !== ExecutionStatus.PENDING &&
@@ -239,7 +409,15 @@ export const submissionsService = {
       const data = response.data;
 
       if (isQueuedResponse(data)) {
-        const submission = await pollSubmission(data.submissionId, signal);
+        const submission = await pollSubmission(
+          data.submissionId,
+          {
+            problemId: sanitizedPayload.problemId,
+            language: sanitizedPayload.language,
+            code: sanitizedPayload.code,
+          },
+          signal
+        );
         return submissionToExecutionResult(submission);
       }
 
@@ -268,7 +446,15 @@ export const submissionsService = {
       const data = response.data;
 
       if (isQueuedResponse(data)) {
-        return await pollSubmission(data.submissionId, signal);
+        return await pollSubmission(
+          data.submissionId,
+          {
+            problemId: sanitizedPayload.problemId,
+            language: sanitizedPayload.language,
+            code: sanitizedPayload.code,
+          },
+          signal
+        );
       }
 
       return data;
