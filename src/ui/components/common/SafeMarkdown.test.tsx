@@ -6,6 +6,34 @@ import { describe, expect, it } from 'vitest';
 import SafeMarkdown from './SafeMarkdown';
 
 describe('SafeMarkdown', () => {
+  it.each([
+    '<script>window.pwned = true</script>',
+    '<img src=x onerror="window.pwned = true">',
+    '<svg onload="window.pwned = true"></svg>',
+    '<iframe srcdoc="<script>alert(1)</script>"></iframe>',
+    '<a href="javascript:alert(1)">attack</a>',
+  ])('renders raw attack markup as text: %s', (payload) => {
+    const { container } = render(<SafeMarkdown content={payload} />);
+    expect(container.textContent).toContain(payload);
+    expect(container.querySelector('script, img, svg, iframe, a, [onerror], [onload]')).toBeNull();
+  });
+
+  it('rejects browser-normalized external paths and keeps safe links isolated', () => {
+    render(
+      <SafeMarkdown
+        content={
+          '[backslash](/\\evil.example) [normalized](/.//evil.example) [safe](https://example.com)'
+        }
+      />
+    );
+    expect(screen.queryByRole('link', { name: 'backslash' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'normalized' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'safe' })).toHaveAttribute(
+      'rel',
+      'noopener noreferrer'
+    );
+  });
+
   it('renders simple text paragraphs', () => {
     render(<SafeMarkdown content="This is a simple paragraph." />);
     expect(screen.getByText('This is a simple paragraph.')).toBeInTheDocument();

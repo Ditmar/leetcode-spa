@@ -39,6 +39,13 @@ describe('OriginCsrfGuard', () => {
     expect(guard.check(req('POST', { Origin: 'null' })).allowed).toBe(false);
   });
 
+  it('does not trust a forged same-origin hint when an explicit foreign Origin is present', () => {
+    expect(
+      guard.check(req('POST', { Origin: 'https://evil.example', 'Sec-Fetch-Site': 'same-origin' }))
+        .allowed
+    ).toBe(false);
+  });
+
   it('falls back to Sec-Fetch-Site when Origin is missing', () => {
     expect(guard.check(req('POST', { 'Sec-Fetch-Site': 'same-origin' })).allowed).toBe(true);
     expect(guard.check(req('POST', { 'Sec-Fetch-Site': 'cross-site' })).allowed).toBe(false);

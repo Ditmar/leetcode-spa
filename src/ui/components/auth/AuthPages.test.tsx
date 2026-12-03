@@ -53,6 +53,13 @@ async function fillLogin(email: string, password: string) {
 }
 
 describe('LoginPage', () => {
+  it('validates the redirect again at the browser navigation boundary', async () => {
+    mocks.signedIn = true;
+    mocks.hydrateFromServer.mockResolvedValue(SESSION);
+    render(<LoginPage redirectTo="/\\evil.example" />);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/'));
+  });
+
   it('shows the server error under the password field', async () => {
     mocks.signIn.mockRejectedValue({
       message: 'Invalid email or password',

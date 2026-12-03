@@ -10,6 +10,29 @@ import { fakeJwt } from './support/jwt';
 const { ACCESS, REFRESH } = AUTH_COOKIE_NAMES;
 
 describe('AstroCookieTokenStore', () => {
+  it('protects both production tokens and their deletion cookies with HttpOnly, Secure and SameSite', () => {
+    const cookies = new FakeAstroCookies();
+    const store = new AstroCookieTokenStore(cookies, {
+      isProduction: true,
+      hostname: 'app.example',
+    });
+    store.save({ accessToken: 'at', refreshToken: 'rt' });
+    for (const name of [ACCESS, REFRESH]) {
+      expect(cookies.lastWrite(name)?.options).toMatchObject({
+        httpOnly: true,
+        secure: true,
+        sameSite: 'lax',
+      });
+    }
+    store.clear();
+    for (const name of [ACCESS, REFRESH]) {
+      expect(cookies.lastWrite(name)).toMatchObject({
+        deleted: true,
+        options: { httpOnly: true, secure: true, sameSite: 'lax' },
+      });
+    }
+  });
+
   it('writes both cookies as HttpOnly + SameSite=Lax with the right paths', () => {
     const cookies = new FakeAstroCookies();
     const store = new AstroCookieTokenStore(cookies, {
