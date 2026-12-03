@@ -39,6 +39,7 @@ import type { ProblemDetail as ProblemDetailType } from '../../../services/probl
 import type {
   ExecutionResult,
   Submission,
+  SubmissionProgressStatus,
 } from '../../../services/submissions/submissionsService.types';
 import type { SelectChangeEvent } from '@mui/material/Select';
 import type { SyntheticEvent } from 'react';
@@ -119,6 +120,7 @@ export function ProblemWorkspaceView({
   const [actionResult, setActionResult] = useState<ActionResult | null>(null);
   const [message, setMessage] = useState<WorkspaceMessage | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [progressStatus, setProgressStatus] = useState<SubmissionProgressStatus | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalKey, setAuthModalKey] = useState(0);
   const [pendingAuthAction, setPendingAuthAction] = useState<PendingAction | null>(null);
@@ -144,6 +146,12 @@ export function ProblemWorkspaceView({
       setActiveAction(action.mode);
       setActionResult(null);
       setMessage(null);
+      setProgressStatus(null);
+      const handleProgress = (status: SubmissionProgressStatus) => {
+        if (requestId === requestIdRef.current) {
+          setProgressStatus(status);
+        }
+      };
 
       try {
         const result =
@@ -154,7 +162,8 @@ export function ProblemWorkspaceView({
                   language: action.language,
                   code: action.code,
                 },
-                controller.signal
+                controller.signal,
+                handleProgress
               )
             : await submissionsService.submit(
                 {
@@ -162,7 +171,8 @@ export function ProblemWorkspaceView({
                   language: action.language,
                   code: action.code,
                 },
-                controller.signal
+                controller.signal,
+                handleProgress
               );
 
         if (requestId === requestIdRef.current) {
@@ -194,6 +204,7 @@ export function ProblemWorkspaceView({
         if (requestId === requestIdRef.current) {
           controllerRef.current = null;
           setActiveAction(null);
+          setProgressStatus(null);
         }
       }
     },
@@ -242,6 +253,7 @@ export function ProblemWorkspaceView({
     controllerRef.current.abort();
     controllerRef.current = null;
     setActiveAction(null);
+    setProgressStatus(null);
     setMessage({ severity: 'info', message: 'Execution cancelled.' });
   };
 
@@ -464,6 +476,7 @@ export function ProblemWorkspaceView({
         error={message}
         isRunning={activeAction !== null}
         onCancel={cancelAction}
+        progressStatus={progressStatus}
         onRetry={
           actionResult && String(actionResult.result.status) === 'system_error'
             ? () => void executeAction(actionResult.action)

@@ -44,6 +44,8 @@ export interface ExecutionResult {
   stdout?: string;
 }
 
+export type SubmissionProgressStatus = ExecutionStatus.PENDING | ExecutionStatus.RUNNING;
+
 export interface Submission extends ExecutionResult {
   id: string;
   problemId: number;
