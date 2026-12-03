@@ -1,0 +1,31 @@
+{
+  "javascript": {
+    "package": "node",
+    "language": "javascript",
+    "version": "20.11.1",
+    "filename": "main.js",
+    "content": "console.log('hi');\n"
+  },
+  "python": {
+    "package": "python",
+    "language": "python",
+    "version": "3.12.0",
+    "filename": "main.py",
+    "content": "print(\"hi\")\n"
+  },
+  "java": {
+    "package": "java",
+    "language": "java",
+    "version": "15.0.2",
+    "filename": "Main.java",
+    "run_memory_limit": 536870912,
+    "content": "class Main { public static void main(String[] args) { System.out.println(\"hi\"); } }\n"
+  },
+  "cpp": {
+    "package": "gcc",
+    "language": "c++",
+    "version": "10.2.0",
+    "filename": "main.cpp",
+    "content": "#include <iostream>\nint main() { std::cout << \"hi\\n\"; return 0; }\n"
+  }
+}
