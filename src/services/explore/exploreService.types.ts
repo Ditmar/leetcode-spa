@@ -1,4 +1,6 @@
-export type TopicDifficulty = 'Beginner' | 'Intermediate' | 'Advanced';
+export type TopicDifficulty = 'beginner' | 'intermediate' | 'advanced';
+
+export type TopicProblemDifficulty = 'easy' | 'medium' | 'hard';
 
 export interface TopicFilters {
   category?: string;
@@ -6,7 +8,7 @@ export interface TopicFilters {
 }
 
 export interface ExploreTopic {
-  id: number;
+  id: string;
   title: string;
   description: string;
   category: string;
@@ -17,9 +19,10 @@ export interface ExploreTopic {
 }
 
 export interface TopicProblem {
-  id: number;
+  id: string;
+  slug?: string;
   title: string;
-  difficulty: TopicDifficulty;
+  difficulty: TopicProblemDifficulty;
   completed: boolean;
 }
 
@@ -28,9 +31,12 @@ export interface TopicDetail extends ExploreTopic {
 }
 
 export interface TopicProgress {
-  topicId: number;
-  progress: number;
+  topicId: string;
+  problemId?: string;
+  completed?: boolean;
+  completedProblems?: number;
   totalProblems: number;
+  progress: number;
 }
 
 export interface FiltersMetadata {

@@ -12,6 +12,9 @@ import type {
   TopicProgress,
 } from './exploreService.types';
 
+const TOPIC_UUID = '550e8400-e29b-41d4-a716-446655440000';
+const PROBLEM_UUID = '660e8400-e29b-41d4-a716-446655440101';
+
 function mockFetchOk<T>(data: T) {
   return vi.fn().mockResolvedValue({
     ok: true,
@@ -31,11 +34,11 @@ function mockFetchError(status: number, statusText: string, body?: Record<string
 }
 
 const topic: ExploreTopic = {
-  id: 1,
+  id: TOPIC_UUID,
   title: 'Arrays',
   description: 'Practice array fundamentals',
   category: 'Data Structures',
-  difficulty: 'Beginner',
+  difficulty: 'beginner',
   icon: 'array',
   totalProblems: 4,
   progress: 0,
@@ -46,9 +49,10 @@ const topicDetail: TopicDetail = {
   progress: 1,
   problems: [
     {
-      id: 101,
+      id: PROBLEM_UUID,
+      slug: 'two-sum',
       title: 'Two Sum',
-      difficulty: 'Beginner',
+      difficulty: 'easy',
       completed: true,
     },
   ],
@@ -73,14 +77,25 @@ describe('exploreService.getTopics', () => {
     expect(init.method).toBe('GET');
   });
 
-  it('sends optional filters as query parameters', async () => {
+  it('sends optional filters as lowercase query parameters', async () => {
     const fetchMock = mockFetchOk<ExploreTopic[]>([topic]);
     vi.stubGlobal('fetch', fetchMock);
 
-    await exploreService.getTopics({ category: 'Data Structures', difficulty: 'Beginner' });
+    await exploreService.getTopics({ category: 'Data Structures', difficulty: 'beginner' });
 
     const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe('/api/explore/topics?category=Data+Structures&difficulty=Beginner');
+    expect(url).toBe('/api/explore/topics?category=Data+Structures&difficulty=beginner');
+  });
+
+  it('forwards optional RequestConfig headers for SSR progress lookup', async () => {
+    const fetchMock = mockFetchOk<ExploreTopic[]>([topic]);
+    vi.stubGlobal('fetch', fetchMock);
+
+    await exploreService.getTopics(undefined, { headers: { Authorization: 'Bearer token-123' } });
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/explore/topics');
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer token-123');
   });
 
   it('throws BAD_REQUEST before calling the API when category has an invalid type', async () => {
@@ -115,14 +130,14 @@ describe('exploreService.getTopicById', () => {
     const fetchMock = mockFetchOk<TopicDetail>(topicDetail);
     vi.stubGlobal('fetch', fetchMock);
 
-    const result = await exploreService.getTopicById(1, {
+    const result = await exploreService.getTopicById(TOPIC_UUID, {
       headers: { Authorization: 'Bearer abc' },
     });
 
     expect(result.problems[0].completed).toBe(true);
 
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe('/api/explore/topics/1');
+    expect(url).toBe(`/api/explore/topics/${TOPIC_UUID}`);
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer abc');
     expect((init.headers as Record<string, string>).Cookie).toBeUndefined();
   });
@@ -135,7 +150,7 @@ describe('exploreService.getTopicById', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    const result = await exploreService.getTopicById(1);
+    const result = await exploreService.getTopicById(TOPIC_UUID);
 
     expect(result.progress).toBe(0);
     expect(result.problems[0].completed).toBe(false);
@@ -146,7 +161,7 @@ describe('exploreService.getFiltersMetadata', () => {
   it('returns categories and difficulties sorted alphabetically', async () => {
     const metadata: FiltersMetadata = {
       categories: ['Trees', 'Arrays', 'Graphs'],
-      difficulties: ['Intermediate', 'Advanced', 'Beginner'],
+      difficulties: ['intermediate', 'advanced', 'beginner'],
     };
     vi.stubGlobal('fetch', mockFetchOk<FiltersMetadata>(metadata));
 
@@ -154,27 +169,41 @@ describe('exploreService.getFiltersMetadata', () => {
 
     expect(result).toEqual({
       categories: ['Arrays', 'Graphs', 'Trees'],
-      difficulties: ['Advanced', 'Beginner', 'Intermediate'],
+      difficulties: ['advanced', 'beginner', 'intermediate'],
     });
+  });
+
+  it('forwards optional RequestConfig to metadata endpoint', async () => {
+    const fetchMock = mockFetchOk<FiltersMetadata>({ categories: [], difficulties: [] });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await exploreService.getFiltersMetadata({ headers: { Authorization: 'Bearer ssr' } });
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/explore/metadata');
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer ssr');
   });
 });
 
 describe('exploreService.updateProgress', () => {
   it('updates completion status using the explicit completed value', async () => {
     const progress: TopicProgress = {
-      topicId: 1,
+      topicId: TOPIC_UUID,
+      problemId: PROBLEM_UUID,
+      completed: false,
+      completedProblems: 0,
       progress: 0,
       totalProblems: 4,
     };
     const fetchMock = mockFetchOk<TopicProgress>(progress);
     vi.stubGlobal('fetch', fetchMock);
 
-    const result = await updateProgress(1, 101, false);
+    const result = await updateProgress(TOPIC_UUID, PROBLEM_UUID, false);
 
     expect(result).toEqual(progress);
 
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe('/api/explore/topics/1/problems/101');
+    expect(url).toBe(`/api/explore/topics/${TOPIC_UUID}/problems/${PROBLEM_UUID}`);
     expect(init.method).toBe('PATCH');
     expect(init.body).toBe(JSON.stringify({ completed: false }));
   });
@@ -188,7 +217,7 @@ describe('exploreService.updateProgress', () => {
       })
     );
 
-    await expect(updateProgress(1, 101, true)).rejects.toMatchObject({
+    await expect(updateProgress(TOPIC_UUID, PROBLEM_UUID, true)).rejects.toMatchObject({
       status: 401,
       code: 'UNAUTHORIZED',
     });
@@ -197,7 +226,7 @@ describe('exploreService.updateProgress', () => {
   it('wraps unexpected update errors with meaningful feedback', async () => {
     vi.spyOn(apiClient, 'patch').mockRejectedValue('network unavailable');
 
-    await expect(updateProgress(1, 101, true)).rejects.toMatchObject({
+    await expect(updateProgress(TOPIC_UUID, PROBLEM_UUID, true)).rejects.toMatchObject({
       status: 500,
       code: 'UPDATE_PROGRESS_FAILED',
       message: 'Failed to update topic progress',
