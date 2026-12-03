@@ -1,380 +1,161 @@
-# LeetCode SPA — Local development with Docker
+# LeetCode SPA
 
-This guide explains how to start the LeetCode SPA local environment with Docker Compose, including PostgreSQL, the Express API, the Astro/React SPA, RabbitMQ, Piston and a test worker.
+Frontend for a programming practice platform, built with Astro, React, and TypeScript. Astro serves pages and renders them on the server; React provides interactive components. The repository also includes a component catalog with documentation, Storybook stories, and tests.
 
-## Prerequisites
+## Requirements
 
-- Git.
-- Docker Desktop with Docker Compose.
-- Node.js and npm to run the start command.
-- Available ports: 3000, 4321, 5432, 5672, 15672 and 2000.
-- Internet connection to download the images and dependencies.
+- Node.js 22.22.2, 24.15.0, or 26.0.0 or later.
+- Yarn Classic 1.22.21–1.22.22. CI uses Yarn 1.22.22, and `yarn.lock` pins dependency versions.
 
-## Setup in 5 steps
+## Quick start
 
-### 1. Clone the repositories
-
-The repositories must be in sibling folders:
-
-```text
-ticket-x/
-├── leetcode-spa/
-└── api-leetcode/
-```
-
-In PowerShell:
-
-```powershell
-mkdir ticket-x
-cd ticket-x
-
-git clone https://github.com/Ditmar/leetcode-spa.git
-git clone https://github.com/Ditmar/api-leetcode.git
-
-cd leetcode-spa
-```
-
-The `api-leetcode` folder is required because Docker Compose mounts the API code from `../api-leetcode`.
-
-### 2. Prepare the environment variables
-
-From the `leetcode-spa` folder:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-The `.env.example` file contains sample values for local development. Do not use its secrets in production.
-
-### 3. Start Docker Desktop
-
-Open Docker Desktop and check that the Docker engine is running:
-
-```powershell
-docker compose version
-docker compose config --quiet
-```
-
-### 4. Start the full environment
-
-Run:
-
-```powershell
-npm run dev:all
-```
-
-This command uses Docker Compose to build the worker and start the services.
-
-Piston uses `privileged: true` only for local development, because its isolation mechanism requires those permissions. Do not use this configuration in production. All ports published by Docker Compose are bound to `127.0.0.1`, so they are only reachable from the local machine.
-
-Piston may need extra Docker permissions on some systems. Docker Desktop on Windows or macOS works with the WSL2 or the virtual machine backend. If the `piston` container does not start, check the [Piston documentation](https://github.com/engineer-man/piston).
-
-The Piston image is pinned by digest to reproduce the same version, instead of relying on `latest`. The digest can be found in the [official Piston package](https://github.com/engineer-man/piston/pkgs/container/piston).
-
-During startup:
-
-- PostgreSQL starts the database.
-- The API installs dependencies and runs `prisma generate` and `prisma migrate deploy`.
-- The SPA starts the Astro development server.
-- RabbitMQ starts the queue system.
-- Piston starts the code execution service.
-- `piston-init` checks and installs JavaScript 20.11.1 and Python 3.12.0.
-- The worker waits for RabbitMQ and for `piston-init` to finish successfully.
-
-On a fresh install, downloading the dependencies and installing the languages can take about 3 to 5 minutes.
-
-### 5. Verify the services
-
-Open another terminal and run:
-
-```powershell
-docker compose ps -a
-```
-
-Local addresses:
-
-| Service             | Address                               |
-| ------------------- | ------------------------------------- |
-| SPA                 | http://localhost:4321                 |
-| API                 | http://localhost:3000/health          |
-| RabbitMQ Management | http://localhost:15672                |
-| Piston              | http://localhost:2000/api/v2/runtimes |
-| PostgreSQL          | localhost:5432                        |
-
-The `piston-init` service must finish with status `Exited (0)`. This status means that its initialization completed successfully.
-
-Additional checks:
-
-```powershell
-docker compose logs piston-init
-docker compose logs worker
-```
-
-## Useful commands
-
-Start the environment in the background:
-
-```powershell
-docker compose up -d --build
-```
-
-Stop the containers without removing the volumes:
-
-```powershell
-docker compose down
-```
-
-View the logs:
-
-```powershell
-docker compose logs --tail 50
-```
-
-Check the Prisma migrations:
-
-```powershell
-docker compose exec api npx prisma migrate status
-```
-
-**Warning:** `docker compose down -v` also removes the persistent volumes, including the local PostgreSQL and RabbitMQ data and the languages installed in Piston.
-
-## Running the tests
-
-| Command                 | What it does                   |
-| ----------------------- | ------------------------------ |
-| `npm run test:run`      | Run all Vitest tests once      |
-| `npm test`              | Run Vitest in watch mode       |
-| `npm run test:coverage` | Run the tests with coverage    |
-| `npm run lint`          | Run ESLint                     |
-| `npm run format:check`  | Check formatting with Prettier |
-
-See [TESTING.md](TESTING.md) for the test setup.
-
-## Common problems
-
-**A port is already in use.** Docker Compose publishes ports 3000, 4321, 5432, 5672, 15672 and 2000 on `127.0.0.1`. If another program or container already uses one of them, the service that needs that port does not start. Check which process uses the port with `netstat -ano | findstr :3000` (change the port as needed), stop it, and run `docker compose up -d --build` again.
-
-**The `api-leetcode` folder is missing.** Docker Compose mounts `../api-leetcode` into the `api` container and runs `npm ci`, `prisma generate`, `prisma migrate deploy` and `npm run dev` there. Without that folder, the `api` container has no code to install or run, and the SPA cannot reach the API. Clone `api-leetcode` next to `leetcode-spa` (see step 1) and start the environment again.
-
-**`.env` is missing.** The `db` and `api` services read `POSTGRES_*` and `JWT_*` from `.env`. Without it, those values are empty: PostgreSQL gets no user or password, and the API gets an incomplete `DATABASE_URL` and no JWT secrets. Run `Copy-Item .env.example .env` (step 2).
-
-**`piston-init` does not finish with `Exited (0)`.** The worker starts only after `piston-init` finishes successfully, so it does not start either. Check the logs with `docker compose logs piston-init piston`. `local-piston/init-piston.js` exits with code 1 when Piston does not answer after 60 attempts (about 5 minutes) or when a language is not ready within 20 minutes. Run it again with `docker compose up piston-init`, then `docker compose up -d worker`. Languages that are already installed are skipped. `docker compose down -v` removes the installed languages, so the next start installs them again.
-
-## Current limitations and dependencies
-
-- The API depends on the sibling `api-leetcode` repository.
-- The six existing migrations apply correctly, but the current Prisma schema includes `Course` and `Enrollment`, whose tables do not yet exist in the database created by those migrations.
-- The API repository checked does not currently include a seed file or command. Initial data setup is pending the corresponding API integration.
-- The included worker is a local RabbitMQ → Piston integration test. It is not connected to the real exam grading process and does not save results in PostgreSQL.
-- Piston initialization has been verified with the languages already installed; the full process with a new volume and a from-scratch install still needs to be validated.
-
----
-
-# Astro Starter Kit: Basics
-
-```sh
-npm create astro@latest -- --template basics
-```
-
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
-
-## 🚀 Project Structure
-
-Inside of your Astro project, you'll see the following folders and files:
-
-```text
-/
-├── public/
-│   └── favicon.svg
-├── src
-│   ├── assets
-│   │   └── astro.svg
-│   ├── components
-│   │   └── Welcome.astro
-│   ├── layouts
-│   │   └── Layout.astro
-│   └── pages
-│       └── index.astro
-└── package.json
-```
-
-To learn more about the folder structure of an Astro project, refer to [our guide on project structure](https://docs.astro.build/en/basics/project-structure/).
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
-
----
-
-## API Client (`apiClient`)
-
-Base HTTP client used by all service modules. Works isomorphically in Astro SSR, API routes, and React browser islands.
-
-**Location:** `src/services/api/`
-
-| File                 | Purpose                                                            |
-| :------------------- | :----------------------------------------------------------------- |
-| `apiClient.ts`       | Client factory — `get / post / put / patch / delete`               |
-| `apiClient.types.ts` | `ApiResponse<T>`, `ApiError`, `RequestConfig` interfaces           |
-| `apiClient.utils.ts` | `buildUrl`, `normalizeError`, `isApiError`, `statusToCode` helpers |
-| `apiClient.test.ts`  | 30 unit tests (Vitest)                                             |
-
-### Environment variables
+From the repository root:
 
 ```bash
-# Server-only (Astro SSR / API routes). API origin only, without /api (ADR-003).
-# Docker Compose sets API_BASE_URL=http://api:3000 for the spa service.
-API_BASE_URL=http://localhost:3000
-
-# Public, exposed to the browser.
-# Set to true to use simulated authentication for UI development.
-PUBLIC_USE_MOCK_AUTH=false
-
-# Submissions polling and execution (optional overrides)
-VITE_POLLING_INTERVAL_MS=1000
-VITE_POLLING_BACKOFF_STEP_MS=500
-VITE_MAX_POLLING_INTERVAL_MS=5000
-VITE_MAX_POLL_ATTEMPTS=20
-VITE_MAX_CODE_SIZE_BYTES=65536
+corepack enable
+corepack prepare yarn@1.22.22 --activate
+yarn install --frozen-lockfile
+yarn dev
 ```
 
-ADR-003 (proposed) defines `API_BASE_URL` as the API origin only, without the `/api` prefix. The browser calls `/api/...` on Astro, and the BFF described in [Auth cookies and API proxy (BFF)](#auth-cookies-and-api-proxy-bff--spa-036) forwards those requests to the API.
+Open <http://localhost:4321>. To build and preview the application:
 
-#### Submissions Polling & Execution variables
-
-| Variable                       | Description                                         | Default         |
-| :----------------------------- | :-------------------------------------------------- | :-------------- |
-| `VITE_POLLING_INTERVAL_MS`     | Initial polling delay in ms                         | `1000`          |
-| `VITE_POLLING_BACKOFF_STEP_MS` | Step added to delay on each subsequent poll attempt | `500`           |
-| `VITE_MAX_POLLING_INTERVAL_MS` | Upper cap for polling delay in ms                   | `5000`          |
-| `VITE_MAX_POLL_ATTEMPTS`       | Maximum number of poll attempts before timeout      | `20`            |
-| `VITE_MAX_CODE_SIZE_BYTES`     | Maximum allowed code size in bytes                  | `65536` (64 KB) |
-
-### Basic usage
-
-```ts
-import { apiClient } from '@/services/api/apiClient';
-
-// GET — fully typed response
-const { data } = await apiClient.get<Problem[]>('/problems');
-
-// POST with a body
-const { data: created } = await apiClient.post<Problem>('/problems', {
-  title: 'Two Sum',
-  difficulty: 'Easy',
-});
-
-// PUT / PATCH / DELETE
-await apiClient.put('/problems/1', { difficulty: 'Medium' });
-await apiClient.patch('/problems/1', { title: 'Updated' });
-await apiClient.delete('/problems/1');
+```bash
+yarn build
+yarn preview
 ```
 
-### Per-request options (`RequestConfig`)
+The home page can run in development without an API URL configured. Features that call the API need a server available at the corresponding URL.
 
-```ts
-const controller = new AbortController();
+## Scripts
 
-await apiClient.get('/problems', {
-  headers: { 'X-Trace-Id': 'abc-123' }, // extra / override headers
-  signal: controller.signal, // cancellation
-  credentials: 'same-origin', // override fetch credentials mode
-});
+| Command                | Description                                            |
+| ---------------------- | ------------------------------------------------------ |
+| `yarn dev`             | Starts Astro in development mode.                      |
+| `yarn build`           | Builds the application into `dist/`.                   |
+| `yarn preview`         | Previews the production build locally.                 |
+| `yarn start`           | Runs the Astro command configured by the project.      |
+| `yarn astro -- --help` | Shows the Astro CLI help.                              |
+| `yarn lint`            | Runs ESLint.                                           |
+| `yarn lint:fix`        | Runs ESLint and attempts to fix issues automatically.  |
+| `yarn format`          | Formats files with Prettier.                           |
+| `yarn format:check`    | Checks formatting with Prettier.                       |
+| `yarn test`            | Runs Vitest in interactive watch mode.                 |
+| `yarn test:run`        | Runs all tests once.                                   |
+| `yarn test:ui`         | Opens the Vitest UI.                                   |
+| `yarn test:coverage`   | Runs tests with coverage.                              |
+| `yarn test:watch`      | Runs Vitest in watch mode.                             |
+| `yarn storybook`       | Starts Storybook on port 6006.                         |
+| `yarn build-storybook` | Builds the static Storybook into `storybook-static/`.  |
+| `yarn release`         | Runs `release-it` to prepare a stable release.         |
+| `yarn release:rc`      | Runs `release-it` to prepare a release candidate (RC). |
 
-controller.abort(); // cancel in-flight request
+## Environment variables
+
+`VITE_*` variables are included in browser code at build time. Do not put secrets in them. Values below are the defaults defined by the current code/configuration. You do not need a `.env` file to start the local home page.
+
+| Variable                                                                    | Purpose                                                                                                                   | Default                                                                     |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `API_BASE_URL`                                                              | API origin for server-side requests. The browser calls `/api/...` on Astro, and the BFF forwards requests to this origin. | `http://localhost:3000`.                                                    |
+| `PUBLIC_EXPLORE_API_PATH`                                                   | Path prefix for Explore service endpoints. It must start with `/` and contain no spaces.                                  | `/explore`.                                                                 |
+| `API_CACHE_TTL`                                                             | TTL in milliseconds for the `fetchWithCache` utility.                                                                     | `5000`. The utility may not be connected to active pages.                   |
+| `VITE_POLLING_INTERVAL_MS`                                                  | Initial interval between submission status polls, in milliseconds.                                                        | `1000`.                                                                     |
+| `VITE_POLLING_BACKOFF_STEP_MS`                                              | Increase applied to the polling interval after each attempt, in milliseconds.                                             | `500`.                                                                      |
+| `VITE_MAX_POLLING_INTERVAL_MS`                                              | Maximum polling interval, in milliseconds.                                                                                | `5000`.                                                                     |
+| `VITE_MAX_POLL_ATTEMPTS`                                                    | Maximum number of submission status polls.                                                                                | `20`.                                                                       |
+| `VITE_MAX_CODE_SIZE_BYTES`                                                  | Maximum code size accepted by the submissions service, in bytes.                                                          | `65536` (64 KiB).                                                           |
+| `VITE_BASE_PATH`                                                            | Application base path prefix.                                                                                             | Empty string.                                                               |
+| `VITE_DEFAULT_CACHE_TTL`                                                    | Default application configuration TTL, in milliseconds.                                                                   | `300000`.                                                                   |
+| `VITE_NAV_HOME_ID`, `VITE_NAV_HOME_LABEL`, `VITE_NAV_HOME_HREF`             | Declared settings for the Home navigation item.                                                                           | `home`, `Home`, `/`.                                                        |
+| `VITE_NAV_EXPLORE_ID`, `VITE_NAV_EXPLORE_LABEL`, `VITE_NAV_EXPLORE_HREF`    | Declared settings for the Explore item.                                                                                   | `explore`, `Explore`, `/explore`.                                           |
+| `VITE_NAV_PROBLEMS_ID`, `VITE_NAV_PROBLEMS_LABEL`, `VITE_NAV_PROBLEMS_HREF` | Declared settings for the Problems item.                                                                                  | `problems`, `Problems`, `/problems`.                                        |
+| `VITE_NAV_CONTEST_ID`, `VITE_NAV_CONTEST_LABEL`, `VITE_NAV_CONTEST_HREF`    | Declared settings for the Contest item.                                                                                   | `contest`, `Contest`, `/contest`.                                           |
+| `VITE_NAV_DISCUSS_ID`, `VITE_NAV_DISCUSS_LABEL`, `VITE_NAV_DISCUSS_HREF`    | Declared settings for the Discuss item.                                                                                   | `discuss`, `Discuss`, `/discuss`.                                           |
+| `PORT`                                                                      | Astro server port.                                                                                                        | `4321`.                                                                     |
+| `RAILWAY_PUBLIC_DOMAIN`                                                     | Additional host allowed by Astro on Railway.                                                                              | Unset locally; the production domain is also allowed in `astro.config.mjs`. |
+| `PUBLIC_USE_MOCK_AUTH`                                                      | Enables simulated authentication for UI development.                                                                      | `false`.                                                                    |
+| `BFF_UPSTREAM_TIMEOUT_MS`                                                   | Timeout for each API call made by the BFF.                                                                                | `10000` ms.                                                                 |
+| `BFF_MAX_BODY_BYTES`                                                        | Maximum request body size accepted by the BFF.                                                                            | `1048576` bytes.                                                            |
+| `BFF_ALLOWED_ORIGINS`                                                       | Extra origins allowed for state-changing requests; Railway's public domain is allowed automatically.                      | Unset.                                                                      |
+| `NODE_ENV`                                                                  | Enables production behavior, including secure auth cookies.                                                               | Unset locally.                                                              |
+| `STORYBOOK_BASE_URL`                                                        | Base path used by Storybook for branch builds.                                                                            | `/`; CI sets this for branch builds.                                        |
+| `ENV`                                                                       | Controls whether Astro loads `.env` during configuration.                                                                 | Astro attempts to load `.env` unless this is `production`.                  |
+
+The `VITE_NAV_*` variables are declared in `src/config/env.json`, but their mappings are nested and the current loader in `src/utils/config.ts` does not iterate over them individually. Use the values in `src/config/default.json`; do not rely on these overrides until the loader is fixed.
+
+## Project structure
+
+| Path                     | Contents                                                                                                                                       |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/pages/`             | Astro routes. Each `.astro` file directly in this folder defines a page.                                                                       |
+| `src/pages/ProblemList/` | ProblemList component, types, utilities, story, and tests. It currently lives under `pages`; SPA-014 proposes moving it to a component folder. |
+| `src/app/`               | Application flow components, such as authentication.                                                                                           |
+| `src/ui/`                | Interface components used by pages.                                                                                                            |
+| `src/component-catalog/` | Reusable components with styles, types, tests, stories, and documentation.                                                                     |
+| `src/style-library/`     | Visual library components, resources, and stories.                                                                                             |
+| `src/services/`          | API client and domain services, such as auth, problems, submissions, and explore.                                                              |
+| `src/layouts/`           | Shared Astro layouts.                                                                                                                          |
+| `src/config/`            | Default values and environment configuration mappings.                                                                                         |
+| `src/context/`           | Shared React contexts.                                                                                                                         |
+| `src/test/`              | Shared test configuration and utilities.                                                                                                       |
+| `public/`                | Directly served resources, such as fonts and icons.                                                                                            |
+| `.storybook/`            | Storybook configuration.                                                                                                                       |
+
+## Add a page
+
+1. Create an `.astro` file directly in `src/pages/`; the file path determines the URL.
+2. Reuse `src/layouts/BaseLayout.astro` when the page should share the general layout.
+3. Import components from `src/ui/`, `src/app/`, or another appropriate folder. Use an Astro hydration directive for React components that need browser interactivity.
+4. Run `yarn dev` and open the route in your browser.
+
+Do not put helper components directly in `src/pages/`: Astro treats files in this folder as routes.
+
+## Add a service
+
+1. Create a domain folder under `src/services/` if one does not already exist.
+2. Keep HTTP calls and integration logic in the service. Use `src/services/api/apiClient.ts` for shared requests where appropriate.
+3. Define domain types alongside the service, for example in a `*.types.ts` file.
+4. Add tests next to the service using the `*.test.ts` pattern and run them with `yarn test:run`.
+
+The API client provides `get`, `post`, `put`, `patch`, and `delete` methods. Its typed response is `ApiResponse<T>`; confirm each endpoint's contract before assuming the real API returns a `{ data, meta }` envelope.
+
+## Tests
+
+Vitest is configured with jsdom, the React plugin, and the global setup file `src/test/setup.ts`. Tests live under `src/` and match the `*.test.*` or `*.spec.*` patterns.
+
+```bash
+yarn test:run
 ```
 
-### Authentication
+To run one test file:
 
-The browser **never holds a token** (X-002, SPA-036, SPA-003). The access and refresh
-tokens live in HttpOnly cookies, and the Astro BFF adds `Authorization: Bearer ...`
-when it forwards `/api/*` to the API. So `apiClient` in the browser:
-
-- sends no `Authorization` header and reads nothing from `localStorage` or `document.cookie`;
-- sends the same-origin cookies (`credentials: 'include'`) to the BFF;
-- on a final `401` (the BFF already tried to refresh once) fires the `auth:signout`
-  event (`AUTH_SIGN_OUT_EVENT`). `AuthProvider` listens to it and shows the signed-out state.
-
-Server code (`.astro` pages, middleware) that calls the API directly passes the access
-token explicitly. The API reads `Authorization`, not cookies:
-
-```ts
-import { getServerAuthConfig } from '@/server/bff';
-
-const stats = await problemsService.getStats(getServerAuthConfig(Astro.cookies));
+```bash
+yarn vitest run src/services/api/apiClient.test.ts
 ```
 
-Signing out goes through the BFF too: `authService.signOut()` calls `POST /api/auth/logout` through `apiClient` (one HTTP client for auth, SPA-001).
+## Storybook
 
-### Error handling
+Start Storybook locally with:
 
-All non-2xx responses, network failures, and JSON parse errors throw a normalised `ApiError`:
-
-```ts
-import { apiClient, isApiError } from '@/services/api/apiClient';
-
-try {
-  const { data } = await apiClient.get<Problem>('/problems/999');
-} catch (err) {
-  if (isApiError(err)) {
-    console.error(err.status); // e.g. 404
-    console.error(err.code); // e.g. "NOT_FOUND"
-    console.error(err.message); // e.g. "Problem not found"
-  }
-}
+```bash
+yarn storybook
 ```
 
-| Scenario                      | `status`         | `code`                                 |
-| :---------------------------- | :--------------- | :------------------------------------- |
-| Non-2xx HTTP response         | HTTP status code | From body or `statusToCode()` fallback |
-| Network failure (no response) | `500`            | `INTERNAL_SERVER_ERROR`                |
-| Request aborted               | `0`              | `UNKNOWN_ERROR`                        |
-| Valid 2xx but invalid JSON    | `500`            | `PARSE_ERROR`                          |
+Open <http://localhost:6006>. To build the static site:
 
-### Response envelope
-
-Every endpoint is expected to return the standard envelope:
-
-```ts
-interface ApiResponse<T> {
-  data: T;
-  meta?: {
-    totalCount?: number;
-    pageCount?: number;
-    currentPage?: number;
-    perPage?: number;
-  };
-}
+```bash
+yarn build-storybook
 ```
 
-### Running the apiClient tests
-
-```sh
-npx vitest run src/services/api/apiClient.test.ts
-```
-
-## Architecture
-
-New to the project? Start with the [architecture overview](docs/architecture.md): how the SPA, the API and the CD repository fit together, the folder rules, and where to put new code.
+Stories live alongside components and are discovered from `src/**/*.stories.*` and MDX files under `src/`.
 
 ## Development plan
 
 The shared plan for API, SPA and CD is available in [docs/development-plan](docs/development-plan/README.md). It includes the development phases, review findings, all 109 ticket specifications and [links to their GitHub issues](docs/development-plan/ISSUE-LINKS.md).
 
----
+## Architecture
+
+New to the project? Start with the [architecture overview](docs/architecture.md): how the SPA, the API and the CD repository fit together, the folder rules, and where to put new code.
 
 ## Auth cookies and API proxy (BFF) — SPA-036
 
@@ -428,3 +209,173 @@ Server-side code (middleware, `.astro` pages) uses `getSession(cookies)` from `s
 | Session expired and refresh failed (cookies cleared) | `401`  | `UNAUTHORIZED`         |
 | API down                                             | `502`  | `UPSTREAM_UNAVAILABLE` |
 | API timeout                                          | `504`  | `UPSTREAM_TIMEOUT`     |
+
+## Local development with Docker
+
+This guide explains how to start the LeetCode SPA local environment with Docker Compose, including PostgreSQL, the Express API, the Astro/React SPA, RabbitMQ, Piston and a test worker.
+
+### Prerequisites
+
+- Git.
+- Docker Desktop with Docker Compose.
+- Node.js and npm to run the start command.
+- Available ports: 3000, 4321, 5432, 5672, 15672 and 2000.
+- Internet connection to download the images and dependencies.
+
+### Setup in 5 steps
+
+#### 1. Clone the repositories
+
+The repositories must be in sibling folders:
+
+```text
+ticket-x/
+├── leetcode-spa/
+└── api-leetcode/
+```
+
+In PowerShell:
+
+```powershell
+mkdir ticket-x
+cd ticket-x
+
+git clone https://github.com/Ditmar/leetcode-spa.git
+git clone https://github.com/Ditmar/api-leetcode.git
+
+cd leetcode-spa
+```
+
+The `api-leetcode` folder is required because Docker Compose mounts the API code from `../api-leetcode`.
+
+#### 2. Prepare the environment variables
+
+From the `leetcode-spa` folder:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+The `.env.example` file contains sample values for local development. Do not use its secrets in production.
+
+#### 3. Start Docker Desktop
+
+Open Docker Desktop and check that the Docker engine is running:
+
+```powershell
+docker compose version
+docker compose config --quiet
+```
+
+#### 4. Start the full environment
+
+Run:
+
+```powershell
+npm run dev:all
+```
+
+This command uses Docker Compose to build the worker and start the services.
+
+Piston uses `privileged: true` only for local development, because its isolation mechanism requires those permissions. Do not use this configuration in production. All ports published by Docker Compose are bound to `127.0.0.1`, so they are only reachable from the local machine.
+
+Piston may need extra Docker permissions on some systems. Docker Desktop on Windows or macOS works with the WSL2 or the virtual machine backend. If the `piston` container does not start, check the [Piston documentation](https://github.com/engineer-man/piston).
+
+The Piston image is pinned by digest to reproduce the same version, instead of relying on `latest`. The digest can be found in the [official Piston package](https://github.com/engineer-man/piston/pkgs/container/piston).
+
+During startup:
+
+- PostgreSQL starts the database.
+- The API installs dependencies and runs `prisma generate` and `prisma migrate deploy`.
+- The SPA starts the Astro development server.
+- RabbitMQ starts the queue system.
+- Piston starts the code execution service.
+- `piston-init` checks and installs JavaScript 20.11.1 and Python 3.12.0.
+- The worker waits for RabbitMQ and for `piston-init` to finish successfully.
+
+On a fresh install, downloading the dependencies and installing the languages can take about 3 to 5 minutes.
+
+#### 5. Verify the services
+
+Open another terminal and run:
+
+```powershell
+docker compose ps -a
+```
+
+Local addresses:
+
+| Service             | Address                               |
+| ------------------- | ------------------------------------- |
+| SPA                 | http://localhost:4321                 |
+| API                 | http://localhost:3000/health          |
+| RabbitMQ Management | http://localhost:15672                |
+| Piston              | http://localhost:2000/api/v2/runtimes |
+| PostgreSQL          | localhost:5432                        |
+
+The `piston-init` service must finish with status `Exited (0)`. This status means that its initialization completed successfully.
+
+Additional checks:
+
+```powershell
+docker compose logs piston-init
+docker compose logs worker
+```
+
+### Useful commands
+
+Start the environment in the background:
+
+```powershell
+docker compose up -d --build
+```
+
+Stop the containers without removing the volumes:
+
+```powershell
+docker compose down
+```
+
+View the logs:
+
+```powershell
+docker compose logs --tail 50
+```
+
+Check the Prisma migrations:
+
+```powershell
+docker compose exec api npx prisma migrate status
+```
+
+**Warning:** `docker compose down -v` also removes the persistent volumes, including the local PostgreSQL and RabbitMQ data and the languages installed in Piston.
+
+### Running the tests
+
+| Command                 | What it does                   |
+| ----------------------- | ------------------------------ |
+| `npm run test:run`      | Run all Vitest tests once      |
+| `npm test`              | Run Vitest in watch mode       |
+| `npm run test:coverage` | Run the tests with coverage    |
+| `npm run lint`          | Run ESLint                     |
+| `npm run format:check`  | Check formatting with Prettier |
+
+See [TESTING.md](TESTING.md) for the test setup.
+
+### Common problems
+
+**A port is already in use.** Docker Compose publishes ports 3000, 4321, 5432, 5672, 15672 and 2000 on `127.0.0.1`. If another program or container already uses one of them, the service that needs that port does not start. Check which process uses the port with `netstat -ano | findstr :3000` (change the port as needed), stop it, and run `docker compose up -d --build` again.
+
+**The `api-leetcode` folder is missing.** Docker Compose mounts `../api-leetcode` into the `api` container and runs `npm ci`, `prisma generate`, `prisma migrate deploy` and `npm run dev` there. Without that folder, the `api` container has no code to install or run, and the SPA cannot reach the API. Clone `api-leetcode` next to `leetcode-spa` (see step 1) and start the environment again.
+
+**`.env` is missing.** The `db` and `api` services read `POSTGRES_*` and `JWT_*` from `.env`. Without it, those values are empty: PostgreSQL gets no user or password, and the API gets an incomplete `DATABASE_URL` and no JWT secrets. Run `Copy-Item .env.example .env` (step 2).
+
+**`piston-init` does not finish with `Exited (0)`.** The worker starts only after `piston-init` finishes successfully, so it does not start either. Check the logs with `docker compose logs piston-init piston`. `local-piston/init-piston.js` exits with code 1 when Piston does not answer after 60 attempts (about 5 minutes) or when a language is not ready within 20 minutes. Run it again with `docker compose up piston-init`, then `docker compose up -d worker`. Languages that are already installed are skipped. `docker compose down -v` removes the installed languages, so the next start installs them again.
+
+### Current limitations and dependencies
+
+- The API depends on the sibling `api-leetcode` repository.
+- The six existing migrations apply correctly, but the current Prisma schema includes `Course` and `Enrollment`, whose tables do not yet exist in the database created by those migrations.
+- The API repository checked does not currently include a seed file or command. Initial data setup is pending the corresponding API integration.
+- The included worker is a local RabbitMQ → Piston integration test. It is not connected to the real exam grading process and does not save results in PostgreSQL.
+- Piston initialization has been verified with the languages already installed; the full process with a new volume and a from-scratch install still needs to be validated.
