@@ -49,13 +49,18 @@ export function ProblemWorkspaceView({
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   const [leftTab, setLeftTab] = useState<'description' | 'submissions' | 'discuss'>('description');
-  const [mobileTab, setMobileTab] = useState<'description' | 'code' | 'submissions' | 'discuss'>('description');
+  const [mobileTab, setMobileTab] = useState<'description' | 'code' | 'submissions' | 'discuss'>(
+    'description'
+  );
   const [language, setLanguage] = useState<string>('javascript');
 
   const starterCode =
     problem.starterCode || DEFAULT_STARTER_CODES[language] || DEFAULT_STARTER_CODES.javascript;
 
-  const handleLeftTabChange = (_event: SyntheticEvent, newValue: 'description' | 'submissions' | 'discuss') => {
+  const handleLeftTabChange = (
+    _event: SyntheticEvent,
+    newValue: 'description' | 'submissions' | 'discuss'
+  ) => {
     setLeftTab(newValue);
   };
 
@@ -107,7 +112,14 @@ export function ProblemWorkspaceView({
             data-testid="tab-submissions"
             sx={{ textTransform: 'none', fontWeight: 600 }}
           />
-          <Tab label="Discuss" value="discuss" id="tab-discuss" aria-controls="panel-discuss" data-testid="tab-discuss" sx={{ textTransform: 'none', fontWeight: 600 }} />
+          <Tab
+            label="Discuss"
+            value="discuss"
+            id="tab-discuss"
+            aria-controls="panel-discuss"
+            data-testid="tab-discuss"
+            sx={{ textTransform: 'none', fontWeight: 600 }}
+          />
         </Tabs>
       </Box>
 
@@ -132,7 +144,9 @@ export function ProblemWorkspaceView({
               Submit your code to see your run and submission history here.
             </Typography>
           </Box>
-        ) : <DiscussPage problemId={problem.id} />}
+        ) : (
+          <DiscussPage problemId={problem.id} />
+        )}
       </Box>
     </Box>
   );
@@ -409,7 +423,14 @@ export function ProblemWorkspaceView({
                 data-testid="mobile-tab-submissions"
                 sx={{ textTransform: 'none', fontWeight: 600 }}
               />
-              <Tab label="Discuss" value="discuss" id="mobile-tab-discuss" aria-controls="mobile-panel-discuss" data-testid="mobile-tab-discuss" sx={{ textTransform: 'none', fontWeight: 600 }} />
+              <Tab
+                label="Discuss"
+                value="discuss"
+                id="mobile-tab-discuss"
+                aria-controls="mobile-panel-discuss"
+                data-testid="mobile-tab-discuss"
+                sx={{ textTransform: 'none', fontWeight: 600 }}
+              />
             </Tabs>
           </Box>
 

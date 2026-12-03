@@ -21,7 +21,9 @@ function queryString(params: Record<string, string | number | undefined>): strin
 }
 
 export const discussService = {
-  async getPosts(options: { page?: number; pageSize?: number; sort?: DiscussSort; problemId?: number } = {}) {
+  async getPosts(
+    options: { page?: number; pageSize?: number; sort?: DiscussSort; problemId?: number } = {}
+  ) {
     const response = await apiClient.get<DiscussPageResult<DiscussPost>>(
       `${ROOT}${queryString({ page: options.page ?? 1, pageSize: options.pageSize ?? 10, sort: options.sort ?? 'new', problemId: options.problemId })}`
     );
@@ -50,20 +52,27 @@ export const discussService = {
   },
   async createComment(postId: string | number, input: DiscussCommentInput) {
     const response = await apiClient.post<DiscussComment>(
-      `${ROOT}/${encodeURIComponent(postId)}/comments`, input
+      `${ROOT}/${encodeURIComponent(postId)}/comments`,
+      input
     );
     return response.data;
   },
   async updateComment(postId: string | number, id: string | number, input: DiscussCommentInput) {
-    const response = await apiClient.patch<DiscussComment>(`${ROOT}/${encodeURIComponent(postId)}/comments/${encodeURIComponent(id)}`, input);
+    const response = await apiClient.patch<DiscussComment>(
+      `${ROOT}/${encodeURIComponent(postId)}/comments/${encodeURIComponent(id)}`,
+      input
+    );
     return response.data;
   },
   async deleteComment(postId: string | number, id: string | number) {
-    await apiClient.delete(`${ROOT}/${encodeURIComponent(postId)}/comments/${encodeURIComponent(id)}`);
+    await apiClient.delete(
+      `${ROOT}/${encodeURIComponent(postId)}/comments/${encodeURIComponent(id)}`
+    );
   },
   async vote(target: 'posts' | 'comments', id: string | number, value: -1 | 0 | 1) {
     const response = await apiClient.put<{ score: number; userVote: -1 | 0 | 1 }>(
-      `/discuss/${target}/${encodeURIComponent(id)}/vote`, { value }
+      `/discuss/${target}/${encodeURIComponent(id)}/vote`,
+      { value }
     );
     return response.data;
   },
