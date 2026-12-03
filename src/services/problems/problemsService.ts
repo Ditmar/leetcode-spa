@@ -13,6 +13,14 @@ import type { ApiError, RequestConfig } from '../api/apiClient.types';
 const MIN_PAGE_SIZE = 1;
 const MAX_PAGE_SIZE = 100;
 
+function isProblemStats(value: unknown): value is ProblemStats {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { total?: unknown }).total === 'number'
+  );
+}
+
 function buildQueryString(filters: ProblemFilters = {}): string {
   const params = new URLSearchParams();
 
@@ -136,6 +144,17 @@ async function getTags(config?: RequestConfig): Promise<string[]> {
  */
 async function getStats(config?: RequestConfig): Promise<ProblemStats> {
   const response = await apiClient.get<ProblemStats>('/problems/stats', config);
+  const raw: unknown = response;
+
+  // ADR-003 envelope: `{ data: { total, solved, attempted } }`
+  if (isProblemStats(response?.data)) {
+    return response.data;
+  }
+
+  // Direct API response (`api-leetcode`): `{ total, solved, attempted, unsolved }`
+  if (isProblemStats(raw)) {
+    return raw;
+  }
 
   return response.data;
 }

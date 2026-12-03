@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { loadHomeData } from './homeLoader';
 
@@ -36,7 +36,18 @@ const mockUserStats: UserStats = {
   ],
 };
 
+function createJsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
 describe('loadHomeData', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('loads public total problems for logged-out visitors without calling personal endpoints', async () => {
     const getProblemStats = vi.fn().mockResolvedValue({
       total: 250,
@@ -66,9 +77,9 @@ describe('loadHomeData', () => {
 
   it('falls back to problems list meta.total when /problems/stats fails', async () => {
     const getProblemStats = vi.fn().mockRejectedValue({
-      status: 404,
-      code: 'NOT_FOUND',
-      message: 'Endpoint not implemented',
+      status: 401,
+      code: 'UNAUTHORIZED',
+      message: 'Unauthorized',
     });
     const getProblems = vi.fn().mockResolvedValue({
       data: [],
@@ -147,7 +158,7 @@ describe('loadHomeData', () => {
     });
   });
 
-  it('falls back to the latest attempted problem when recentSubmissions is empty', async () => {
+  it('returns lastProblem as null when recentSubmissions is empty instead of guessing from catalog order', async () => {
     const getProblemStats = vi.fn().mockResolvedValue({
       total: 100,
       solved: 5,
@@ -157,90 +168,18 @@ describe('loadHomeData', () => {
       ...mockUserStats,
       recentSubmissions: [],
     });
-    const getProblems = vi.fn().mockResolvedValue({
-      data: [
-        {
-          id: 7,
-          title: 'Two Sum',
-          difficulty: 'Easy',
-          tags: ['Array'],
-          status: 'attempted',
-        },
-      ],
-      meta: { page: 1, pageSize: 1, total: 7, totalPages: 7 },
-    } satisfies ProblemListResponse);
+    const getProblems = vi.fn();
 
     const result = await loadHomeData({
       user: mockUser,
       deps: { getProblemStats, getProblems, getUserStats },
     });
 
-    expect(getProblems).toHaveBeenCalledWith(
-      { status: 'attempted', page: 1, pageSize: 1 },
-      undefined
-    );
-    expect(result.lastProblem).toEqual({
-      id: '7',
-      title: 'Two Sum',
-      status: 'attempted',
-      href: '/problems/7',
-    });
+    expect(getProblems).not.toHaveBeenCalled();
+    expect(result.lastProblem).toBeNull();
   });
 
-  it('derives solved, attempted, and last problem from /problems filters when stats endpoints return 404', async () => {
-    const notFound = { status: 404, code: 'NOT_FOUND', message: 'Not found' };
-    const getProblemStats = vi.fn().mockRejectedValue(notFound);
-    const getUserStats = vi.fn().mockRejectedValue(notFound);
-    const getProblems = vi
-      .fn()
-      .mockResolvedValueOnce({
-        data: [],
-        meta: { page: 1, pageSize: 1, total: 90, totalPages: 90 },
-      } satisfies ProblemListResponse)
-      .mockResolvedValueOnce({
-        data: [],
-        meta: { page: 1, pageSize: 1, total: 0, totalPages: 0 },
-      } satisfies ProblemListResponse)
-      .mockResolvedValueOnce({
-        data: [
-          {
-            id: 12,
-            title: 'Valid Parentheses',
-            difficulty: 'Easy',
-            tags: ['Stack'],
-            status: 'solved',
-          },
-        ],
-        meta: { page: 1, pageSize: 1, total: 4, totalPages: 4 },
-      } satisfies ProblemListResponse);
-
-    const result = await loadHomeData({
-      user: mockUser,
-      deps: { getProblemStats, getProblems, getUserStats },
-    });
-
-    expect(result).toEqual({
-      publicStats: {
-        totalProblems: 90,
-        unavailable: false,
-        errorMessage: null,
-      },
-      personalStats: {
-        solved: 4,
-        attempted: 0,
-        unavailable: false,
-        errorMessage: null,
-      },
-      lastProblem: {
-        id: '12',
-        title: 'Valid Parentheses',
-        status: 'solved',
-        href: '/problems/12',
-      },
-    });
-  });
-
-  it('marks personal stats as unavailable without repeating failed /problems calls during an API outage', async () => {
+  it('marks personal stats as unavailable without throwing during an API outage', async () => {
     const error = { status: 503, code: 'SERVICE_UNAVAILABLE', message: 'API down' };
     const getProblemStats = vi.fn().mockRejectedValue(error);
     const getProblems = vi.fn().mockRejectedValue(error);
@@ -260,5 +199,134 @@ describe('loadHomeData', () => {
       errorMessage: expect.stringContaining('could not be loaded'),
     });
     expect(result.lastProblem).toBeNull();
+  });
+
+  describe('real api-leetcode response shapes (stubbed fetch)', () => {
+    it('reads meta.total for signed-out visitors when /problems/stats returns 401 and /problems returns { data, meta }', async () => {
+      const fetchMock = vi.fn(async (input: string | URL | Request) => {
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
+        if (url.includes('/problems/stats')) {
+          return createJsonResponse({ message: 'Unauthorized' }, 401);
+        }
+
+        if (url.includes('/problems?')) {
+          return createJsonResponse({
+            data: [{ id: 'p-1', title: 'Two Sum', difficulty: 'easy', tags: ['array'] }],
+            meta: { page: 1, pageSize: 1, total: 42, totalPages: 42 },
+          });
+        }
+
+        return createJsonResponse({ message: 'Unexpected route' }, 404);
+      });
+
+      vi.stubGlobal('fetch', fetchMock);
+
+      const result = await loadHomeData({ user: null });
+
+      expect(result).toEqual({
+        publicStats: {
+          totalProblems: 42,
+          unavailable: false,
+          errorMessage: null,
+        },
+        personalStats: null,
+        lastProblem: null,
+      });
+    });
+
+    it('reads direct { total, solved, attempted, unsolved } from /problems/stats for signed-in users without falling back to catalog order', async () => {
+      const fetchMock = vi.fn(async (input: string | URL | Request) => {
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
+        if (url.includes('/problems/stats')) {
+          return createJsonResponse({
+            total: 42,
+            solved: 5,
+            attempted: 3,
+            unsolved: 34,
+          });
+        }
+
+        if (url.includes('/users/me/stats')) {
+          return createJsonResponse({ message: 'Not found' }, 404);
+        }
+
+        return createJsonResponse({ message: 'Unexpected route' }, 404);
+      });
+
+      vi.stubGlobal('fetch', fetchMock);
+
+      const result = await loadHomeData({
+        user: mockUser,
+        authConfig: { headers: { Authorization: 'Bearer token-123' } },
+      });
+
+      expect(result).toEqual({
+        publicStats: {
+          totalProblems: 42,
+          unavailable: false,
+          errorMessage: null,
+        },
+        personalStats: {
+          solved: 5,
+          attempted: 3,
+          unavailable: false,
+          errorMessage: null,
+        },
+        lastProblem: null,
+      });
+      expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/problems?'))).toBe(false);
+    });
+
+    it('reads ADR-003 enveloped /problems/stats and /users/me/stats recentSubmissions for signed-in users', async () => {
+      const fetchMock = vi.fn(async (input: string | URL | Request) => {
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
+        if (url.includes('/problems/stats')) {
+          return createJsonResponse({
+            data: { total: 42, solved: 5, attempted: 3 },
+          });
+        }
+
+        if (url.includes('/users/me/stats')) {
+          return createJsonResponse({
+            data: mockUserStats,
+          });
+        }
+
+        return createJsonResponse({ message: 'Unexpected route' }, 404);
+      });
+
+      vi.stubGlobal('fetch', fetchMock);
+
+      const result = await loadHomeData({
+        user: mockUser,
+        authConfig: { headers: { Authorization: 'Bearer token-123' } },
+      });
+
+      expect(result).toEqual({
+        publicStats: {
+          totalProblems: 42,
+          unavailable: false,
+          errorMessage: null,
+        },
+        personalStats: {
+          solved: 5,
+          attempted: 3,
+          unavailable: false,
+          errorMessage: null,
+        },
+        lastProblem: {
+          id: '42',
+          title: 'Trapping Rain Water',
+          status: 'Wrong Answer',
+          href: '/problems/42',
+        },
+      });
+    });
   });
 });
