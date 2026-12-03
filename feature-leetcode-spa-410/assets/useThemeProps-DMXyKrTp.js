@@ -1,1 +1,0 @@
-import{g as t}from"./getThemeProps-DhH9V7_h.js";import{S as p}from"./iframe-btN6T9dX.js";function i({props:o,name:m,defaultTheme:s,themeId:r}){let e=p(s);return r&&(e=e[r]||e),t({theme:e,name:m,props:o})}export{i as u};
