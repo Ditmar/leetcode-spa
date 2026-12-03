@@ -11,6 +11,7 @@ import {
 } from '@mui/material';
 import { useEffect, useState } from 'react';
 
+import { isApiError } from '../../../services/api/apiClient';
 import { DEFAULT_COURSES_PAGE_SIZE, getCourses } from '../../../services/courses/coursesService';
 import ClientOnlyMuiProvider from '../../../style-library/ClientOnlyMuiProvider';
 
@@ -50,7 +51,7 @@ export default function CoursesPage() {
       .catch((err: unknown) => {
         if (ignore) return;
         setData(null);
-        setError(err instanceof Error ? err.message : 'We could not load the courses.');
+        setError(isApiError(err) ? err.message : 'We could not load the courses.');
       })
       .finally(() => {
         if (!ignore) setIsLoading(false);

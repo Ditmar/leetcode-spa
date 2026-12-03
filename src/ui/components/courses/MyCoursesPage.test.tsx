@@ -91,12 +91,16 @@ describe('MyCoursesContent', () => {
 
   it('shows the error and lets the user try again', async () => {
     const actor = userEvent.setup();
-    getMyCoursesMock.mockRejectedValueOnce(new Error('Network down'));
+    getMyCoursesMock.mockRejectedValueOnce({
+      status: 503,
+      code: 'UNAVAILABLE',
+      message: 'Service down',
+    });
     getMyCoursesMock.mockResolvedValue([]);
 
     render(<MyCoursesContent />);
 
-    expect(await screen.findByText('Network down')).toBeTruthy();
+    expect(await screen.findByText('Service down')).toBeTruthy();
     await actor.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(await screen.findByText(/not enrolled in any course yet/)).toBeTruthy();

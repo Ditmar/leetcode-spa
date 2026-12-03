@@ -185,7 +185,7 @@ describe('CourseDetailContent', () => {
 
       const { rerender } = render(<CourseDetailContent courseId="c-1" />);
       await actor.click(await screen.findByRole('button', { name: 'Enroll' }));
-      await actor.click(screen.getByRole('button', { name: 'Close' }));
+      await actor.click(screen.getByRole('button', { name: 'close dialog' }));
       expect(screen.queryByRole('dialog')).toBeNull();
 
       setAuth(user);
@@ -200,10 +200,32 @@ describe('CourseDetailContent', () => {
 
       render(<CourseDetailContent courseId="c-1" />);
       await actor.click(await screen.findByRole('button', { name: 'Enroll' }));
-      await actor.click(screen.getByRole('button', { name: 'Close' }));
+      await actor.click(screen.getByRole('button', { name: 'close dialog' }));
       await actor.click(screen.getByRole('button', { name: 'Enroll' }));
 
       expect(screen.getByRole('dialog')).toBeTruthy();
+    });
+
+    it('keeps the enrollment when the "my courses" list was read before it finished', async () => {
+      const actor = userEvent.setup();
+      let resolveMine: (value: never[]) => void = () => {};
+      getMyCoursesMock.mockReturnValue(
+        new Promise((resolve) => {
+          resolveMine = resolve as (value: never[]) => void;
+        })
+      );
+      enrollMock.mockResolvedValue({ enrollmentId: 'e-1' });
+      setAuth(user);
+
+      render(<CourseDetailContent courseId="c-1" />);
+      await actor.click(await screen.findByRole('button', { name: 'Enroll' }));
+      expect(await screen.findByText('You are enrolled in this course.')).toBeTruthy();
+
+      // The list answers late, and it does not include the course yet.
+      resolveMine([]);
+
+      await waitFor(() => expect(getMyCoursesMock).toHaveBeenCalled());
+      expect(screen.getByRole('button', { name: 'Enrolled' }).hasAttribute('disabled')).toBe(true);
     });
 
     it('keeps the button disabled while the session is still being restored', async () => {
