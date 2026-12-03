@@ -22,7 +22,8 @@
     "test:watch": "vitest --watch",
     "release": "release-it",
     "release:rc": "release-it --preRelease=rc",
-    "dev:all": "docker compose up --build"
+    "dev:all": "docker compose up --build",
+    "knip": "knip"
   },
   "dependencies": {
     "@astrojs/node": "9.3.3",
@@ -83,6 +84,7 @@
     "eslint-plugin-prettier": "5.5.4",
     "eslint-plugin-storybook": "9.1.10",
     "jsdom": "27.0.0",
+    "knip": "6.41.0",
     "playwright": "1.55.1",
     "prettier": "3.6.2",
     "release-it": "20.2.0",
