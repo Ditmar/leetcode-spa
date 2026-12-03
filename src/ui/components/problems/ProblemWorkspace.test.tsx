@@ -1,16 +1,39 @@
 import '@testing-library/jest-dom/vitest';
 
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import authService from '../../../services/auth/authService.active';
+import { submissionsService } from '../../../services/submissions/submissionsService';
+import { ExecutionStatus } from '../../../services/submissions/submissionsService.constants';
+import { SubmissionServiceError } from '../../../services/submissions/submissionsService.errors';
 
 import { ProblemWorkspaceView } from './ProblemWorkspace';
 
-import type { ProblemDetail } from '../../../types';
+import type { ExecutionResult } from '../../../services/submissions/submissionsService.types';
+import type { ProblemDetail, UUID } from '../../../types';
 
 const ID_1 = '550e8400-e29b-41d4-a716-446655440001';
 const ID_2 = '550e8400-e29b-41d4-a716-446655440002';
 const ID_3 = '550e8400-e29b-41d4-a716-446655440003';
+const starterCode = 'function twoSum(nums, target) {\n  // Code\n}';
+
+vi.mock('../../../services/submissions/submissionsService', () => ({
+  submissionsService: {
+    run: vi.fn(),
+    submit: vi.fn(),
+  },
+}));
+
+vi.mock('../../../services/auth/authService.active', () => ({
+  default: {
+    hydrateFromServer: vi.fn(),
+    signIn: vi.fn(),
+    signUp: vi.fn(),
+    signOut: vi.fn(),
+  },
+}));
 
 const mockProblem: ProblemDetail = {
   id: ID_1,
@@ -28,15 +51,55 @@ const mockProblem: ProblemDetail = {
     },
   ],
   constraints: ['2 <= nums.length <= 10^4'],
-  starterCode: 'function twoSum(nums, target) {\n  // Code\n}',
+  starterCode,
   acceptanceRate: 49.5,
 };
 
+const acceptedResult: ExecutionResult = {
+  status: ExecutionStatus.ACCEPTED,
+  runtime: 12,
+  memory: 2048,
+  testResults: [
+    {
+      input: 'nums = [2,7,11,15], target = 9',
+      expectedOutput: '[0,1]',
+      actualOutput: '[0,1]',
+      passed: true,
+    },
+  ],
+};
+
+const session = {
+  user: {
+    id: '550e8400-e29b-41d4-a716-446655440004',
+    username: 'erick',
+    email: 'erick@test.dev',
+    role: 'user' as const,
+  },
+  expiresAt: Date.now() + 60_000,
+};
+
+function renderWorkspace(isAuthenticated = false, onAccepted?: (problemId: UUID) => void) {
+  vi.mocked(authService.hydrateFromServer).mockResolvedValue(isAuthenticated ? session : null);
+
+  return render(
+    <ProblemWorkspaceView
+      problem={mockProblem}
+      prevProblemId={undefined}
+      nextProblemId={ID_2}
+      onAccepted={onAccepted}
+    />
+  );
+}
+
 describe('ProblemWorkspaceView', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(authService.hydrateFromServer).mockResolvedValue(null);
+  });
+
   it('renders problem header with title, difficulty, and navigation links', () => {
-    render(
-      <ProblemWorkspaceView problem={mockProblem} prevProblemId={undefined} nextProblemId={ID_2} />
-    );
+    renderWorkspace();
 
     expect(screen.getAllByText('1. Two Sum').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Easy').length).toBeGreaterThanOrEqual(1);
@@ -59,7 +122,7 @@ describe('ProblemWorkspaceView', () => {
 
   it('allows switching between Description and Submissions tabs', async () => {
     const actor = userEvent.setup();
-    render(<ProblemWorkspaceView problem={mockProblem} />);
+    renderWorkspace();
 
     expect(screen.getByText(/Given an array of integers/)).toBeInTheDocument();
 
@@ -75,11 +138,137 @@ describe('ProblemWorkspaceView', () => {
   });
 
   it('renders code editor area with language selector, starter code, and action buttons', () => {
-    render(<ProblemWorkspaceView problem={mockProblem} />);
+    renderWorkspace();
 
     expect(screen.getByTestId('language-select')).toBeInTheDocument();
-    expect(screen.getByText(/function twoSum\(nums, target\)/)).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Code editor' })).toHaveValue(starterCode);
     expect(screen.getByTestId('run-code-button')).toBeInTheDocument();
     expect(screen.getByTestId('submit-code-button')).toBeInTheDocument();
+  });
+
+  it('runs the current code and displays the returned result', async () => {
+    const actor = userEvent.setup();
+    vi.mocked(submissionsService.run).mockResolvedValue(acceptedResult);
+    renderWorkspace(true);
+
+    const editor = screen.getByRole('textbox', { name: 'Code editor' });
+    fireEvent.change(editor, { target: { value: 'function twoSum() { return [0, 1]; }' } });
+    await actor.click(screen.getByTestId('run-code-button'));
+
+    await waitFor(() => {
+      expect(submissionsService.run).toHaveBeenCalledWith(
+        {
+          problemId: mockProblem.id,
+          language: 'javascript',
+          code: 'function twoSum() { return [0, 1]; }',
+        },
+        expect.any(AbortSignal)
+      );
+    });
+    expect(await screen.findByText('Accepted')).toBeInTheDocument();
+    expect(screen.getAllByText('[0,1]').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('submits the current code and hides returned test details', async () => {
+    const actor = userEvent.setup();
+    const onAccepted = vi.fn();
+    vi.mocked(submissionsService.submit).mockResolvedValue({
+      ...acceptedResult,
+      id: 'submission-1',
+      problemId: mockProblem.id,
+      language: 'javascript',
+      code: starterCode,
+      submittedAt: '2025-01-01T00:00:00.000Z',
+      totalTests: 1,
+      passedTests: 1,
+      testResults: [
+        {
+          input: 'secret input',
+          expectedOutput: 'secret expected',
+          actualOutput: 'secret actual',
+          passed: true,
+        },
+      ],
+    });
+    renderWorkspace(true, onAccepted);
+
+    await actor.click(screen.getByTestId('submit-code-button'));
+
+    expect(await screen.findByText('Accepted')).toBeInTheDocument();
+    expect(screen.getByText('Test 1: Passed')).toBeInTheDocument();
+    expect(screen.queryByText('secret input')).not.toBeInTheDocument();
+    expect(screen.queryByText('secret expected')).not.toBeInTheDocument();
+    expect(screen.queryByText('secret actual')).not.toBeInTheDocument();
+    expect(onAccepted).toHaveBeenCalledOnce();
+    expect(onAccepted).toHaveBeenCalledWith(mockProblem.id);
+    expect(submissionsService.submit).toHaveBeenCalledWith(
+      {
+        problemId: mockProblem.id,
+        language: 'javascript',
+        code: starterCode,
+      },
+      expect.any(AbortSignal)
+    );
+  });
+
+  it.each([
+    [429, 'Too many requests. Please wait a moment and try again.'],
+    [408, 'The interface stopped waiting for this execution. It may still complete on the server.'],
+  ])('shows a clear message for HTTP %i', async (status, message) => {
+    const actor = userEvent.setup();
+    vi.mocked(submissionsService.run).mockRejectedValue(
+      new SubmissionServiceError(status, 'REQUEST_FAILED', 'Request failed')
+    );
+    renderWorkspace(true);
+
+    await actor.click(screen.getByTestId('run-code-button'));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByTestId('run-code-button')).toBeEnabled();
+    expect(screen.getByTestId('submit-code-button')).toBeEnabled();
+  });
+
+  it('disables both actions while running and clears loading when cancelled', async () => {
+    const actor = userEvent.setup();
+    let resolveRun!: (result: ExecutionResult) => void;
+    vi.mocked(submissionsService.run).mockReturnValue(
+      new Promise<ExecutionResult>((resolve) => {
+        resolveRun = resolve;
+      })
+    );
+    renderWorkspace(true);
+
+    await actor.click(screen.getByTestId('run-code-button'));
+
+    expect(await screen.findByText(/Executing your code/)).toBeInTheDocument();
+    expect(screen.getByTestId('run-code-button')).toBeDisabled();
+    expect(screen.getByTestId('submit-code-button')).toBeDisabled();
+    await actor.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.getByText('Execution cancelled.')).toBeInTheDocument();
+    expect(screen.getByTestId('run-code-button')).toBeEnabled();
+    expect(screen.getByTestId('submit-code-button')).toBeEnabled();
+
+    resolveRun(acceptedResult);
+  });
+
+  it('retries the pending action once after authentication', async () => {
+    const actor = userEvent.setup();
+    vi.mocked(submissionsService.run)
+      .mockRejectedValueOnce(new SubmissionServiceError(401, 'UNAUTHORIZED', 'Unauthorized'))
+      .mockResolvedValueOnce(acceptedResult);
+    vi.mocked(authService.signIn).mockResolvedValue(session);
+    render(<ProblemWorkspaceView problem={mockProblem} />);
+
+    await actor.click(screen.getByTestId('run-code-button'));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+
+    const email = screen.getByRole('textbox', { name: 'Email' });
+    await actor.type(email, 'person@example.com');
+    await actor.type(screen.getByLabelText(/Password/), 'password123');
+    await actor.click(screen.getAllByRole('button', { name: /^Sign in$/ })[1]);
+
+    await waitFor(() => expect(submissionsService.run).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('Accepted')).toBeInTheDocument();
   });
 });
