@@ -9,7 +9,7 @@ import Paper from '@mui/material/Paper';
 import Select from '@mui/material/Select';
 import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Alert } from '../../component-catalog/Alert/Alert';
 import authService from '../../services/auth/authService.active';
@@ -61,9 +61,11 @@ export function ExploreContent({
   const [filters, setFilters] = useState<TopicFilters>(initialFilters);
   const [loading, setLoading] = useState<boolean>(initialTopics === undefined);
   const [error, setError] = useState<string | null>(null);
+  const requestIdRef = useRef<number>(0);
 
   const loadTopicsAndMetadata = useCallback(
     async (nextFilters: TopicFilters, includeMetadata: boolean) => {
+      const reqId = ++requestIdRef.current;
       setLoading(true);
       setError(null);
       try {
@@ -71,14 +73,18 @@ export function ExploreContent({
           exploreService.getTopics(nextFilters),
           includeMetadata ? exploreService.getFiltersMetadata() : Promise.resolve(null),
         ]);
+        if (reqId !== requestIdRef.current) return;
         setTopics(Array.isArray(loadedTopics) ? loadedTopics : []);
         if (loadedMetadata) {
           setMetadata(loadedMetadata);
         }
       } catch {
+        if (reqId !== requestIdRef.current) return;
         setError('Unable to load Explore topics right now.');
       } finally {
-        setLoading(false);
+        if (reqId === requestIdRef.current) {
+          setLoading(false);
+        }
       }
     },
     []
@@ -93,11 +99,13 @@ export function ExploreContent({
         return;
       }
 
+      const initialReqId = requestIdRef.current;
       try {
         const session = await authService.hydrateFromServer();
-        if (cancelled || !session) return;
+        if (cancelled || !session || initialReqId !== requestIdRef.current) return;
         const refreshed = await exploreService.getTopics(initialFilters);
-        if (!cancelled) setTopics(refreshed);
+        if (cancelled || initialReqId !== requestIdRef.current) return;
+        setTopics(Array.isArray(refreshed) ? refreshed : []);
       } catch {
         // Keep SSR topics when background auth check fails.
       }
