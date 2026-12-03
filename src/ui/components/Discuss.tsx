@@ -1,9 +1,11 @@
 import ClientOnlyMuiProvider from '../../style-library/ClientOnlyMuiProvider';
 
-export default function DiscussPage() {
+import DiscussPage from './discuss/DiscussPage';
+
+export default function Discuss() {
   return (
     <ClientOnlyMuiProvider>
-      <h1>Discuss PAGE </h1>
+      <DiscussPage />
     </ClientOnlyMuiProvider>
   );
 }
