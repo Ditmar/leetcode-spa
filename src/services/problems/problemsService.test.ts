@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { problemsService } from './problemsService';
 
-import type { ApiResponse } from '../api/apiClient.types';
 import type { Problem, ProblemDetail, ProblemStats } from './problemsService.types';
+import type { ApiResponse } from '../api/apiClient.types';
 
 vi.mock('../api/apiClient', () => ({
   apiClient: {
