@@ -282,5 +282,4 @@ describe('ProblemWorkspaceView', () => {
     await waitFor(() => expect(submissionsService.run).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('Accepted')).toBeInTheDocument();
   });
-
 });
