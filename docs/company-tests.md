@@ -1,5 +1,31 @@
 # SPA-026 company tests
 
+## Completion status
+
+This ticket is **not complete**. The catalog is mounted; the session transport,
+autosave queue, choice controls and leave guard are tested integration pieces,
+not a working exam runner. Do not mark this PR ready or close #401 on that basis.
+
+The current dependency heads were checked directly: API-033 #144 at `caf9609`
+and API-015 #158 at `4949adb` are not ancestors of API `next` (`dcbbe9b`).
+
+| Acceptance requirement          | Concrete missing integration                                                                                                                                                      |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Start to result                 | Mount runner and result routes after session/question/submission contracts are merged; integrate SPA-019's editor.                                                                |
+| Save/resume multiple selections | API-033 accepts and restores `selectedOption: string`; API-015 grades `selectedOptions: string[]`. One shared representation must cover save, resume and submit.                  |
+| Finish automatically at expiry  | API-033's writable-session path rejects expired sessions. Server-side finalization must accept/finalize saved answers at expiry without relying on timely browser delivery.       |
+| Finish with no answers          | API-033 submit rejects an empty saved/request answer set. Define and implement zero-score completion.                                                                             |
+| Programming result              | API-033 currently awards points only when `question.type === 'MCQ'`. Programming submissions need the actual grader and a result contract before their UI can promise completion. |
+
+Evidence: [API-033 controller](https://github.com/Ditmar/api-leetcode/blob/caf9609/src/tests/infraestructure/controller/TestController.ts),
+[API-033 submission use case](https://github.com/Ditmar/api-leetcode/blob/caf9609/src/tests/application/submit-test/SubmitTestUseCase.ts),
+and [API-015 public question DTO](https://github.com/Ditmar/api-leetcode/blob/4949adb/src/tests/application/dtos/public-question.dto.ts).
+
+Once the dependencies agree, wire the existing pieces into the runner, enable
+only its exact BFF routes, and verify start → edit → save → refresh → submit →
+result against the real API, including multiple selection, programming, zero
+answers and expiry. Mocked component tests alone do not establish these criteria.
+
 Part of #401. The first slice adds a real API-backed catalog at `/tests`, a detail
 page at `/tests/:id`, search/company/difficulty filtering, pagination, cancellation and
 explicit empty/error/retry states. User text is rendered as React/Astro text.
