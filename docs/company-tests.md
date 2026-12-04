@@ -53,6 +53,17 @@ timer cannot guarantee delivery before a server deadline or invent an answer.
 
 ## Dependencies before completion
 
+`useTestLeaveGuard` is ready for the runner: enable it while a session is active
+or answers remain pending, and disable it only after the server confirms final
+submission. It requests the browser's refresh/close warning, confirms ordinary
+link departures, and returns `requestLeave` for explicit router navigation.
+Question anchors, downloads and new-tab/modifier clicks are not departures.
+Listeners are removed on completion/unmount. It never attempts asynchronous
+saving during unload. Browser unload prompts are best effort (mobile process
+termination may provide no event); autosave and server recovery remain required.
+History/router transitions without document unload must use `requestLeave` in
+the integrated runner. The hook is not yet mounted on a live exam.
+
 `TestChoiceQuestion` provides controlled single/multiple answer selection with
 native radio/checkbox keyboard behavior, labelled question groups, restored
 selections and a disabled state for submission/expiry. Labels render as text.
