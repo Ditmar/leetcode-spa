@@ -1,0 +1,18 @@
+---
+import { z } from 'zod';
+import AppLayout from '../../../layouts/AppLayout.astro';
+import CompanyTestAttempt from '../../../ui/components/CompanyTests/CompanyTestAttempt';
+
+const testId = z.string().uuid().safeParse(Astro.params.id);
+if (!testId.success) Astro.response.status = 404;
+---
+
+<AppLayout title="Company test | LeetCode SPA">
+  <main class="test-attempt">
+    {testId.success ? <CompanyTestAttempt testId={testId.data} client:only="react" /> : <h1>Test not found.</h1>}
+  </main>
+</AppLayout>
+
+<style>
+  .test-attempt { max-width: 60rem; margin: 2rem auto; padding: 1.5rem; }
+</style>

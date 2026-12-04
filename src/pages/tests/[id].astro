@@ -21,6 +21,7 @@ try {
       <p>{test.company?.name ?? 'Independent test'} · {test.difficulty}</p>
       <p>{test.duration} minutes · {test.totalQuestions} questions</p>
       <p class="description">{test.description}</p>
+      <a href={`/tests/${test.id}/attempt`}>Resume test</a>
     </> : <><h1>Company test</h1><p role="alert">{message}</p></>}
   </section>
 </AppLayout>
