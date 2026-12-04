@@ -66,7 +66,7 @@ export const CodeEditor = ({
           },
           { key: 'Tab', run: (view) => (consumeLeave() ? false : indentMore(view)) },
           { key: 'Shift-Tab', run: (view) => (consumeLeave() ? false : indentLess(view)) },
-        ]),
+        ])
       ),
       Prec.low(
         keymap.of([
@@ -77,7 +77,7 @@ export const CodeEditor = ({
               return true;
             },
           },
-        ]),
+        ])
       ),
       EditorView.domEventHandlers({
         blur: () => {

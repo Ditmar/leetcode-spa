@@ -26,7 +26,7 @@ export const CodeEditorPanel = ({
 }: CodeEditorPanelProps) => {
   const helpId = useId();
   const [language, setLanguage] = useState<SupportedLanguage>(
-    preferences?.defaultLanguage ?? 'javascript',
+    preferences?.defaultLanguage ?? 'javascript'
   );
   const [confirmReset, setConfirmReset] = useState(false);
   const [pendingLanguage, setPendingLanguage] = useState<SupportedLanguage | null>(null);
@@ -35,7 +35,7 @@ export const CodeEditorPanel = ({
   const { code, setCode, reset, saveFailed, isModified } = useCodeDraft(
     problemId,
     language,
-    starter,
+    starter
   );
 
   const hasUnsavedCode = saveFailed && isModified;
