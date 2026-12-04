@@ -3,7 +3,7 @@ import { lazy, Suspense } from 'react';
 import type { CodeEditorPanelProps } from './CodeEditorPanel';
 
 const CodeEditorPanel = lazy(() =>
-  import('./CodeEditorPanel').then((module) => ({ default: module.CodeEditorPanel })),
+  import('./CodeEditorPanel').then((module) => ({ default: module.CodeEditorPanel }))
 );
 
 export const CodeEditorLazy = (props: CodeEditorPanelProps) => (

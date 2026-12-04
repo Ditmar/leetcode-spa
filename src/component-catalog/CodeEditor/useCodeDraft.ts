@@ -11,7 +11,7 @@ interface DraftState {
 export const useCodeDraft = (
   problemId: string,
   language: SupportedLanguage,
-  starterCode: string,
+  starterCode: string
 ) => {
   const key = `${problemId}:${language}`;
   const [state, setState] = useState<DraftState>(() => ({
@@ -31,7 +31,7 @@ export const useCodeDraft = (
       const saved = saveDraft(problemId, language, next);
       setState({ key, code: next, saveFailed: !saved });
     },
-    [problemId, language, key],
+    [problemId, language, key]
   );
 
   const reset = useCallback(() => {

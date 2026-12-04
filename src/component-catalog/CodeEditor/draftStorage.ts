@@ -13,7 +13,11 @@ export const loadDraft = (problemId: string, language: SupportedLanguage): strin
   }
 };
 
-export const saveDraft = (problemId: string, language: SupportedLanguage, code: string): boolean => {
+export const saveDraft = (
+  problemId: string,
+  language: SupportedLanguage,
+  code: string
+): boolean => {
   try {
     window.localStorage.setItem(getDraftKey(problemId, language), code);
     return true;
@@ -25,6 +29,5 @@ export const saveDraft = (problemId: string, language: SupportedLanguage, code: 
 export const clearDraft = (problemId: string, language: SupportedLanguage): void => {
   try {
     window.localStorage.removeItem(getDraftKey(problemId, language));
-  } catch {
-  }
+  } catch {}
 };
