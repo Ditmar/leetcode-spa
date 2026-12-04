@@ -53,6 +53,13 @@ timer cannot guarantee delivery before a server deadline or invent an answer.
 
 ## Dependencies before completion
 
+`TestChoiceQuestion` provides controlled single/multiple answer selection with
+native radio/checkbox keyboard behavior, labelled question groups, restored
+selections and a disabled state for submission/expiry. Labels render as text.
+It emits option IDs as an array to its caller, without guessing how the pending
+backend contracts will represent those answers. It is not yet mounted in the
+runner or connected to autosave.
+
 - SPA-019: integrate its actual accessible code editor; do not create a competing
   editor in this ticket.
 - API-033 (PR api-leetcode#144): confirm its merged contracts before wiring
