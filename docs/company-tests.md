@@ -26,12 +26,37 @@ when filters or pagination change. Only real UUIDs are used; the API's empty
 route, so the UI labels this scope explicitly instead of claiming the options
 are an exhaustive company directory. Coordinate a metadata route for that.
 
+## Recovery and serialized autosave core
+
+`testSessionsService` validates the exact current API-033 #144 session and save
+acknowledgements. It restores server remaining time and never calls start after
+any resume failure, including 404: the current backend does not distinguish a
+missing route from no active session with a machine-readable error code.
+
+`AutosaveQueue` coalesces edits by question, serializes writes, retains changes
+made while a request is in flight, and keeps failed work for explicit retry.
+Acknowledged chunks are not resent when a later chunk fails. Batches are capped
+at 100 answers and 256 KiB of UTF-8 JSON, below the BFF body limit; the transport
+also checks its complete request size and session/count acknowledgement. Neither
+caller nor transport mutation can change queued snapshots.
+
+These modules are not mounted in the UI yet, and no session/mutation BFF routes
+are exposed by this slice. API-033 currently uses `selectedOption: string`, while
+API-015 #158 uses `selectedOptions: string[]`. The current transport rejects the
+incompatible array field explicitly rather than dropping multiple selections.
+Unify both backend contracts before wiring the runner and updating the adapter.
+
+API-033 #144's writable-session transaction also rejects writes after expiry,
+and submit requires at least one answer. Resolve automatic expiry finalization
+and zero-answer scoring with API-014/033 before enabling the timed UI: a frontend
+timer cannot guarantee delivery before a server deadline or invent an answer.
+
 ## Dependencies before completion
 
 - SPA-019: integrate its actual accessible code editor; do not create a competing
   editor in this ticket.
-- API-033 (PR api-leetcode#144): confirm its merged contracts before implementing
-  session resume, serialized autosave, MCQ single/multiple selection, submission
+- API-033 (PR api-leetcode#144): confirm its merged contracts before wiring
+  session recovery/autosave, MCQ single/multiple selection, submission
   and results. Its current answers use `selectedOption` as a string; multiple
   choice grading is also changing in API-015. Coordinate that representation.
 - Add start/resume flow, server-synchronized runner,
