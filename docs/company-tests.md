@@ -4,14 +4,34 @@
 
 The catalog `/tests` has API-backed search/company/difficulty filters, pagination,
 loading/error/retry states and cancellation. `/tests/:id` displays the description
-and links to `/tests/:id/attempt` to recover an existing session. A failed recovery
-never creates a new session. No automatic or replacement start is implemented.
+and inspects the current session before offering a session-bound resume link to
+`/tests/:id/attempt?sessionId=...`. A failed recovery never creates a new session.
+The route refuses to switch silently to a different session.
+
+Explicit start is implemented with confirmation, a fresh session check before
+POST, a double-click latch, and an acknowledgement-bound redirect. Only API-033's
+exact legacy 404/message pair `No active session found` confirms absence; missing
+routes, generic 404s, authentication and network errors all block creation. A
+retry after an ambiguous start response checks for the created session first.
+Replace the legacy text discriminator with a machine-readable code when available.
+
+New starts remain off by default (`COMPANY_TEST_START_ENABLED=false`): turn this
+server-side switch on only after the real API completion checks below pass.
+No deployed setting is changed by this PR. The backend must additionally make
+start atomic/idempotent across devices; a frontend precheck cannot prevent two
+different devices from racing API-033's unconditional session creation.
 
 `TestAttempt` integrates restored answers, question navigation, single/multiple
 choice controls, serialized debounced autosave, retry, the leave guard, manual
 submit confirmation, expiry submission and the returned score/breakdown. The
 transport and shared programming editor are injected. Programming tests cannot
 submit while that editor is absent. No competing editor is introduced.
+
+SPA-019's implementation is now present on `feature/leetcode-394` at `703d19ade`,
+but is not in `next`. Its low-level controlled `CodeEditor` can be reused after
+integration; its draft-owning `CodeEditorPanel` should not own exam session state.
+The current shared editor has no disabled/read-only prop, so its integration
+must also prevent edits during submission and expiry.
 
 `createApi033AttemptTransport` validates the current #144 response formats and
 connects the mounted attempt route to session/questions/save/submit. Its current
@@ -20,9 +40,18 @@ multi-selection answers before a lossy request can occur. The UI-level integrate
 transport tests exercise multiple selections independently of this known backend
 limitation. Do not treat those mocked tests as proof of backend compatibility.
 
-The BFF adds exact GET session/questions, PUT answers and POST submit routes.
-Normal token forwarding and mutation CSRF checks still apply; no wildcard,
-start endpoint or arbitrary test administration endpoint is exposed.
+The BFF adds exact GET session/questions/results, PUT answers and POST start/submit
+routes. Normal token forwarding and mutation CSRF checks still apply; no wildcard
+or arbitrary test administration endpoint is exposed. The start switch is a UI
+release gate, not an authorization boundary; API authentication remains required.
+
+`/tests/results/:submissionId` independently loads the owner-scoped persisted
+result, so refresh/reopening keeps the review. It displays points, percentage,
+70% pass threshold (matching API-033), submission time and each question's answer,
+correct options and awarded points. Nullable grades show pending instead of an
+invented failure. User content is rendered as text. Missing/foreign, signed-out
+and unavailable results are distinct from successful retrieval; no fake result
+replaces an error. Late responses for an old ID are ignored and aborted.
 
 ## Persistence and timing
 
@@ -49,12 +78,12 @@ substitute for server autosave/recovery.
 This ticket remains incomplete and Draft. API-033 #144 at caf9609 and API-015
 #158 at 4949adb were verified as not included in API next (dcbbe9b).
 
-| Requirement                 | Remaining work                                                                                                                                                                                         |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Start to result             | Integrate a safe explicit start flow, SPA-019 editor and persistent result route, then verify against the real API. Current route only resumes existing sessions and shows the returned result inline. |
-| Multiple selection recovery | Unify API-033 selectedOption:string with API-015 selectedOptions:string[] across save/resume/submit.                                                                                                   |
-| Expiry and no answers       | API-033 rejects expired sessions and empty submissions. Server finalization must handle expiry and zero-score completion without relying on browser delivery before the deadline.                      |
-| Programming results         | API-033 awards points only for MCQ. Connect the real grader before promising programming completion.                                                                                                   |
+| Requirement                 | Remaining work                                                                                                                                                                    |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Start to result             | Start, resume and persistent result routes are implemented. Integrate SPA-019's editor, verify the real API flow and then enable new starts.                                      |
+| Multiple selection recovery | Unify API-033 selectedOption:string with API-015 selectedOptions:string[] across save/resume/submit.                                                                              |
+| Expiry and no answers       | API-033 rejects expired sessions and empty submissions. Server finalization must handle expiry and zero-score completion without relying on browser delivery before the deadline. |
+| Programming results         | API-033 awards points only for MCQ. Connect the real grader before promising programming completion.                                                                              |
 
 Evidence: [API-033 controller](https://github.com/Ditmar/api-leetcode/blob/caf9609/src/tests/infraestructure/controller/TestController.ts),
 [submission use case](https://github.com/Ditmar/api-leetcode/blob/caf9609/src/tests/application/submit-test/SubmitTestUseCase.ts),

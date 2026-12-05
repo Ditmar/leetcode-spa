@@ -1,6 +1,7 @@
 ---
 import AppLayout from '../../layouts/AppLayout.astro';
 import { testsService } from '../../services/tests/testsService';
+import CompanyTestStart from '../../ui/components/CompanyTests/CompanyTestStart';
 
 let test;
 let message = '';
@@ -21,7 +22,7 @@ try {
       <p>{test.company?.name ?? 'Independent test'} · {test.difficulty}</p>
       <p>{test.duration} minutes · {test.totalQuestions} questions</p>
       <p class="description">{test.description}</p>
-      <a href={`/tests/${test.id}/attempt`}>Resume test</a>
+      <CompanyTestStart testId={test.id} duration={test.duration} allowStart={process.env.COMPANY_TEST_START_ENABLED === 'true'} client:only="react" />
     </> : <><h1>Company test</h1><p role="alert">{message}</p></>}
   </section>
 </AppLayout>

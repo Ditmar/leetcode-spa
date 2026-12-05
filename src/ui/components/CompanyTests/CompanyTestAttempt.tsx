@@ -5,8 +5,17 @@ import ClientOnlyMuiProvider from '../../../style-library/ClientOnlyMuiProvider'
 
 import TestAttempt from './TestAttempt';
 
-export default function CompanyTestAttempt({ testId }: { testId: string }) {
-  const transport = useMemo(() => createApi033AttemptTransport(testId), [testId]);
+export default function CompanyTestAttempt({
+  testId,
+  sessionId,
+}: {
+  testId: string;
+  sessionId?: string;
+}) {
+  const transport = useMemo(
+    () => createApi033AttemptTransport(testId, sessionId),
+    [testId, sessionId]
+  );
   return (
     <ClientOnlyMuiProvider>
       <TestAttempt transport={transport} />

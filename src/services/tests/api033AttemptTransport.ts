@@ -59,11 +59,15 @@ export function toApi033Answers(answers: AttemptAnswer[]): SessionAnswer[] {
   });
 }
 
-export function createApi033AttemptTransport(testId: string): AttemptTransport {
+export function createApi033AttemptTransport(
+  testId: string,
+  expectedSessionId?: string
+): AttemptTransport {
   const id = uuid.parse(testId);
   return {
     async resume(signal) {
       const session = await testSessionsService.resume(id, { signal });
+      if (expectedSessionId && session.sessionId !== expectedSessionId) incompatible();
       const started = performance.now();
       const response = await apiClient.get<unknown>(
         `/tests/${id}/questions?sessionId=${encodeURIComponent(session.sessionId)}`,

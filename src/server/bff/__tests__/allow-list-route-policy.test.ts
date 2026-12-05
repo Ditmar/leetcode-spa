@@ -21,8 +21,10 @@ describe('AllowListRoutePolicy', () => {
     ['GET', '/tests/11111111-1111-4111-8111-111111111111'],
     ['GET', '/tests/7/session'],
     ['GET', '/tests/7/questions'],
+    ['GET', '/tests/results/7'],
     ['PUT', '/tests/7/answers'],
     ['POST', '/tests/7/submit'],
+    ['POST', '/tests/7/start'],
   ])('allows %s %s', (method, path) => {
     expect(policy.isAllowed(method, path)).toBe(true);
   });
@@ -41,7 +43,9 @@ describe('AllowListRoutePolicy', () => {
     ['POST', '/tests/7/answers'],
     ['GET', '/tests/7/submit'],
     ['POST', '/tests/7/questions'],
-    ['POST', '/tests/7/start'],
+    ['POST', '/tests/results/7'],
+    ['DELETE', '/tests/results/7'],
+    ['PUT', '/tests/7/start'],
     // wrong method / shape / tricks
     ['DELETE', '/problems/1'],
     ['POST', '/problems/1'],

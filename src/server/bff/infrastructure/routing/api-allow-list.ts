@@ -25,8 +25,10 @@ export const API_ALLOW_LIST: readonly AllowedRoute[] = [
   { methods: ['GET'], pattern: '/tests/:id' },
   { methods: ['GET'], pattern: '/tests/:id/session' },
   { methods: ['GET'], pattern: '/tests/:id/questions' },
+  { methods: ['GET'], pattern: '/tests/results/:submissionId' },
   { methods: ['PUT'], pattern: '/tests/:id/answers' },
   { methods: ['POST'], pattern: '/tests/:id/submit' },
+  { methods: ['POST'], pattern: '/tests/:id/start' },
   // Problems (SPA problemsService → API-029)
   { methods: ['GET'], pattern: '/problems' },
   { methods: ['GET'], pattern: '/problems/tags' },

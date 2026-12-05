@@ -76,6 +76,13 @@ describe('API-033 attempt bridge', () => {
     expect(apiClient.get).not.toHaveBeenCalled();
     expect(apiClient.post).not.toHaveBeenCalled();
   });
+  it('refuses switching from a URL-bound session to a different active session', async () => {
+    const bound = createApi033AttemptTransport(testId, questionId);
+    await expect(bound.resume(signal)).rejects.toMatchObject({
+      code: 'INCOMPATIBLE_TEST_CONTRACT',
+    });
+    expect(apiClient.get).not.toHaveBeenCalled();
+  });
   it('saves a single-choice selection with the current exact API format', async () => {
     await transport.save(sessionId, [{ questionId, selectedOptions: ['A'] }], signal);
     expect(testSessionsService.saveAnswers).toHaveBeenCalledWith(

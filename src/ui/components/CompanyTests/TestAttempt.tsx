@@ -220,6 +220,9 @@ export default function TestAttempt({
           {result.breakdown.correct} correct · {result.breakdown.incorrect} incorrect ·{' '}
           {result.breakdown.total} total
         </Typography>
+        <Button href={`/tests/results/${encodeURIComponent(result.submissionId)}`}>
+          View saved result
+        </Button>
         <Button href="/tests">Back to tests</Button>
       </Stack>
     );
