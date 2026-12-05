@@ -33,6 +33,33 @@ integration; its draft-owning `CodeEditorPanel` should not own exam session stat
 The current shared editor has no disabled/read-only prop, so its integration
 must also prevent edits during submission and expiry.
 
+### Prepared editor integration
+
+`createAttemptEditor` adapts the shared controlled editor to the session-owned
+answer state. Language changes retain code; unsupported restored languages are
+not silently replaced. An inert boundary and callback guard prevent both user
+interaction and late edits while submission/expiry locks the answer. Exam code
+is never passed through the shared panel's local-draft storage.
+
+The combined SPA-019 `703d19ade` + SPA-026 `6729d420e` integration was tested in
+an isolated local worktree. Two broken imports in SPA-019's `shared.ts` were
+redirected to the existing user-service types and submission-language constants.
+The actual CodeMirror editor was exercised through edit → autosave → submit;
+the test also verifies that late callbacks cannot alter the submitted snapshot.
+This validates the frontend/editor integration only, not the real grading API.
+The combined typechecks and production build passed. The shared editor bundle
+still triggers Vite's chunk-size warning, and its panel tests retain existing
+React act warnings; those are not being hidden by configuration changes.
+
+`docs/integration/spa019-editor.patch` contains the import fixes, lazy editor
+wiring and the real-editor integration test. It deliberately is not applied to
+this branch: the editor source/dependencies are not yet merged into `next`.
+After SPA-019 is integrated, rebase, inspect the patch against that actual head,
+then run `git apply --check docs/integration/spa019-editor.patch` before applying
+it. If SPA-019 has already fixed the imports, omit those obsolete hunks. Run the
+real-editor test, both typechecks and build again. Keep the start gate off until
+the backend acceptance checks also pass.
+
 `createApi033AttemptTransport` validates the current #144 response formats and
 connects the mounted attempt route to session/questions/save/submit. Its current
 legacy bridge handles single selections only and refuses MULTIPLE questions or
