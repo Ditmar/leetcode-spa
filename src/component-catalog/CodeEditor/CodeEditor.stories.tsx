@@ -1,5 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { CodeEditorPanel } from './CodeEditorPanel';
+
+import type { Meta, StoryObj } from '@storybook/react-vite';
 
 const meta: Meta<typeof CodeEditorPanel> = {
   title: 'Components/CodeEditor',
@@ -24,5 +25,5 @@ export const CppTwoSpaceTabs: Story = {
 };
 
 export const WithRunHandler: Story = {
-  args: { onRun: ({ language, code }) => console.log('run', language, code.length) },
+  args: { onRun: ({ language, code }) => window.alert(`${language}: ${code.length} characters`) },
 };

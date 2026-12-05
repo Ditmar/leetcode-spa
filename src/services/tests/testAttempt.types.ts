@@ -12,6 +12,7 @@ export interface AttemptQuestion {
   starterCode?: string;
 }
 export interface AttemptSession {
+  completed?: AttemptResult;
   id: string;
   questions: AttemptQuestion[];
   answers: AttemptAnswer[];

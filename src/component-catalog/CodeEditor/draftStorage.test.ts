@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { clearDraft, getDraftKey, loadDraft, saveDraft } from './draftStorage';
 
 describe('draftStorage', () => {

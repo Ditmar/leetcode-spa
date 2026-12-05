@@ -7,12 +7,11 @@ import { createSessionClock } from './sessionClock';
 import type { RequestConfig } from '../api/apiClient';
 
 const uuid = z.string().uuid();
-// Exact current API-033 (#144) transport. Reject the incompatible array field
-// from API-015 (#158) until the merged save/submit contracts agree on it.
+// Unified API-033/API-015 session contract uses arrays for every answer.
 const legacyAnswer = z
   .object({
     questionId: uuid,
-    selectedOption: z.string().max(500).optional(),
+    selectedOptions: z.array(z.string().min(1).max(500)).max(100).default([]),
     code: z.string().max(50000).optional(),
     language: z.string().max(50).optional(),
   })
@@ -24,6 +23,7 @@ const sessionSchema = z
     startedAt: z.string().datetime({ offset: true }),
     expiresAt: z.string().datetime({ offset: true }),
     remainingTime: z.number().int().nonnegative(),
+    completedSubmissionId: uuid.optional(),
     answers: z.array(legacyAnswer).max(100),
   })
   .refine((session) => Date.parse(session.expiresAt) > Date.parse(session.startedAt));
@@ -42,8 +42,8 @@ function badResponse(): never {
 }
 
 export const testSessionsService = {
-  async resume(testId: string, config?: RequestConfig) {
-    const path = `/tests/${validateId(testId)}/session`;
+  async resume(testId: string, config?: RequestConfig, expectedSessionId?: string) {
+    const path = `/tests/${validateId(testId)}/session${expectedSessionId ? `?sessionId=${validateId(expectedSessionId)}` : ''}`;
     const started = performance.now();
     // Every error, including 404, propagates. A missing endpoint or failed
     // resume must never trigger an automatic POST /start replacement session.

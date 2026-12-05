@@ -62,6 +62,10 @@ export default function TestAttempt({
       .resume(controller.signal)
       .then((loaded) => {
         if (controller.signal.aborted) return;
+        if (loaded.completed) {
+          setResult(loaded.completed);
+          return;
+        }
         if (
           !loaded.questions.length ||
           loaded.questions.length > 100 ||
@@ -106,6 +110,10 @@ export default function TestAttempt({
             setError(
               'The server returned another session. Your current answers have been retained.'
             );
+            return;
+          }
+          if (fresh.completed) {
+            setResult(fresh.completed);
             return;
           }
           // Refresh timing only: a stale server answer must never overwrite local edits.

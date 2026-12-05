@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { apiClient } from '../api/apiClient';
 
 import { createSessionClock } from './sessionClock';
+import { testResultsService } from './testResultsService';
 import { testSessionsService } from './testSessionsService';
 
 import type { AttemptAnswer, AttemptTransport } from './testAttempt.types';
@@ -48,14 +49,16 @@ function incompatible(): never {
   };
 }
 
-/** Bridge for API-033 #144 only. Never encode a multiple answer as a string. */
+/** Unified API-033/API-015 transport; selections remain arrays end to end. */
 export function toApi033Answers(answers: AttemptAnswer[]): SessionAnswer[] {
   return answers.map((answer) => {
-    if (answer.selectedOptions && (answer.selectedOptions.length > 1 || answer.code !== undefined))
-      incompatible();
-    return answer.selectedOptions
-      ? { questionId: answer.questionId, selectedOption: answer.selectedOptions[0] ?? '' }
-      : { questionId: answer.questionId, code: answer.code, language: answer.language };
+    if (answer.selectedOptions?.length && answer.code !== undefined) incompatible();
+    return {
+      questionId: answer.questionId,
+      selectedOptions: answer.selectedOptions ?? [],
+      code: answer.code,
+      language: answer.language,
+    };
   });
 }
 
@@ -66,8 +69,31 @@ export function createApi033AttemptTransport(
   const id = uuid.parse(testId);
   return {
     async resume(signal) {
-      const session = await testSessionsService.resume(id, { signal });
+      const session = await testSessionsService.resume(id, { signal }, expectedSessionId);
       if (expectedSessionId && session.sessionId !== expectedSessionId) incompatible();
+      if (session.completedSubmissionId) {
+        const result = await testResultsService.get(session.completedSubmissionId, { signal });
+        const percentage = result.maxScore > 0 ? (result.score / result.maxScore) * 100 : 0;
+        const correct = result.questions.filter((question) => question.answer?.isCorrect).length;
+        return {
+          id: session.sessionId,
+          questions: [],
+          answers: [],
+          remainingSeconds: () => 0,
+          completed: {
+            submissionId: result.submissionId,
+            score: result.score,
+            maxScore: result.maxScore,
+            percentage,
+            passed: percentage >= 70,
+            breakdown: {
+              correct,
+              incorrect: result.questions.length - correct,
+              total: result.questions.length,
+            },
+          },
+        };
+      }
       const started = performance.now();
       const response = await apiClient.get<unknown>(
         `/tests/${id}/questions?sessionId=${encodeURIComponent(session.sessionId)}`,
@@ -80,17 +106,16 @@ export function createApi033AttemptTransport(
       if (
         data.sessionId !== session.sessionId ||
         data.testId !== id ||
-        data.expiresAt !== session.expiresAt ||
+        Date.parse(data.expiresAt) !== Date.parse(session.expiresAt) ||
         data.totalQuestions !== data.questions.length ||
         new Set(data.questions.map((q) => q.id)).size !== data.questions.length
       )
         incompatible();
-      // #144 cannot save MULTIPLE answers. Fail before presenting a lossy attempt.
-      if (data.questions.some((q) => q.selectionMode === 'MULTIPLE')) incompatible();
       for (const question of data.questions) {
         if (
           question.type === 'MCQ' &&
-          (!question.options?.length ||
+          (!question.selectionMode ||
+            !question.options?.length ||
             new Set(question.options.map((o) => o.id)).size !== question.options.length)
         )
           incompatible();
@@ -100,15 +125,20 @@ export function createApi033AttemptTransport(
         questions: data.questions.map((q) => ({
           id: q.id,
           prompt: q.text,
-          type: q.type === 'PROGRAMMING' ? ('programming' as const) : ('single' as const),
+          type:
+            q.type === 'PROGRAMMING'
+              ? ('programming' as const)
+              : q.selectionMode === 'MULTIPLE'
+                ? ('multiple' as const)
+                : ('single' as const),
           options: (q.options ?? []).map((o) => ({ id: o.id, label: o.text })),
           starterCode: q.programmingData?.starterCode ?? undefined,
         })),
         answers: session.answers.map((a) => ({
           questionId: a.questionId,
-          ...(a.selectedOption !== undefined
-            ? { selectedOptions: a.selectedOption ? [a.selectedOption] : [] }
-            : { code: a.code, language: a.language }),
+          selectedOptions: a.selectedOptions,
+          code: a.code,
+          language: a.language,
         })),
         remainingSeconds: createSessionClock(data.remainingTime, started, received),
       };
@@ -124,7 +154,7 @@ export function createApi033AttemptTransport(
           z
             .object({
               questionId: uuid,
-              selectedOption: z.string().max(500).optional(),
+              selectedOptions: z.array(z.string().min(1).max(500)).max(100),
               code: z.string().max(50000).optional(),
               language: z.string().max(50).optional(),
             })

@@ -48,6 +48,23 @@ function makeTransport(): AttemptTransport {
 }
 
 describe('integrated test attempt', () => {
+  it('reopens the result after the server finalized an expired session', async () => {
+    const transport = makeTransport();
+    vi.mocked(transport.resume).mockResolvedValue({
+      id: 'same-session',
+      completed: result,
+      questions: [],
+      answers: [],
+      remainingSeconds: () => 0,
+    });
+    render(<TestAttempt transport={transport} />);
+    expect(await screen.findByRole('heading', { name: 'Test result' })).toBeInTheDocument();
+    expect(transport.submit).not.toHaveBeenCalled();
+    expect(screen.getByRole('link', { name: 'View saved result' })).toHaveAttribute(
+      'href',
+      '/tests/results/result'
+    );
+  });
   it('recovers answers, navigates, saves multiple choices, confirms and displays the real returned result', async () => {
     const transport = makeTransport();
     const user = userEvent.setup();

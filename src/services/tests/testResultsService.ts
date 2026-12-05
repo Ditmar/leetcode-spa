@@ -16,7 +16,7 @@ const question = z.object({
   correctAnswer: z.array(z.string()).max(100).optional(),
   answer: z
     .object({
-      selectedOption: z.string().nullable(),
+      selectedOptions: z.array(z.string()).max(100),
       code: z.string().nullable(),
       language: z.string().nullable(),
       isCorrect: z.boolean().nullable(),

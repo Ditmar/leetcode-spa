@@ -95,9 +95,10 @@ export function CompanyTestResultContent({ submissionId }: { submissionId: strin
             <>
               <Typography>
                 Your answer:{' '}
-                {q.answer?.selectedOption
-                  ? (q.options?.find((o) => o.id === q.answer?.selectedOption)?.text ??
-                    q.answer.selectedOption)
+                {q.answer?.selectedOptions.length
+                  ? q.answer.selectedOptions
+                      .map((id) => q.options?.find((o) => o.id === id)?.text ?? id)
+                      .join(', ')
                   : 'No answer'}
               </Typography>
               <Typography>

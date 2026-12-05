@@ -20,7 +20,13 @@ const questionResponse = {
   remainingTime: 60,
   totalQuestions: 1,
   questions: [
-    { id: questionId, type: 'MCQ', text: 'Pick one', options: [{ id: 'A', text: 'Alpha' }] },
+    {
+      id: questionId,
+      type: 'MCQ',
+      selectionMode: 'SINGLE',
+      text: 'Pick one',
+      options: [{ id: 'A', text: 'Alpha' }],
+    },
   ],
 };
 const transport = createApi033AttemptTransport(testId);
@@ -34,7 +40,7 @@ describe('API-033 attempt bridge', () => {
       startedAt: '2026-12-04T11:00:00Z',
       remainingTime: 60,
       remainingSeconds: () => 60,
-      answers: [{ questionId, selectedOption: 'A' }],
+      answers: [{ questionId, selectedOptions: ['A'] }],
     });
   });
   it('recovers the same session and maps public questions and stored answers', async () => {
@@ -52,7 +58,52 @@ describe('API-033 attempt bridge', () => {
       { signal }
     );
   });
-  it('refuses mismatched sessions and unsupported multiple-choice contracts before editing', async () => {
+  it('reopens a finalized session from the persisted result without fetching editable questions', async () => {
+    vi.mocked(testSessionsService.resume).mockResolvedValue({
+      sessionId,
+      expiresAt,
+      startedAt: '2026-12-04T11:00:00Z',
+      remainingTime: 0,
+      remainingSeconds: () => 0,
+      answers: [],
+      completedSubmissionId: questionId,
+    });
+    vi.mocked(apiClient.get).mockResolvedValue({
+      data: {
+        submissionId: questionId,
+        test: { id: testId, name: 'Saved exam' },
+        score: 1,
+        maxScore: 1,
+        submittedAt: '2026-12-04T12:00:00Z',
+        questions: [
+          {
+            id: questionId,
+            type: 'MCQ',
+            text: 'Pick one',
+            points: 1,
+            answer: {
+              selectedOptions: ['A'],
+              code: null,
+              language: null,
+              isCorrect: true,
+              points: 1,
+            },
+          },
+        ],
+      },
+    });
+    expect((await transport.resume(signal)).completed).toMatchObject({
+      submissionId: questionId,
+      score: 1,
+      passed: true,
+      breakdown: { correct: 1, incorrect: 0, total: 1 },
+    });
+    expect(apiClient.get).toHaveBeenCalledExactlyOnceWith(`/tests/results/${questionId}`, {
+      signal,
+    });
+    expect(apiClient.post).not.toHaveBeenCalled();
+  });
+  it('refuses mismatched sessions and preserves multiple selections', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({
       data: { ...questionResponse, sessionId: testId },
     });
@@ -65,10 +116,10 @@ describe('API-033 attempt bridge', () => {
         questions: [{ ...questionResponse.questions[0], selectionMode: 'MULTIPLE' }],
       },
     });
-    await expect(transport.resume(signal)).rejects.toMatchObject({
-      code: 'INCOMPATIBLE_TEST_CONTRACT',
-    });
-    expect(() => toApi033Answers([{ questionId, selectedOptions: ['A', 'B'] }])).toThrow();
+    expect((await transport.resume(signal)).questions[0].type).toBe('multiple');
+    expect(
+      toApi033Answers([{ questionId, selectedOptions: ['A', 'B'] }])[0].selectedOptions
+    ).toEqual(['A', 'B']);
   });
   it('propagates recovery failure without trying to fetch questions or start another session', async () => {
     vi.mocked(testSessionsService.resume).mockRejectedValue({ status: 404 });
@@ -88,7 +139,7 @@ describe('API-033 attempt bridge', () => {
     expect(testSessionsService.saveAnswers).toHaveBeenCalledWith(
       testId,
       sessionId,
-      [{ questionId, selectedOption: 'A' }],
+      [{ questionId, selectedOptions: ['A'] }],
       { signal }
     );
   });

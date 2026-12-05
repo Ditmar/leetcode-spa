@@ -4,7 +4,9 @@ import { EditorState, Prec } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import CodeMirror from '@uiw/react-codemirror';
 import { useEffect, useMemo, useRef } from 'react';
+
 import { LANGUAGE_EXTENSIONS } from './languageExtensions';
+
 import type { SupportedLanguage } from './shared';
 
 export interface CodeEditorProps {

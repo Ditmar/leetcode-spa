@@ -13,7 +13,7 @@ const session = {
   startedAt: '2026-12-03T12:00:00Z',
   expiresAt: '2026-12-03T13:00:00Z',
   remainingTime: 120,
-  answers: [{ questionId, selectedOption: 'A' }],
+  answers: [{ questionId, selectedOptions: ['A'] }],
 };
 
 describe('API-033 session transport', () => {
@@ -36,17 +36,23 @@ describe('API-033 session transport', () => {
       expect(apiClient.post).not.toHaveBeenCalled();
     }
   );
-  it('rejects incompatible selectedOptions instead of silently losing selections', async () => {
+  it('preserves multiple selections across recovery and autosave', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({
       data: { ...session, answers: [{ questionId, selectedOptions: ['A', 'B'] }] },
     });
-    await expect(testSessionsService.resume(testId)).rejects.toMatchObject({ status: 502 });
-    await expect(
-      testSessionsService.saveAnswers(testId, sessionId, [
-        { questionId, selectedOptions: ['A', 'B'] },
-      ] as never)
-    ).rejects.toMatchObject({ status: 400 });
-    expect(apiClient.put).not.toHaveBeenCalled();
+    expect((await testSessionsService.resume(testId)).answers[0].selectedOptions).toEqual([
+      'A',
+      'B',
+    ]);
+    vi.mocked(apiClient.put).mockResolvedValue({ data: { sessionId, saved: 1 } });
+    await testSessionsService.saveAnswers(testId, sessionId, [
+      { questionId, selectedOptions: ['A', 'B'] },
+    ]);
+    expect(apiClient.put).toHaveBeenCalledWith(
+      `/tests/${testId}/answers`,
+      { sessionId, answers: [{ questionId, selectedOptions: ['A', 'B'] }] },
+      undefined
+    );
   });
   it('requires the correct saved-session acknowledgement before discarding queued work', async () => {
     vi.mocked(apiClient.put).mockResolvedValue({ data: { sessionId, saved: 1 } });

@@ -25,7 +25,7 @@ const result: TestResult = {
       points: 2,
       options: [{ id: 'A', text: 'Alpha' }],
       correctAnswer: ['A'],
-      answer: { selectedOption: 'A', code: null, language: null, isCorrect: true, points: 2 },
+      answer: { selectedOptions: ['A'], code: null, language: null, isCorrect: true, points: 2 },
     },
   ],
 };
