@@ -1,9 +1,24 @@
-import { useMemo } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 
 import { createApi033AttemptTransport } from '../../../services/tests/api033AttemptTransport';
 import ClientOnlyMuiProvider from '../../../style-library/ClientOnlyMuiProvider';
 
+import { createAttemptEditor } from './createAttemptEditor';
 import TestAttempt from './TestAttempt';
+
+import type { AttemptEditorProps } from '../../../services/tests/testAttempt.types';
+
+const SharedEditor = lazy(() =>
+  import('../../../component-catalog/CodeEditor/CodeEditor').then((module) => ({
+    default: module.CodeEditor,
+  }))
+);
+const ControlledEditor = createAttemptEditor(SharedEditor);
+const AttemptEditor = (props: AttemptEditorProps) => (
+  <Suspense fallback={<p role="status">Loading programming editor…</p>}>
+    <ControlledEditor {...props} />
+  </Suspense>
+);
 
 export default function CompanyTestAttempt({
   testId,
@@ -18,7 +33,7 @@ export default function CompanyTestAttempt({
   );
   return (
     <ClientOnlyMuiProvider>
-      <TestAttempt transport={transport} />
+      <TestAttempt transport={transport} Editor={AttemptEditor} />
     </ClientOnlyMuiProvider>
   );
 }
