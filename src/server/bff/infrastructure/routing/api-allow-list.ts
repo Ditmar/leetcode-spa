@@ -9,8 +9,8 @@
  *
  * Source of truth: the "SPA service to API mapping" table of ADR-003 (X-003).
  * `/users/:id/stats` is NOT allowed: ADR-003 removes it from the contract.
- * `/courses/*` and `/tests/*` are NOT allowed: they are not in the ADR-003 mapping
- * table (review of PR #444). Add them only after an explicit team decision.
+ * `/courses/*` remains outside the ADR-003 mapping. SPA-026 adds exact test
+ * session routes; the normal token forwarding and mutation CSRF checks apply.
  *
  * When the API adds an endpoint the SPA needs, add one line here (and a test).
  */
@@ -20,6 +20,15 @@ export interface AllowedRoute {
 }
 
 export const API_ALLOW_LIST: readonly AllowedRoute[] = [
+  // Company tests (SPA-026): catalog and owner-scoped active session only.
+  { methods: ['GET'], pattern: '/tests' },
+  { methods: ['GET'], pattern: '/tests/:id' },
+  { methods: ['GET'], pattern: '/tests/:id/session' },
+  { methods: ['GET'], pattern: '/tests/:id/questions' },
+  { methods: ['GET'], pattern: '/tests/results/:submissionId' },
+  { methods: ['PUT'], pattern: '/tests/:id/answers' },
+  { methods: ['POST'], pattern: '/tests/:id/submit' },
+  { methods: ['POST'], pattern: '/tests/:id/start' },
   // Problems (SPA problemsService → API-029)
   { methods: ['GET'], pattern: '/problems' },
   { methods: ['GET'], pattern: '/problems/tags' },
