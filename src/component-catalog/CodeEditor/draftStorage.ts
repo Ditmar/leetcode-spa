@@ -29,5 +29,7 @@ export const saveDraft = (
 export const clearDraft = (problemId: string, language: SupportedLanguage): void => {
   try {
     window.localStorage.removeItem(getDraftKey(problemId, language));
-  } catch {}
+  } catch {
+    // Storage may be unavailable; clearing a local draft is best effort.
+  }
 };

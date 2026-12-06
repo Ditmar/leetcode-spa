@@ -1,6 +1,6 @@
-import type { SupportedLanguage, UserPreferences } from '../../types/user';
+import type { SupportedLanguage, UserPreferences } from '../../services/user/userService.types';
 
-export { ALLOWED_LANGUAGES } from '../../constants/languages';
+export { ALLOWED_LANGUAGES } from '../../services/submissions/submissionsService.constants';
 export type { SupportedLanguage, UserPreferences };
 
 export type EditorPreferences = Pick<

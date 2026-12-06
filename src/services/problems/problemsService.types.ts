@@ -3,7 +3,10 @@ export type ProblemDifficulty = 'Easy' | 'Medium' | 'Hard';
 export type ProblemStatus = 'solved' | 'attempted' | 'unsolved';
 
 export interface Problem {
-  id: number;
+  id: string;
+  number?: number;
+  slug?: string;
+  acceptanceRate?: number;
   title: string;
   difficulty: ProblemDifficulty;
   tags: string[];
@@ -14,7 +17,7 @@ export type ProblemExample =
   | string
   | {
       input: string;
-      output: string;
+      output?: string;
       explanation?: string;
     };
 
@@ -23,6 +26,8 @@ export interface ProblemDetail extends Problem {
   examples: ProblemExample[];
   constraints: string[];
   starterCode?: string;
+  functionName?: string | null;
+  starterCodes?: { language: string; code: string }[];
   acceptance?: number;
 }
 

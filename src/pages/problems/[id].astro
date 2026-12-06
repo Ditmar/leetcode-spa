@@ -15,7 +15,7 @@ Astro.response.status = result.status;
 
 const pageTitle =
   result.kind === 'ok'
-    ? `${result.problem.id}. ${result.problem.title} | LeetCode SPA`
+    ? `${result.problem.number ?? result.problem.id}. ${result.problem.title} | LeetCode SPA`
     : result.kind === 'not-found'
       ? 'Problem not found | LeetCode SPA'
       : 'Could not load problem | LeetCode SPA';

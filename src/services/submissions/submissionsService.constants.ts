@@ -18,9 +18,9 @@ export const MAX_POLLING_INTERVAL_MS = getEnvNumber(
 
 export const MAX_POLL_ATTEMPTS = getEnvNumber(import.meta.env.VITE_MAX_POLL_ATTEMPTS, 20);
 
-export const MAX_CODE_SIZE_BYTES = getEnvNumber(
-  import.meta.env.VITE_MAX_CODE_SIZE_BYTES,
-  64 * 1024
+export const MAX_CODE_SIZE_BYTES = Math.min(
+  20_000,
+  getEnvNumber(import.meta.env.VITE_MAX_CODE_SIZE_BYTES, 20_000)
 );
 
 export const ALLOWED_LANGUAGES = ['javascript', 'python', 'java', 'cpp'] as const;
@@ -28,6 +28,7 @@ export const ALLOWED_LANGUAGES = ['javascript', 'python', 'java', 'cpp'] as cons
 export type AllowedLanguage = (typeof ALLOWED_LANGUAGES)[number];
 
 export enum ExecutionStatus {
+  SYSTEM_ERROR = 'system_error',
   ACCEPTED = 'accepted',
   WRONG_ANSWER = 'wrong_answer',
   TIME_LIMIT_EXCEEDED = 'time_limit_exceeded',

@@ -7,7 +7,10 @@ import type { ApiError, ApiResponse, RequestConfig } from './apiClient.types';
 const isServer = typeof window === 'undefined';
 
 const API_BASE_URL = isServer
-  ? `${(process.env.API_BASE_URL || 'http://localhost:3000').replace(/\/$/, '')}/api`
+  ? `${(process.env.API_BASE_URL || 'http://localhost:3000')
+      .trim()
+      .replace(/\/+$/, '')
+      .replace(/\/api$/, '')}/api`
   : '/api';
 const DEFAULT_TIMEOUT_MS = 15_000;
 

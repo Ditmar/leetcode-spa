@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 import { apiClient } from '../api/apiClient';
 
 import {
@@ -22,6 +24,41 @@ import type {
   SubmitPayload,
 } from './submissionsService.types';
 
+const executionSchema = z.object({
+  status: z.nativeEnum(ExecutionStatus),
+  runtime: z.number().nonnegative().optional(),
+  memory: z.number().nonnegative().optional(),
+  testResults: z.array(
+    z.union([
+      z
+        .object({
+          passed: z.boolean(),
+          input: z.string(),
+          expectedOutput: z.string(),
+          actualOutput: z.string(),
+          stdout: z.string().optional(),
+          runtime: z.number().nonnegative().optional(),
+        })
+        .strict(),
+      z.object({ passed: z.boolean() }).strict(),
+    ])
+  ),
+  stderr: z.string().optional(),
+  stdout: z.string().optional(),
+});
+const submissionSchema = executionSchema.extend({
+  id: z.string().uuid(),
+  problemId: z.string().uuid(),
+  language: z.enum(ALLOWED_LANGUAGES),
+  code: z.string(),
+  submittedAt: z.string().datetime(),
+  totalTests: z.number().int().nonnegative(),
+  passedTests: z.number().int().nonnegative(),
+});
+function validateId(id: string): string {
+  return z.string().uuid().parse(id);
+}
+
 function isApiErrorLike(
   error: unknown
 ): error is { status: number; code?: string; message?: string } {
@@ -34,6 +71,12 @@ function isApiErrorLike(
 }
 
 function handleSubmissionError(error: unknown): never {
+  if (error instanceof z.ZodError)
+    throw new SubmissionServiceError(
+      502,
+      'INVALID_RESPONSE',
+      'The execution service returned an invalid response. Please try again later.'
+    );
   if (error instanceof SubmissionServiceError) {
     throw error;
   }
@@ -141,7 +184,7 @@ function sanitizeCode(code: string): string {
     throw new SubmissionServiceError(
       400,
       'CODE_TOO_LARGE',
-      'Code exceeds maximum allowed size of 64 KB'
+      'Code exceeds maximum allowed size of 20,000 bytes'
     );
   }
 
@@ -152,7 +195,12 @@ function isQueuedResponse(data: unknown): data is QueuedSubmissionResponse {
   if (!data || typeof data !== 'object') {
     return false;
   }
-  return 'submissionId' in data && 'status' in data;
+  return z
+    .object({
+      submissionId: z.string().uuid(),
+      status: z.enum([ExecutionStatus.PENDING, ExecutionStatus.RUNNING]),
+    })
+    .safeParse(data).success;
 }
 
 function submissionToExecutionResult(submission: Submission): ExecutionResult {
@@ -167,13 +215,14 @@ function submissionToExecutionResult(submission: Submission): ExecutionResult {
 }
 
 async function pollSubmission(submissionId: string, signal?: AbortSignal): Promise<Submission> {
+  validateId(submissionId);
   for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt += 1) {
     if (signal?.aborted) {
       throw new SubmissionServiceError(0, 'ABORTED', 'Request was aborted');
     }
 
     const response = await apiClient.get<Submission>(`/submissions/${submissionId}`, { signal });
-    const submission = response.data;
+    const submission = submissionSchema.parse(response.data);
 
     const isFinished =
       submission.status !== ExecutionStatus.PENDING &&
@@ -220,13 +269,19 @@ function buildQueryParams(filters?: SubmissionFilters): string {
 }
 
 export const submissionsService = {
-  async run(payload: RunPayload, signal?: AbortSignal): Promise<ExecutionResult> {
+  waitForResult: pollSubmission,
+  async run(
+    payload: RunPayload,
+    signal?: AbortSignal,
+    onQueued?: (id: string) => void
+  ): Promise<ExecutionResult> {
     try {
       validateLanguage(payload.language);
 
       const sanitizedCode = sanitizeCode(payload.code);
       const sanitizedPayload: RunPayload = {
-        ...payload,
+        problemId: validateId(payload.problemId),
+        language: payload.language,
         code: sanitizedCode,
       };
 
@@ -239,23 +294,29 @@ export const submissionsService = {
       const data = response.data;
 
       if (isQueuedResponse(data)) {
+        onQueued?.(data.submissionId);
         const submission = await pollSubmission(data.submissionId, signal);
         return submissionToExecutionResult(submission);
       }
 
-      return data;
+      return executionSchema.parse(data);
     } catch (error) {
       return handleSubmissionError(error);
     }
   },
 
-  async submit(payload: SubmitPayload, signal?: AbortSignal): Promise<Submission> {
+  async submit(
+    payload: SubmitPayload,
+    signal?: AbortSignal,
+    onQueued?: (id: string) => void
+  ): Promise<Submission> {
     try {
       validateLanguage(payload.language);
 
       const sanitizedCode = sanitizeCode(payload.code);
       const sanitizedPayload: SubmitPayload = {
-        ...payload,
+        problemId: validateId(payload.problemId),
+        language: payload.language,
         code: sanitizedCode,
       };
 
@@ -268,10 +329,11 @@ export const submissionsService = {
       const data = response.data;
 
       if (isQueuedResponse(data)) {
+        onQueued?.(data.submissionId);
         return await pollSubmission(data.submissionId, signal);
       }
 
-      return data;
+      return submissionSchema.parse(data);
     } catch (error) {
       return handleSubmissionError(error);
     }
@@ -288,7 +350,15 @@ export const submissionsService = {
         signal,
       });
 
-      return response.data;
+      return z
+        .object({
+          items: z.array(submissionSchema),
+          page: z.number(),
+          limit: z.number(),
+          total: z.number(),
+          totalPages: z.number(),
+        })
+        .parse(response.data);
     } catch (error) {
       return handleSubmissionError(error);
     }
@@ -296,9 +366,11 @@ export const submissionsService = {
 
   async getById(id: string, signal?: AbortSignal): Promise<Submission> {
     try {
-      const response = await apiClient.get<Submission>(`/submissions/${id}`, { signal });
+      const response = await apiClient.get<Submission>(`/submissions/${validateId(id)}`, {
+        signal,
+      });
 
-      return response.data;
+      return submissionSchema.parse(response.data);
     } catch (error) {
       return handleSubmissionError(error);
     }

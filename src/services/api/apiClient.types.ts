@@ -1,6 +1,10 @@
 export interface ApiResponse<T> {
   data: T;
   meta?: {
+    page?: number;
+    pageSize?: number;
+    total?: number;
+    totalPages?: number;
     totalCount?: number;
     pageCount?: number;
     currentPage?: number;

@@ -1,250 +1,92 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { apiClient } from '../api/apiClient';
+
 import { problemsService } from './problemsService';
 
-import type { ProblemDetail, ProblemListResponse, ProblemStats } from './problemsService.types';
+vi.mock('../api/apiClient', () => ({ apiClient: { get: vi.fn() } }));
+const id = '00000000-0000-4000-8000-000000000001';
+const summary = {
+  id,
+  number: 7,
+  slug: 'two-sum',
+  title: 'Two Sum',
+  difficulty: 'easy',
+  tags: ['Array'],
+  status: 'unsolved',
+  acceptanceRate: 50,
+};
+const meta = { page: 1, pageSize: 20, total: 1, totalPages: 1 };
 
-vi.mock('../api/apiClient', () => ({
-  apiClient: {
-    get: vi.fn(),
-  },
-}));
-
-const { apiClient } = await import('../api/apiClient');
-
-describe('problemsService', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+describe('problemsService canonical API-029 contract', () => {
+  beforeEach(() => vi.resetAllMocks());
+  it('reads the actual list envelope and normalizes difficulty without replacing UUIDs', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: [summary], meta });
+    const value = await problemsService.getProblems();
+    expect(value).toEqual({ data: [{ ...summary, difficulty: 'Easy' }], meta });
+    expect(apiClient.get).toHaveBeenCalledWith('/problems?page=1&pageSize=20', undefined);
   });
-
-  describe('buildQueryString (via getProblems)', () => {
-    it('should use default page=1 and pageSize=20 when no filters are provided', async () => {
-      const mockResponse: ProblemListResponse = {
-        data: [],
-        meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 },
-      };
-
-      vi.mocked(apiClient.get).mockResolvedValue(mockResponse as never);
-
-      await problemsService.getProblems();
-
-      expect(apiClient.get).toHaveBeenCalledWith('/problems?page=1&pageSize=20', undefined);
+  it('encodes filters and clamps pagination', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: [], meta });
+    await problemsService.getProblems({
+      search: 'a & b',
+      difficulty: 'Hard',
+      status: 'solved',
+      tag: 'Hash Table',
+      page: -5,
+      pageSize: 999,
     });
-
-    it('should clamp page to minimum 1 when an invalid value is passed', async () => {
-      const mockResponse: ProblemListResponse = {
-        data: [],
-        meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 },
-      };
-
-      vi.mocked(apiClient.get).mockResolvedValue(mockResponse as never);
-
-      await problemsService.getProblems({ page: -5 });
-
-      expect(apiClient.get).toHaveBeenCalledWith(expect.stringContaining('page=1'), undefined);
-    });
-
-    it('should clamp pageSize to maximum 100 when an out-of-range value is passed', async () => {
-      const mockResponse: ProblemListResponse = {
-        data: [],
-        meta: { page: 1, pageSize: 100, total: 0, totalPages: 0 },
-      };
-
-      vi.mocked(apiClient.get).mockResolvedValue(mockResponse as never);
-
-      await problemsService.getProblems({ pageSize: 9999 });
-
-      expect(apiClient.get).toHaveBeenCalledWith(
-        expect.stringContaining('pageSize=100'),
-        undefined
-      );
-    });
+    expect(apiClient.get).toHaveBeenCalledWith(
+      '/problems?search=a+%26+b&difficulty=hard&status=solved&tag=Hash+Table&page=1&pageSize=100',
+      undefined
+    );
   });
-
-  describe('getProblems', () => {
-    it('should fetch problems with default pagination params', async () => {
-      const mockResponse: ProblemListResponse = {
-        data: [],
-        meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 },
-      };
-
-      vi.mocked(apiClient.get).mockResolvedValue(mockResponse as never);
-
-      await problemsService.getProblems();
-
-      expect(apiClient.get).toHaveBeenCalledWith('/problems?page=1&pageSize=20', undefined);
-    });
-
-    it('should build query string with all filters', async () => {
-      const mockResponse: ProblemListResponse = {
-        data: [],
-        meta: { page: 2, pageSize: 10, total: 1, totalPages: 1 },
-      };
-
-      vi.mocked(apiClient.get).mockResolvedValue(mockResponse as never);
-
-      await problemsService.getProblems({
-        search: 'tree',
-        difficulty: 'Easy',
-        status: 'solved',
-        tag: 'array',
-        page: 2,
-        pageSize: 10,
-      });
-
-      expect(apiClient.get).toHaveBeenCalledWith(
-        '/problems?search=tree&difficulty=Easy&status=solved&tag=array&page=2&pageSize=10',
-        undefined
-      );
-    });
-
-    it('should forward request config (server auth header)', async () => {
-      const mockResponse: ProblemListResponse = {
-        data: [],
-        meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 },
-      };
-
-      vi.mocked(apiClient.get).mockResolvedValue(mockResponse as never);
-
-      const config = { headers: { Authorization: 'Bearer test-token' } };
-
-      await problemsService.getProblems({}, config);
-
-      expect(apiClient.get).toHaveBeenCalledWith('/problems?page=1&pageSize=20', config);
-    });
-
-    it('should preserve data and meta when apiClient returns the real ADR-003 envelope', async () => {
-      const realApiBody: ProblemListResponse = {
-        data: [
-          {
-            id: 1,
-            title: 'Two Sum',
-            difficulty: 'Easy',
-            tags: ['Array'],
-          },
-        ],
-        meta: { page: 1, pageSize: 1, total: 42, totalPages: 42 },
-      };
-
-      vi.mocked(apiClient.get).mockResolvedValue(realApiBody as never);
-
-      const result = await problemsService.getProblems({ page: 1, pageSize: 1 });
-
-      expect(result).toEqual(realApiBody);
-    });
+  it('normalizes JSON examples and starters without inventing a public expected answer', async () => {
+    const detail = {
+      ...summary,
+      description: 'Find indices',
+      constraints: ['n >= 2'],
+      functionName: 'twoSum',
+      examples: [{ id, input: [[2, 7], 9], explanation: null, order: 1 }],
+      starterCodes: [{ language: 'javascript', code: 'function twoSum() {}' }],
+    };
+    vi.mocked(apiClient.get).mockResolvedValue({ data: detail });
+    const value = await problemsService.getProblemById(id);
+    expect(value.examples).toEqual([{ input: '[[2,7],9]', explanation: undefined }]);
+    expect(value.starterCodes).toEqual(detail.starterCodes);
+    expect(value).not.toHaveProperty('expectedOutput');
+    expect(value.number).toBe(7);
+    expect(apiClient.get).toHaveBeenCalledWith(`/problems/${id}`, undefined);
   });
-
-  describe('getProblemById', () => {
-    it('should return a problem when found', async () => {
-      const mockProblem: ProblemDetail = {
-        id: 1,
-        title: 'Two Sum',
-        difficulty: 'Easy',
-        tags: ['Array', 'Hash Table'],
-        description: 'Find two numbers that add up to target.',
-        examples: ['Input: [2,7,11,15], target=9'],
-        constraints: ['Only one valid answer exists.'],
-        starterCode: 'function twoSum() {}',
-      };
-
-      vi.mocked(apiClient.get).mockResolvedValue({ data: mockProblem });
-
-      const result = await problemsService.getProblemById(1);
-
-      expect(apiClient.get).toHaveBeenCalledWith('/problems/1', undefined);
-      expect(result).toEqual(mockProblem);
-    });
-
-    it('should throw ApiError with status 404 when problem is not found', async () => {
-      const apiError = {
-        status: 404,
-        code: 'NOT_FOUND',
-        message: 'Problem not found',
-      };
-
-      vi.mocked(apiClient.get).mockRejectedValue(apiError);
-
-      await expect(problemsService.getProblemById(999)).rejects.toMatchObject({
-        status: 404,
-        code: 'NOT_FOUND',
-      });
-    });
+  it('rejects invalid IDs without requesting an endpoint', async () => {
+    await expect(problemsService.getProblemById('7')).rejects.toThrow();
+    expect(apiClient.get).not.toHaveBeenCalled();
   });
-
-  describe('getTags', () => {
-    it('should return deduplicated and sorted tags', async () => {
-      vi.mocked(apiClient.get).mockResolvedValue({
-        data: ['Tree', 'Array', 'Tree', 'Graph'],
-      });
-
-      const result = await problemsService.getTags();
-
-      expect(apiClient.get).toHaveBeenCalledWith('/problems/tags', undefined);
-      expect(result).toEqual(['Array', 'Graph', 'Tree']);
-    });
-
-    it('should return an empty array when no tags are returned', async () => {
-      vi.mocked(apiClient.get).mockResolvedValue({ data: [] });
-
-      const result = await problemsService.getTags();
-
-      expect(result).toEqual([]);
-    });
+  it.each([
+    { data: { data: [summary], meta } },
+    { data: [{ ...summary, id: 7 }], meta },
+    { data: [{ ...summary, difficulty: 'unknown' }], meta },
+  ])('rejects an incompatible list response', async (response) => {
+    vi.mocked(apiClient.get).mockResolvedValue(response as never);
+    await expect(problemsService.getProblems()).rejects.toThrow();
   });
-
-  describe('getStats', () => {
-    const mockStats: ProblemStats = { total: 100, solved: 25, attempted: 40 };
-
-    it('should forward the server auth config (Authorization header)', async () => {
-      vi.mocked(apiClient.get).mockResolvedValue({ data: mockStats });
-
-      const config = { headers: { Authorization: 'Bearer test-token' } };
-
-      await problemsService.getStats(config);
-
-      expect(apiClient.get).toHaveBeenCalledWith('/problems/stats', config);
+  it('preserves upstream errors for 404 versus outage handling', async () => {
+    const failure = { status: 503, message: 'Unavailable' };
+    vi.mocked(apiClient.get).mockRejectedValue(failure);
+    await expect(problemsService.getProblemById(id)).rejects.toBe(failure);
+  });
+  it('deduplicates and sorts tags', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: ['Z', 'A', 'A'] });
+    await expect(problemsService.getTags()).resolves.toEqual(['A', 'Z']);
+  });
+  it('uses zero personal progress for anonymous public stats', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({
+      data: { total: 20, byDifficulty: { easy: 5, medium: 10, hard: 5 } },
     });
-
-    it('should call the endpoint without auth config when no argument is passed', async () => {
-      vi.mocked(apiClient.get).mockResolvedValue({ data: mockStats });
-
-      const result = await problemsService.getStats();
-
-      expect(apiClient.get).toHaveBeenCalledWith('/problems/stats', undefined);
-      expect(result).toEqual(mockStats);
-    });
-
-    it('should return stats directly when the API sends the stats object without a data envelope', async () => {
-      const directApiBody = { total: 42, solved: 5, attempted: 3, unsolved: 34 };
-      vi.mocked(apiClient.get).mockResolvedValue(directApiBody as never);
-
-      const result = await problemsService.getStats();
-
-      expect(result).toEqual(directApiBody);
-    });
-
-    it('should propagate ApiError instead of hiding it behind a generic error', async () => {
-      const apiError = {
-        status: 404,
-        code: 'NOT_FOUND',
-        message: 'Stats endpoint not found',
-      };
-
-      vi.mocked(apiClient.get).mockRejectedValue(apiError);
-
-      await expect(problemsService.getStats()).rejects.toEqual(apiError);
-    });
-
-    it('should propagate network or server errors directly', async () => {
-      const serverError = {
-        status: 503,
-        code: 'SERVICE_UNAVAILABLE',
-        message: 'Upstream API is down',
-      };
-
-      vi.mocked(apiClient.get).mockRejectedValue(serverError);
-
-      await expect(problemsService.getStats()).rejects.toEqual(serverError);
+    await expect(problemsService.getStats()).resolves.toMatchObject({
+      total: 20,
+      solved: 0,
+      attempted: 0,
     });
   });
 });

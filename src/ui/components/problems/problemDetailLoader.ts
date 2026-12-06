@@ -9,18 +9,18 @@ export type ProblemDetailPageResult =
       kind: 'ok';
       status: 200;
       problem: ProblemDetail;
-      prevProblemId?: number;
-      nextProblemId?: number;
+      prevProblemId?: string;
+      nextProblemId?: string;
     }
   | {
       kind: 'not-found';
       status: 404;
-      problemId: number | null;
+      problemId: string | null;
     }
   | {
       kind: 'error';
       status: 503;
-      problemId: number;
+      problemId: string;
     };
 
 const MAX_NEIGHBOR_PAGES = 5;
@@ -31,10 +31,10 @@ const NEIGHBOR_PAGE_SIZE = 100;
  * ID gaps or list boundaries never produce broken `id ± 1` links.
  */
 async function resolveProblemNeighbors(
-  problemId: number,
+  problemId: string,
   authConfig?: RequestConfig
-): Promise<{ prevProblemId?: number; nextProblemId?: number }> {
-  let prevFromPreviousPage: number | undefined;
+): Promise<{ prevProblemId?: string; nextProblemId?: string }> {
+  let prevFromPreviousPage: string | undefined;
 
   try {
     for (let page = 1; page <= MAX_NEIGHBOR_PAGES; page++) {
@@ -47,7 +47,7 @@ async function resolveProblemNeighbors(
 
       if (index !== -1) {
         const prevProblemId = index > 0 ? items[index - 1].id : prevFromPreviousPage;
-        let nextProblemId: number | undefined =
+        let nextProblemId: string | undefined =
           index < items.length - 1 ? items[index + 1].id : undefined;
 
         if (
@@ -87,8 +87,8 @@ export async function loadProblemDetailPage(
   idParam: string | undefined,
   authConfig?: RequestConfig
 ): Promise<ProblemDetailPageResult> {
-  const problemId = Number(idParam);
-  if (!idParam || !Number.isInteger(problemId) || problemId <= 0) {
+  const problemId = idParam ?? '';
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(problemId)) {
     return { kind: 'not-found', status: 404, problemId: null };
   }
 

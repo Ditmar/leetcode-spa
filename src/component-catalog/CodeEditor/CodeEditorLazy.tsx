@@ -1,5 +1,6 @@
 import { Skeleton } from '@mui/material';
 import { lazy, Suspense } from 'react';
+
 import type { CodeEditorPanelProps } from './CodeEditorPanel';
 
 const CodeEditorPanel = lazy(() =>
