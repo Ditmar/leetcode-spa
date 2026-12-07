@@ -428,3 +428,45 @@ Server-side code (middleware, `.astro` pages) uses `getSession(cookies)` from `s
 | Session expired and refresh failed (cookies cleared) | `401`  | `UNAUTHORIZED`         |
 | API down                                             | `502`  | `UPSTREAM_UNAVAILABLE` |
 | API timeout                                          | `504`  | `UPSTREAM_TIMEOUT`     |
+
+## Astro middleware and protected pages — SPA-007
+
+`src/middleware.ts` runs before every server-rendered request:
+
+- `Astro.locals.user` — the logged-in user, read from the HttpOnly cookie with `getSession(cookies)` (SPA-036). `null` when logged out. Never a token.
+- `Astro.locals.config` — the public app config (`src/config/default.json` + env). No secrets.
+- **Protected pages** redirect to `/?authRequired=true&redirect=<first URL>` without a session. The login modal opens there, and after login the user goes back to the first URL.
+
+Protected routes live in `src/server/route-guard/infrastructure/protected-routes.ts`:
+
+| Pattern          | Protects                            |
+| :--------------- | :---------------------------------- |
+| `/profile/*`     | `/profile` and everything below     |
+| `/settings/*`    | `/settings` and everything below    |
+| `/tests/*`       | `/tests` and everything below       |
+| `/submissions/*` | `/submissions` and everything below |
+
+Add a new private page by adding its pattern there (`/page` = only that path, `/page/*` = the path and everything below). Paths are compared decoded and in lower case.
+
+Notes:
+
+- `/api/*`, static files and `/health` are skipped (the BFF routes check the cookies themselves). A protected path is never skipped, even if it ends in `.something` (`/profile/john.doe`). Submit actions on `/problems/*` are `POST /api/...` calls: the proxy answers `401` without a session.
+- `redirect` only accepts paths on our own site (no `https://…`, `//host` or `/api/…`), so it cannot be used as an open redirect.
+- Pages cannot refresh tokens (the refresh cookie has `path=/api`). If the access token expired, the page redirects to login, the auth island calls `GET /api/auth/me` (which refreshes silently) and then sends the user back to the first URL without showing the form.
+- Protected pages and their redirects are sent with `Cache-Control: private, no-store`.
+
+Structure (SOLID, same layers as the BFF):
+
+```
+src/middleware.ts                          # defineMiddleware → createAuthMiddleware
+src/server/route-guard/
+├── domain/        # ports: ProtectedRoutePolicy, RequestFilter, UserLoader, GuardDecision
+├── application/   # AuthGuard: skip → load user → redirect to login / back to first URL
+└── infrastructure/
+    ├── protected-routes.ts      # the list above
+    ├── pattern-route-policy.ts  # `/page` and `/page/*` matching
+    ├── static-request-filter.ts # /api/*, assets, /health
+    ├── load-app-config.ts       # locals.config
+    └── astro-auth-middleware.ts # adapter to Astro (locals, redirect, Cache-Control)
+src/services/auth/authRedirect.ts          # safe `redirect` param, shared by middleware and modal
+```
