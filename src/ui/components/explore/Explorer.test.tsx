@@ -209,4 +209,20 @@ describe('ExplorePage', () => {
       expect(screen.getByText('Arrays & Hashing')).toBeInTheDocument();
     });
   });
+
+  it('orders difficulty options by progression instead of alphabetically', () => {
+    renderWithTheme(
+      <ExploreContent
+        initialTopics={sampleTopics}
+        initialMetadata={{
+          categories: ['Algorithms', 'Data Structures'],
+          difficulties: ['advanced', 'beginner', 'intermediate'],
+        }}
+      />
+    );
+
+    fireEvent.mouseDown(screen.getByLabelText('Difficulty'));
+    const optionLabels = screen.getAllByRole('option').map((el) => el.textContent);
+    expect(optionLabels).toEqual(['All difficulties', 'Beginner', 'Intermediate', 'Advanced']);
+  });
 });

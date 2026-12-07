@@ -170,7 +170,15 @@ export function ExploreContent({
   const hasActiveFilters = Boolean(filters.category || filters.difficulty);
   const categories = metadata.categories;
   const difficulties =
-    metadata.difficulties.length > 0 ? metadata.difficulties : [...TOPIC_DIFFICULTY_ORDER];
+    metadata.difficulties.length > 0
+      ? [...metadata.difficulties].sort((a, b) => {
+          const orderA = TOPIC_DIFFICULTY_ORDER.indexOf(a);
+          const orderB = TOPIC_DIFFICULTY_ORDER.indexOf(b);
+          const rankA = orderA === -1 ? Number.MAX_SAFE_INTEGER : orderA;
+          const rankB = orderB === -1 ? Number.MAX_SAFE_INTEGER : orderB;
+          return rankA !== rankB ? rankA - rankB : a.localeCompare(b);
+        })
+      : [...TOPIC_DIFFICULTY_ORDER];
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
