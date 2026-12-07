@@ -22,6 +22,8 @@ import { useState } from 'react';
 import ProblemDetail from '../../../component-catalog/ProblemDetail/ProblemDetail';
 import MuiThemeProvider from '../../../style-library/provider/MuiThemeProvider';
 import { formatDifficultyLabel } from '../../../utils/mappers';
+import DiscussPage from '../discuss/DiscussPage';
+
 
 import type { ProblemDetail as ProblemDetailType, UUID } from '../../../types';
 import type { SelectChangeEvent } from '@mui/material/Select';
@@ -48,14 +50,17 @@ export function ProblemWorkspaceView({
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
-  const [leftTab, setLeftTab] = useState<'description' | 'submissions'>('description');
+  const [leftTab, setLeftTab] = useState<'description' | 'submissions' | 'discuss'>('description');
   const [mobileTab, setMobileTab] = useState<'description' | 'code' | 'submissions'>('description');
   const [language, setLanguage] = useState<string>('javascript');
 
   const starterCode =
     problem.starterCode || DEFAULT_STARTER_CODES[language] || DEFAULT_STARTER_CODES.javascript;
 
-  const handleLeftTabChange = (_event: SyntheticEvent, newValue: 'description' | 'submissions') => {
+  const handleLeftTabChange = (
+    _event: SyntheticEvent,
+    newValue: 'description' | 'submissions' | 'discuss'
+  ) => {
     setLeftTab(newValue);
   };
 
@@ -92,6 +97,14 @@ export function ProblemWorkspaceView({
           indicatorColor="primary"
         >
           <Tab
+            label="Discuss"
+            value="discuss"
+            id="tab-discuss"
+            aria-controls="panel-discuss"
+            data-testid="tab-discuss"
+            sx={{ textTransform: 'none', fontWeight: 600 }}
+          />
+          <Tab
             label="Description"
             value="description"
             id="tab-description"
@@ -117,11 +130,13 @@ export function ProblemWorkspaceView({
           p: leftTab === 'description' ? 0 : 3,
         }}
         role="tabpanel"
-        id={leftTab === 'description' ? 'panel-description' : 'panel-submissions'}
-        aria-labelledby={leftTab === 'description' ? 'tab-description' : 'tab-submissions'}
+        id={`panel-${leftTab}`}
+        aria-labelledby={`tab-${leftTab}`}
       >
         {leftTab === 'description' ? (
           <ProblemDetail problem={problem} />
+        ) : leftTab === 'discuss' ? (
+          <DiscussPage problemId={problem.id} />
         ) : (
           <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
             <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
