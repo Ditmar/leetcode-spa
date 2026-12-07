@@ -13,9 +13,8 @@ import type { ProblemListResponse } from '../services/problems/problemsService.t
 
 export const prerender = false;
 
-// TODO(SPA-036): nothing sets `Astro.locals.user` yet, so this is always false and the
-// status filter and column are hidden for everybody. The server session comes with
-// SPA-036 (`getSession`); read the user from there.
+// The SPA-007 middleware sets `Astro.locals.user` from the session cookie, so the
+// status filter and column are shown only to logged-in users.
 const isAuthenticated = Boolean(Astro.locals.user);
 const query = parseProblemsQuery(Astro.url.searchParams, { allowStatus: isAuthenticated });
 
