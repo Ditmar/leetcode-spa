@@ -1,3 +1,13 @@
-export default function DiscussPage() {
-  return <h1>Discuss PAGE </h1>;
+import ClientOnlyMuiProvider from '../../style-library/ClientOnlyMuiProvider';
+
+import DiscussPage from './discuss/DiscussPage';
+interface DiscussProps {
+  postId?: string;
+}
+export default function Discuss({ postId }: DiscussProps) {
+  return (
+    <ClientOnlyMuiProvider>
+      <DiscussPage postId={postId} />
+    </ClientOnlyMuiProvider>
+  );
 }

@@ -1,0 +1,12 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import Discuss from '../../ui/components/Discuss';
+
+export const prerender = false;
+
+const { id } = Astro.params;
+---
+
+<AppLayout title="Discussion | LeetCode SPA">
+  <Discuss client:load postId={id} />
+</AppLayout>
