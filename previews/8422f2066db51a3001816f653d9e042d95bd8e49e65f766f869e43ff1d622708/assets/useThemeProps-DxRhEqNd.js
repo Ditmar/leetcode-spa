@@ -1,0 +1,1 @@
+import{g as t}from"./getThemeProps-8KUsPtco.js";import{Y as p}from"./iframe-DO9Fz6FC.js";function i({props:o,name:m,defaultTheme:s,themeId:r}){let e=p(s);return r&&(e=e[r]||e),t({theme:e,name:m,props:o})}export{i as u};
