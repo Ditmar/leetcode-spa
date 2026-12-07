@@ -1,0 +1,33 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import { testsService } from '../../services/tests/testsService';
+import CompanyTestStart from '../../ui/components/CompanyTests/CompanyTestStart';
+
+let test;
+let message = '';
+try {
+  test = await testsService.detail(Astro.params.id ?? '');
+} catch (error) {
+  const status = typeof error === 'object' && error !== null && 'status' in error ? Number(error.status) : 503;
+  Astro.response.status = status === 404 || status === 400 ? 404 : 503;
+  message = Astro.response.status === 404 ? 'Test not found.' : 'Unable to load this test. Please try again later.';
+}
+---
+
+<AppLayout title={`${test?.name ?? 'Company test'} | LeetCode SPA`}>
+  <section class="test-detail">
+    <a href="/tests">Back to company tests</a>
+    {test ? <>
+      <h1>{test.name}</h1>
+      <p>{test.company?.name ?? 'Independent test'} · {test.difficulty}</p>
+      <p>{test.duration} minutes · {test.totalQuestions} questions</p>
+      <p class="description">{test.description}</p>
+      <CompanyTestStart testId={test.id} duration={test.duration} allowStart={process.env.COMPANY_TEST_START_ENABLED === 'true'} client:only="react" />
+    </> : <><h1>Company test</h1><p role="alert">{message}</p></>}
+  </section>
+</AppLayout>
+
+<style>
+  .test-detail { max-width: 60rem; margin: 2rem auto; padding: 1.5rem; }
+  .description { white-space: pre-wrap; }
+</style>

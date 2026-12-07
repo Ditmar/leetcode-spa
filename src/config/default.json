@@ -26,6 +26,11 @@
       "id": "discuss",
       "label": "Discuss",
       "href": "/discuss"
+    },
+    {
+      "id": "tests",
+      "label": "Tests",
+      "href": "/tests"
     }
   ]
 }
