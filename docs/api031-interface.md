@@ -16,3 +16,26 @@ Private result rows expose only pass/fail. Infrastructure failure shows system_e
 - Real browser proof with the API-031/API-029 backend, real PostgreSQL/RabbitMQ and restricted Docker execution: synthetic-account sign-in, list-to-detail, JavaScript example Run, JavaScript/Python accepted Submits, private-case redaction, persisted owner history after reload, saved draft, and completion while switching mobile panels.
 
 The backend contains the reusable local-browser fixture and [detailed reproduction/evidence](https://github.com/Ditmar/api-leetcode/blob/feature/api-leetcode-85/docs/api031-integration-verification.md). This validates the full local interface-to-worker path. Configured Piston, broker and migrations still need ppd validation before enabling execution there. No production flag, deployment or merge was performed.
+
+## Review readiness
+
+Review this PR (#501) together with backend #167. Both are components of API-031
+(api-leetcode#85); this interface must not close that ticket independently.
+Readiness for review is separate from approval and deployment. The backend
+contract must be deployed before this interface; Piston, RabbitMQ and migrations
+must be validated in the target environment before execution is enabled there.
+
+| User flow                            | Review evidence                                                                                                                                                                                                               |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Navigate list to problem             | UUID/detail contract and lowercase difficulty tests; real browser proof. Display number never replaces UUID.                                                                                                                  |
+| Edit and choose a supported language | Shared controlled CodeMirror, configured JS/Python starters, per-language saved drafts and UTF-8 size checks.                                                                                                                 |
+| Run and Submit                       | Actual edited code, authenticated BFF and queued polling; public examples for Run and complete stored cases for Submit.                                                                                                       |
+| Recover a saved request              | Repeated clicks are single-flight; polling can resume by saved ID without a duplicate POST; unmount aborts requests.                                                                                                          |
+| Read results safely                  | Strict public/private result union, pass/fail-only private rows, bounded console output and final system_error explanation. Public execution failures receive an empty actualOutput string from the API when no value exists. |
+| Reopen history and use mobile panels | Owner history is problem-scoped, refreshable and paginated; browser proof includes reload, saved draft and execution surviving panel changes.                                                                                 |
+
+The existing MUI Fragment/React act test warnings, Astro's unsupported-file
+warnings for the catalog files under pages/ProblemList, and the shared-editor
+bundle-size warning remain visible. They are not hidden or presented as new API-031 failures.
+The full local suite passes; these inherited warnings do not establish that the
+target Piston environment has been verified.
