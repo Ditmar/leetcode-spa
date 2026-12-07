@@ -9,8 +9,9 @@
  *
  * Source of truth: the "SPA service to API mapping" table of ADR-003 (X-003).
  * `/users/:id/stats` is NOT allowed: ADR-003 removes it from the contract.
- * `/courses/*` remains outside the ADR-003 mapping. SPA-026 adds exact test
- * session routes; the normal token forwarding and mutation CSRF checks apply.
+ * `/courses/*` remains outside the ADR-003 mapping. The SPA-026 `/tests/*`
+ * additions below are proposed and still require an explicit team decision
+ * before merge (PR #498 review). Token forwarding and mutation CSRF checks apply.
  *
  * When the API adds an endpoint the SPA needs, add one line here (and a test).
  */

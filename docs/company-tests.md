@@ -30,6 +30,21 @@ Answers and code render as text; unavailable results remain visible errors.
 
 ## Backend integration and release
 
+### Review and merge prerequisites
+
+PR #498 is awaiting the team's explicit decision on the proposed BFF `/tests/*`
+routes and the merge of the shared SPA-019 editor in PR #500. Share editor fixes
+with #500 first; after it merges, rebase #498 on `next` and remove the editor
+implementation from this PR's diff. Do not merge this integration ahead of #500.
+Issue #401 is linked in the Development sidebar and must remain open until both
+repositories meet acceptance. If SPA-031 #494 merges first, replace the attempt
+and result page `<main>` wrappers with `<div>` so AppLayout owns the only main
+landmark. The current AppLayout does not yet provide that landmark.
+
+`COMPANY_TEST_START_ENABLED` is listed in the README's server-only environment
+table and in `leetcode-cd/apps/leetcode-spa/variables.example.env`, disabled by
+default. That template documents configuration; it does not enable Railway.
+
 The companion API branch `feature/api-leetcode-85-spa026-integration` reconciles
 API-033 #144, API-015 #158 and API-030 #120 while preserving their authorship.
 It provides atomic/idempotent starts and submissions, exact-set choice grading,

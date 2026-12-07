@@ -410,13 +410,14 @@ Server-side code (middleware, `.astro` pages) uses `getSession(cookies)` from `s
 
 ### Environment variables (server only — never `PUBLIC_`)
 
-| Variable                  | Required | Default   | Description                                                                                                                      |
-| :------------------------ | :------- | :-------- | :------------------------------------------------------------------------------------------------------------------------------- |
-| `API_BASE_URL`            | yes      | –         | API **origin** without `/api` (ADR-003), e.g. `http://localhost:3000`. The BFF adds `/api`. A value ending in `/api` also works  |
-| `BFF_UPSTREAM_TIMEOUT_MS` | no       | `10000`   | Timeout for each call to the API (→ `504`)                                                                                       |
-| `BFF_MAX_BODY_BYTES`      | no       | `1048576` | Max request body size (→ `413`)                                                                                                  |
-| `BFF_ALLOWED_ORIGINS`     | no       | –         | Extra origins (comma separated) allowed to send `POST/PUT/PATCH/DELETE`. `https://$RAILWAY_PUBLIC_DOMAIN` is added automatically |
-| `NODE_ENV` / `ENV`        | no       | –         | `production` turns on the `Secure` cookie flag                                                                                   |
+| Variable                     | Required | Default   | Description                                                                                                                                                                                                                                                 |
+| :--------------------------- | :------- | :-------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `API_BASE_URL`               | yes      | –         | API **origin** without `/api` (ADR-003), e.g. `http://localhost:3000`. The BFF adds `/api`. A value ending in `/api` also works                                                                                                                             |
+| `BFF_UPSTREAM_TIMEOUT_MS`    | no       | `10000`   | Timeout for each call to the API (→ `504`)                                                                                                                                                                                                                  |
+| `BFF_MAX_BODY_BYTES`         | no       | `1048576` | Max request body size (→ `413`)                                                                                                                                                                                                                             |
+| `BFF_ALLOWED_ORIGINS`        | no       | –         | Extra origins (comma separated) allowed to send `POST/PUT/PATCH/DELETE`. `https://$RAILWAY_PUBLIC_DOMAIN` is added automatically                                                                                                                            |
+| `COMPANY_TEST_START_ENABLED` | no       | `false`   | Server-only release gate for starting company tests. Only the exact value `true` enables the start action. Enable after backend #171, its migrations and target Piston runtimes are deployed and verified, and the team approves the BFF `/tests/*` routes. |
+| `NODE_ENV` / `ENV`           | no       | –         | `production` turns on the `Secure` cookie flag                                                                                                                                                                                                              |
 
 ### Proxy responses
 
