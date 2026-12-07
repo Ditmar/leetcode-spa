@@ -69,7 +69,11 @@ export const testsService = {
     const response: unknown = await apiClient.get<unknown>(`/tests?${query}`, config);
     // The current API exposes {data,pagination}; ADR-003 will use {data,meta}.
     const result = z
-      .object({ data: z.array(testSchema), pagination: paginationSchema })
+      .object({
+        data: z.array(testSchema),
+        pagination: paginationSchema,
+        companies: z.array(z.object({ id: uuid, name: z.string() })),
+      })
       .safeParse(response);
     if (!result.success) invalidResponse();
     return result.data;

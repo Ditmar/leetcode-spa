@@ -36,13 +36,9 @@ function CompanyTestsContent() {
         if (controller.signal.aborted) return;
         setItems(result.data);
         setTotalPages(result.pagination.totalPages);
-        setCompanies((previous) => {
-          const known = { ...previous };
-          for (const test of result.data) {
-            if (test.company?.id) known[test.company.id] = test.company.name;
-          }
-          return known;
-        });
+        setCompanies(
+          Object.fromEntries(result.companies.map((company) => [company.id, company.name]))
+        );
       })
       .catch(() => {
         if (!controller.signal.aborted) setError('Unable to load tests. Please try again.');
@@ -90,7 +86,7 @@ function CompanyTestsContent() {
           label="Company"
           defaultValue=""
           sx={{ minWidth: 180 }}
-          helperText="Companies from tests you have loaded"
+          helperText="All companies with available tests"
         >
           <MenuItem value="">All companies</MenuItem>
           {Object.entries(companies)

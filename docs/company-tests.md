@@ -77,5 +77,4 @@ require their separate database and are not included in that evidence.
 
 Run `yarn typecheck`, `yarn test:run`, `yarn lint`, `yarn format:check` and
 `yarn build` before review. Shared editor panel tests have existing React act
-warnings. Company options currently come from loaded catalog pages rather than
-an exhaustive company metadata endpoint. Both PRs still require review and merge.
+warnings. Company choices come from the complete active-test catalog metadata, independently of the current page, search, difficulty or selected company. Companies with no active tests are excluded. Both PRs still require review and merge.

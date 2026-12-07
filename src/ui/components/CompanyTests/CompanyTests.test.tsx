@@ -10,7 +10,7 @@ vi.mock('../../../services/tests/testsService', () => ({ testsService: { list: v
 const pagination = { page: 1, limit: 10, total: 0, totalPages: 0 };
 
 describe('company test catalog', () => {
-  it('filters by a real loaded company, preserves the option and resets pagination', async () => {
+  it('filters by a company outside the loaded page, preserves the option and resets pagination', async () => {
     const companyId = '22222222-2222-4222-8222-222222222222';
     const test = {
       id: '11111111-1111-4111-8111-111111111111',
@@ -19,10 +19,11 @@ describe('company test catalog', () => {
       difficulty: 'EASY' as const,
       duration: 20,
       totalQuestions: 2,
-      company: { id: companyId, name: 'Acme' },
+      company: null,
     };
     vi.mocked(testsService.list).mockResolvedValue({
       data: [test],
+      companies: [{ id: companyId, name: 'Acme' }],
       pagination: { page: 1, limit: 10, total: 20, totalPages: 2 },
     });
     render(<CompanyTests />);
@@ -43,20 +44,20 @@ describe('company test catalog', () => {
   });
   beforeEach(() => vi.clearAllMocks());
   it('shows an empty state, not fake tests', async () => {
-    vi.mocked(testsService.list).mockResolvedValue({ data: [], pagination });
+    vi.mocked(testsService.list).mockResolvedValue({ data: [], companies: [], pagination });
     render(<CompanyTests />);
     expect(await screen.findByText('No tests match your filters.')).toBeInTheDocument();
   });
   it('offers retry after a service failure', async () => {
     vi.mocked(testsService.list)
       .mockRejectedValueOnce(new Error('offline'))
-      .mockResolvedValue({ data: [], pagination });
+      .mockResolvedValue({ data: [], companies: [], pagination });
     render(<CompanyTests />);
     await userEvent.click(await screen.findByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('No tests match your filters.')).toBeInTheDocument();
   });
   it('resets the page when searching and aborts outstanding work on unmount', async () => {
-    vi.mocked(testsService.list).mockResolvedValue({ data: [], pagination });
+    vi.mocked(testsService.list).mockResolvedValue({ data: [], companies: [], pagination });
     const { unmount } = render(<CompanyTests />);
     await screen.findByText('No tests match your filters.');
     await userEvent.type(screen.getByRole('textbox', { name: 'Search tests' }), 'Arrays');

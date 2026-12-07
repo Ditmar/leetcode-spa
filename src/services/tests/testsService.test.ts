@@ -21,11 +21,16 @@ const pagination = { page: 1, limit: 10, total: 1, totalPages: 1 };
 describe('testsService contract', () => {
   beforeEach(() => vi.clearAllMocks());
   it('uses actual API list pagination, encodes search and forwards cancellation', async () => {
-    vi.mocked(apiClient.get).mockResolvedValue({ data: [item], pagination } as never);
+    vi.mocked(apiClient.get).mockResolvedValue({
+      data: [item],
+      companies: [],
+      pagination,
+    } as never);
     const signal = new AbortController().signal;
     expect(await testsService.list({ search: 'A&B', companyId: id }, { signal })).toEqual({
       data: [item],
       pagination,
+      companies: [],
     });
     expect(apiClient.get).toHaveBeenCalledWith(
       `/tests?search=A%26B&companyId=${id}&page=1&limit=10`,
