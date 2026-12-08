@@ -93,7 +93,7 @@ function getActionErrorMessage(error: unknown): string {
     }
 
     if (error.status === 401) {
-      return 'Sign-in failed. Check your credentials and try again.';
+      return 'Your session could not be confirmed. Please sign in again.';
     }
 
     return error.message;

@@ -216,6 +216,7 @@ describe('ProblemWorkspaceView', () => {
   it.each([
     [429, 'Too many requests. Please wait a moment and try again.'],
     [408, 'The interface stopped waiting for this execution. It may still complete on the server.'],
+    [401, 'Your session could not be confirmed. Please sign in again.'],
   ])('shows a clear message for HTTP %i', async (status, message) => {
     const actor = userEvent.setup();
     vi.mocked(submissionsService.run).mockRejectedValue(
