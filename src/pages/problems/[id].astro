@@ -9,6 +9,7 @@ export const prerender = false;
 
 const { id } = Astro.params;
 const authConfig = getServerAuthConfig(Astro.cookies);
+const currentUser = (Astro.locals as { user?: import('../../services/auth/authService.types').AuthUser | null }).user ?? null;
 const result = await loadProblemDetailPage(id, authConfig);
 
 Astro.response.status = result.status;
@@ -62,6 +63,7 @@ const pageTitle =
         problem={result.problem}
         prevProblemId={result.prevProblemId}
         nextProblemId={result.nextProblemId}
+        user={currentUser}
       />
     </AppLayout>
   )

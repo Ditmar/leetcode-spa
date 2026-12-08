@@ -122,8 +122,11 @@ async function getProblems(
   return toProblemListResponse(body);
 }
 
-async function getProblemById(id: number, config?: RequestConfig): Promise<ProblemDetail> {
-  const response = await apiClient.get<ProblemDetail>(`/problems/${id}`, config);
+async function getProblemById(id: string | number, config?: RequestConfig): Promise<ProblemDetail> {
+  const response = await apiClient.get<ProblemDetail>(
+    `/problems/${encodeURIComponent(String(id))}`,
+    config
+  );
 
   return response.data;
 }
