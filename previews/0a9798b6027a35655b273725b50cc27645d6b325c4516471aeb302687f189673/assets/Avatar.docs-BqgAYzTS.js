@@ -1,0 +1,12 @@
+import{C as o}from"./iframe-6YQMRzbP.js";import{useMDXComponents as r}from"./index-BB0d0J-P.js";import{b as a,A as i,C as t}from"./index-C4fldMaZ.js";import{a as c,A as p,S as m,D as h}from"./Avatar.stories-HwnrxfIY.js";import"./preload-helper-DHW-2pT1.js";import"./index-BhXJpSMk.js";import"./index-D44a_nV2.js";import"./index-CAUxYJQz.js";import"./memoTheme-D6wYGjmf.js";import"./createSvgIcon-Cg0mOdOB.js";import"./useSlot-CSPom55D.js";import"./mergeSlotProps-CtnH3jk4.js";import"./useForkRef-CT1YB83v.js";import"./Box-D8yw-yGC.js";function s(e){const n={code:"code",h1:"h1",h2:"h2",hr:"hr",p:"p",...r(),...e.components};return o.jsxs(o.Fragment,{children:[o.jsx(a,{of:c}),`
+`,o.jsx(n.h1,{id:"avatar-component",children:"Avatar Component"}),`
+`,o.jsx(n.p,{children:"The Avatar component is used to represent a user or entity. It consumes MUI's global design tokens for colors and standardized dimensions."}),`
+`,o.jsx(n.h2,{id:"component-api",children:"Component API"}),`
+`,o.jsxs(n.p,{children:["The following table describes the public properties that the ",o.jsx(n.code,{children:"Avatar"})," component accepts."]}),`
+`,o.jsx(i,{of:p}),`
+`,o.jsx(n.hr,{}),`
+`,o.jsx(n.h2,{id:"visual-showcase",children:"Visual Showcase"}),`
+`,o.jsx(n.p,{children:"This showcase demonstrates all the size variations and semantic colors supported by the component, arranged in a responsive column."}),`
+`,o.jsx(t,{of:m}),`
+`,o.jsx(n.h2,{id:"default-variation",children:"Default Variation"}),`
+`,o.jsx(t,{of:h})]})}function y(e={}){const{wrapper:n}={...r(),...e.components};return n?o.jsx(n,{...e,children:o.jsx(s,{...e})}):s(e)}export{y as default};
