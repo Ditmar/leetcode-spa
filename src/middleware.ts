@@ -9,7 +9,8 @@ import { createSecurityMiddleware } from './server/security/security-middleware'
  * Runs before every server-rendered request, in this order:
  *
  * 1. Security headers (SPA-033). It runs first so it also wraps the auth redirects.
- * 2. Auth (SPA-007):
+ * 2. Development-only MSW mock server (SPA-013), never enabled in production builds.
+ * 3. Auth (SPA-007):
  *    - `Astro.locals.user`: the logged-in user (from the HttpOnly cookie via `getSession`).
  *    - `Astro.locals.config`: the public app config.
  *    - Protected pages (see `src/server/route-guard/infrastructure/protected-routes.ts`)
@@ -21,7 +22,20 @@ const authMiddleware = createAuthMiddleware({
   loadConfig: loadAppConfig,
 });
 
+const mockMiddleware = defineMiddleware(async (_context, next) => {
+  if (
+    !import.meta.env.PROD &&
+    (import.meta.env.PUBLIC_USE_MOCK_API === 'true' || process.env.PUBLIC_USE_MOCK_API === 'true')
+  ) {
+    const { ensureMockServer } = await import('./mocks/server');
+    ensureMockServer();
+  }
+
+  return next();
+});
+
 export const onRequest = sequence(
   defineMiddleware(createSecurityMiddleware(import.meta.env.PROD)),
+  mockMiddleware,
   defineMiddleware((context, next) => authMiddleware(context, next))
 );

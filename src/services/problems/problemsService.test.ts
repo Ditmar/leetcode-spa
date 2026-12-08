@@ -129,9 +129,11 @@ describe('problemsService', () => {
       const realApiBody: ProblemListResponse = {
         data: [
           {
-            id: 1,
+            id: PROBLEM_UUID,
+            slug: 'two-sum',
+            number: 1,
             title: 'Two Sum',
-            difficulty: 'Easy',
+            difficulty: 'easy',
             tags: ['Array'],
           },
         ],

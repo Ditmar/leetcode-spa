@@ -8,7 +8,6 @@ import type {
   FiltersMetadata,
   RequestConfig,
   TopicDetail,
-  TopicDifficulty,
   TopicFilters,
   TopicProgress,
   UUID,

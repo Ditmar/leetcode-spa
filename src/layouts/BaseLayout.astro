@@ -42,6 +42,11 @@ const {
   </head>
   <body data-auth-user={user ? JSON.stringify(user) : undefined}>
     <slot />
+    <script>
+      if (!import.meta.env.PROD && import.meta.env.PUBLIC_USE_MOCK_API === 'true') {
+        import('../mocks/browser').then(({ startMockWorker }) => startMockWorker());
+      }
+    </script>
   </body>
 </html>
 
