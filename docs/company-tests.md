@@ -45,6 +45,27 @@ landmark. The current AppLayout does not yet provide that landmark.
 table and in `leetcode-cd/apps/leetcode-spa/variables.example.env`, disabled by
 default. That template documents configuration; it does not enable Railway.
 
+### Editor dependency verification (2026-12-08)
+
+SPA-019 #500 at `fb5ee2bc8` now includes the canonical language-list re-export,
+the direct `@codemirror/commands` dependency and the same exact editor dependency
+versions used here. SPA-026's complete `src/component-catalog/CodeEditor/`
+directory is aligned with that head, including its original `fn()` Storybook
+handler and draft-storage comment. The Yarn lockfile is also identical; the
+application version remains owned by each branch's release history.
+
+The focused editor and exam-bridge suite passed 20 tests across five files.
+`RealEditorIntegration.test.tsx` renders the real CodeMirror component, edits its
+document, checks session autosave, rejects late edits during submission and
+displays the transport result. Its API transport is a test double; this is not
+new browser, live API or Piston evidence. Yarn's offline frozen-lockfile install
+also passed. Existing editor-panel React `act` warnings remain visible.
+
+This alignment removes the remaining editor differences between the branches,
+but does not remove its implementation from #498's diff against `next` yet.
+Wait for #500 to merge before rebasing and removing that duplicated diff. The
+team's `/tests/*` decision and backend release validation remain pending.
+
 The companion API branch `feature/api-leetcode-85-spa026-integration` reconciles
 API-033 #144, API-015 #158 and API-030 #120 while preserving their authorship.
 It provides atomic/idempotent starts and submissions, exact-set choice grading,

@@ -1,3 +1,5 @@
+import { fn } from 'storybook/test';
+
 import { CodeEditorPanel } from './CodeEditorPanel';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -25,5 +27,5 @@ export const CppTwoSpaceTabs: Story = {
 };
 
 export const WithRunHandler: Story = {
-  args: { onRun: ({ language, code }) => window.alert(`${language}: ${code.length} characters`) },
+  args: { onRun: fn() },
 };
