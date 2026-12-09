@@ -43,7 +43,7 @@ export function ProblemsTable({ problems, showStatus = false }: ProblemsTablePro
                   {problem.status ? <StatusIcon status={problem.status} /> : null}
                 </TableCell>
               )}
-              <TableCell>{problem.id}</TableCell>
+              <TableCell>{problem.number ?? problem.id}</TableCell>
               <TableCell>
                 <Link href={`/problems/${problem.id}`} underline="hover" color="inherit">
                   {problem.title}

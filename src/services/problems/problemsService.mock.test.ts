@@ -34,7 +34,7 @@ describe('filterMockProblems', () => {
 
   it('searches by problem number', () => {
     const result = filterMockProblems(MOCK_PROBLEM_CATALOG, { search: '42' });
-    expect(result.data.map((problem) => problem.id)).toEqual([42]);
+    expect(result.data.map((problem) => problem.number)).toEqual([42]);
   });
 
   it('combines difficulty, status and tag filters', () => {
@@ -44,7 +44,7 @@ describe('filterMockProblems', () => {
       tag: 'math',
     });
 
-    expect(result.data.map((problem) => problem.id)).toEqual([9, 70]);
+    expect(result.data.map((problem) => problem.number)).toEqual([9, 70]);
     result.data.forEach((problem) => {
       expect(problem.difficulty).toBe('Easy');
       expect(problem.status).toBe('solved');

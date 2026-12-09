@@ -39,3 +39,18 @@ warnings for the catalog files under pages/ProblemList, and the shared-editor
 bundle-size warning remain visible. They are not hidden or presented as new API-031 failures.
 The full local suite passes; these inherited warnings do not establish that the
 target Piston environment has been verified.
+
+## Rebase and shared editor reconciliation (2026-12-09)
+
+Backend api-leetcode#167 is merged into next (7cb5282). This interface is rebased
+on SPA next 77477c569 and keeps SPA-017's SSR list, filters, navigation and error
+states as well as SPA-028's direct/enveloped home statistics and upstream errors.
+Canonical UUIDs remain route identifiers; display numbers are rendered separately.
+
+The complete CodeEditor directory and its pinned dependencies/lockfile match
+SPA-019 #500 at a07accc6c. The editor PR is still open: coordinate its merge before
+merging this interface, then rebase again so the editor no longer appears twice.
+No second editor implementation or merge of another contributor's PR is implied.
+The actual destination Piston/broker/migration checks and execution gates remain
+unchanged. Previous browser evidence is retained; this rebase does not claim a
+new browser or target-environment run.

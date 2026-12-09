@@ -15,7 +15,10 @@ const summarySchema = z.object({
   number: z.number().int().positive(),
   slug: z.string(),
   title: z.string(),
-  difficulty: z.enum(['easy', 'medium', 'hard']),
+  difficulty: z.preprocess(
+    (value) => (typeof value === 'string' ? value.toLowerCase() : value),
+    z.enum(['easy', 'medium', 'hard'])
+  ),
   tags: z.array(z.string()),
   acceptanceRate: z.number().min(0).max(100),
   status: z.enum(['solved', 'attempted', 'unsolved']),
@@ -84,8 +87,16 @@ async function getProblems(
 
   const response = await apiClient.get<unknown>(`/problems?${query}`, config);
 
-  const parsed = z.object({ data: z.array(summarySchema), meta: paginationSchema }).parse(response);
-  return { data: parsed.data.map(presentProblem), meta: parsed.meta };
+  const parsed = z
+    .object({ data: z.array(summarySchema), meta: paginationSchema })
+    .safeParse(response);
+  if (!parsed.success) {
+    throw Object.assign(new Error('The API returned an unexpected response for /problems'), {
+      status: 502,
+      code: 'INVALID_RESPONSE',
+    });
+  }
+  return { data: parsed.data.data.map(presentProblem), meta: parsed.data.meta };
 }
 async function getProblemById(id: string, config?: RequestConfig): Promise<ProblemDetail> {
   const validId = z.string().uuid().parse(id);

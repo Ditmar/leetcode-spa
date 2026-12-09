@@ -213,7 +213,18 @@ describe('loadHomeData', () => {
 
         if (url.includes('/problems?')) {
           return createJsonResponse({
-            data: [{ id: 'p-1', title: 'Two Sum', difficulty: 'easy', tags: ['array'] }],
+            data: [
+              {
+                id: '550e8400-e29b-41d4-a716-446655440000',
+                number: 1,
+                slug: 'two-sum',
+                title: 'Two Sum',
+                difficulty: 'easy',
+                tags: ['array'],
+                status: 'unsolved',
+                acceptanceRate: 60,
+              },
+            ],
             meta: { page: 1, pageSize: 1, total: 42, totalPages: 42 },
           });
         }

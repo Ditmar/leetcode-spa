@@ -90,3 +90,29 @@ describe('problemsService canonical API-029 contract', () => {
     });
   });
 });
+
+describe('stats and server auth compatibility', () => {
+  beforeEach(() => vi.resetAllMocks());
+  it.each([
+    { data: { total: 42, solved: 5, attempted: 3 } },
+    { total: 42, solved: 5, attempted: 3 },
+  ])('keeps direct and enveloped home stats', async (body) => {
+    vi.mocked(apiClient.get).mockResolvedValue(body as never);
+    await expect(problemsService.getStats()).resolves.toMatchObject({
+      total: 42,
+      solved: 5,
+      attempted: 3,
+    });
+  });
+  it('preserves upstream stats errors', async () => {
+    const failure = { status: 503, code: 'SERVICE_UNAVAILABLE', message: 'Unavailable' };
+    vi.mocked(apiClient.get).mockRejectedValue(failure);
+    await expect(problemsService.getStats()).rejects.toBe(failure);
+  });
+  it('forwards server auth to the canonical list', async () => {
+    const config = { headers: { Authorization: 'Bearer test-token' } };
+    vi.mocked(apiClient.get).mockResolvedValue({ data: [summary], meta });
+    await problemsService.getProblems({}, config);
+    expect(apiClient.get).toHaveBeenCalledWith('/problems?page=1&pageSize=20', config);
+  });
+});

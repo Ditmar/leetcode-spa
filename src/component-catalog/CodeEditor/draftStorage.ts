@@ -30,6 +30,6 @@ export const clearDraft = (problemId: string, language: SupportedLanguage): void
   try {
     window.localStorage.removeItem(getDraftKey(problemId, language));
   } catch {
-    // Storage may be unavailable; clearing a local draft is best effort.
+    //error ignorado
   }
 };
