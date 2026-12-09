@@ -1,4 +1,4 @@
-import { defineConfig } from 'astro/config';
+import { defineConfig, passthroughImageService } from 'astro/config';
 import node from '@astrojs/node';
 import react from '@astrojs/react';
 import dotenv from 'dotenv';
@@ -61,5 +61,8 @@ export default defineConfig({
         '@mui/utils',
       ],
     },
+  },
+  image: {
+    service: passthroughImageService(),
   },
 });
