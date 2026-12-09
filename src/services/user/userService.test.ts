@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { userService } from './userService';
 
@@ -56,7 +56,15 @@ describe('userService', () => {
   });
 
   describe('getStats', () => {
-    it('normalizes heatmap to 365 days', async () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('normalizes heatmap to 365 days using UTC dates consistently', async () => {
+      vi.useFakeTimers();
+      // Dec 2, 2026 02:30 UTC (still Dec 1 in UTC-4)
+      vi.setSystemTime(new Date('2026-12-02T02:30:00.000Z'));
+
       const stats = {
         totalSolved: 10,
         easySolved: 5,
@@ -65,7 +73,10 @@ describe('userService', () => {
         acceptanceRate: 90,
         currentStreak: 5,
         maxStreak: 10,
-        submissionHeatmap: [],
+        submissionHeatmap: [
+          { date: '2026-12-02', count: 4 },
+          { date: '2026-12-01T18:00:00.000Z', count: 2 },
+        ],
         recentSubmissions: [],
       };
 
@@ -77,7 +88,43 @@ describe('userService', () => {
 
       const result = await userService.getStats();
       expect(result.submissionHeatmap).toHaveLength(365);
-      expect(result.submissionHeatmap[0]).toHaveProperty('count', 0);
+      expect(result.submissionHeatmap[0]).toEqual({ date: '2025-12-03', count: 0 });
+      expect(result.submissionHeatmap[363]).toEqual({ date: '2026-12-01', count: 2 });
+      expect(result.submissionHeatmap[364]).toEqual({ date: '2026-12-02', count: 4 });
+    });
+  });
+
+  describe('getPreferences and deleteAccount', () => {
+    it('fetches preferences without requiring a config argument and merges defaults', async () => {
+      vi.mocked(fetch).mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => mockApiResponse({ theme: 'dark' }),
+      } as Response);
+
+      const prefs = await userService.getPreferences();
+
+      expect(prefs).toEqual({
+        defaultLanguage: 'javascript',
+        theme: 'dark',
+        editorFontSize: 14,
+        editorTabSize: 2,
+      });
+    });
+
+    it('sends confirmationPassword in the DELETE /users/me request body, not in headers', async () => {
+      vi.mocked(fetch).mockResolvedValue({
+        ok: true,
+        status: 204,
+      } as Response);
+
+      await userService.deleteAccount({ confirmationPassword: 'secret-password' });
+
+      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
+      expect(url).toBe('/api/users/me');
+      expect(init.method).toBe('DELETE');
+      expect(init.body).toBe(JSON.stringify({ confirmationPassword: 'secret-password' }));
+      expect((init.headers as Record<string, string>)['X-Confirmation-Password']).toBeUndefined();
     });
   });
 

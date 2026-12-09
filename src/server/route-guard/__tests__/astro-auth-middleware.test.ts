@@ -68,7 +68,7 @@ describe('Astro auth middleware (SPA-007)', () => {
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
   });
 
-  it.each(['/profile/john.doe', '/settings/notifications.v2', '/submissions/abc.123'])(
+  it.each(['/settings/notifications.v2', '/submissions/abc.123'])(
     'redirects %s to login (protected paths are never skipped as files)',
     async (path) => {
       const { middleware, next } = setup(null);
@@ -81,6 +81,15 @@ describe('Astro auth middleware (SPA-007)', () => {
       expect(next).not.toHaveBeenCalled();
     }
   );
+
+  it('allows public profile pages without a session', async () => {
+    const { middleware, next } = setup(null);
+    const response = await middleware(context('/profile/john.doe'), next);
+
+    expect(response.status).toBe(200);
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(response.headers.get('Cache-Control')).toBeNull();
+  });
 
   it('returns to the first URL after login', async () => {
     const { middleware, next } = setup({ user });

@@ -74,4 +74,14 @@ describe('UserMenu', () => {
     await actor.click(screen.getByTestId('theme-option-dark'));
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
   });
+
+  it('links to Profile and Settings from the user menu', async () => {
+    const actor = userEvent.setup();
+    render(<UserMenu user={signedInUser} />);
+
+    await actor.click(screen.getByTestId('user-menu-trigger'));
+
+    expect(screen.getByRole('menuitem', { name: 'Profile' })).toHaveAttribute('href', '/profile');
+    expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveAttribute('href', '/settings');
+  });
 });
