@@ -49,7 +49,7 @@ const pageHref = (page: number) => `/problems${buildProblemsSearch({ ...query, p
 
 <AppLayout title="Problems | LeetCode SPA" description="Browse and filter coding problems">
   <ProblemsPage
-    client:load
+    client:idle
     initialQuery={query}
     initialData={initialData}
     initialError={initialError}
@@ -57,89 +57,92 @@ const pageHref = (page: number) => `/problems${buildProblemsSearch({ ...query, p
     isAuthenticated={isAuthenticated}
   />
 
-  <noscript>
-    <main class="problems-fallback">
-      <h1>Problems</h1>
+  <!-- Keep the server-rendered list usable while the interactive table loads. -->
+  <main class="problems-fallback">
+    <h1>Problems</h1>
 
-      <form method="get" action="/problems" class="problems-fallback__filters">
-        <label>
-          Search
-          <input type="search" name="search" value={query.search} />
-        </label>
-        <label>
-          Difficulty
-          <select name="difficulty">
-            <option value="">All</option>
-            {
-              DIFFICULTY_OPTIONS.map((difficulty) => (
-                <option value={difficulty} selected={query.difficulty === difficulty}>
-                  {difficulty}
-                </option>
-              ))
-            }
-          </select>
-        </label>
-        <label>
-          Tag
-          <select name="tag">
-            <option value="">All</option>
-            {
-              tags.map((tag) => (
-                <option value={tag} selected={query.tag === tag}>
-                  {tag}
-                </option>
-              ))
-            }
-          </select>
-        </label>
-        <button type="submit">Filter</button>
-      </form>
+    <form method="get" action="/problems" class="problems-fallback__filters">
+      <label>
+        Search
+        <input type="search" name="search" value={query.search} />
+      </label>
+      <label>
+        Difficulty
+        <select name="difficulty">
+          <option value="">All</option>
+          {
+            DIFFICULTY_OPTIONS.map((difficulty) => (
+              <option value={difficulty} selected={query.difficulty === difficulty}>
+                {difficulty}
+              </option>
+            ))
+          }
+        </select>
+      </label>
+      <label>
+        Tag
+        <select name="tag">
+          <option value="">All</option>
+          {
+            tags.map((tag) => (
+              <option value={tag} selected={query.tag === tag}>
+                {tag}
+              </option>
+            ))
+          }
+        </select>
+      </label>
+      <button type="submit">Filter</button>
+    </form>
 
-      {initialError && <p role="alert">{initialError}</p>}
-      {!initialError && problems.length === 0 && <p>No problems found.</p>}
-      {
-        problems.length > 0 && (
-          <table>
-            <thead>
+    {initialError && <p role="alert">{initialError}</p>}
+    {!initialError && problems.length === 0 && <p>No problems found.</p>}
+    {
+      problems.length > 0 && (
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Title</th>
+              <th>Difficulty</th>
+              <th>Tags</th>
+            </tr>
+          </thead>
+          <tbody>
+            {problems.map((problem) => (
               <tr>
-                <th>#</th>
-                <th>Title</th>
-                <th>Difficulty</th>
-                <th>Tags</th>
+                <td>{problem.id}</td>
+                <td>
+                  <a href={`/problems/${problem.id}`}>{problem.title}</a>
+                </td>
+                <td>{problem.difficulty}</td>
+                <td>{problem.tags.join(', ')}</td>
               </tr>
-            </thead>
-            <tbody>
-              {problems.map((problem) => (
-                <tr>
-                  <td>{problem.id}</td>
-                  <td>
-                    <a href={`/problems/${problem.id}`}>{problem.title}</a>
-                  </td>
-                  <td>{problem.difficulty}</td>
-                  <td>{problem.tags.join(', ')}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )
-      }
+            ))}
+          </tbody>
+        </table>
+      )
+    }
 
-      {
-        totalPages > 1 && (
-          <nav aria-label="Pagination" class="problems-fallback__pages">
-            {query.page > 1 && <a href={pageHref(query.page - 1)}>Previous</a>}
-            <span>
-              Page {query.page} of {totalPages}
-            </span>
-            {query.page < totalPages && <a href={pageHref(query.page + 1)}>Next</a>}
-          </nav>
-        )
-      }
-    </main>
-  </noscript>
+    {
+      totalPages > 1 && (
+        <nav aria-label="Pagination" class="problems-fallback__pages">
+          {query.page > 1 && <a href={pageHref(query.page - 1)}>Previous</a>}
+          <span>
+            Page {query.page} of {totalPages}
+          </span>
+          {query.page < totalPages && <a href={pageHref(query.page + 1)}>Next</a>}
+        </nav>
+      )
+    }
+  </main>
 </AppLayout>
 
 <style>
+  :global(astro-island:has(main)) + .problems-fallback {
+    display: none;
+  }
+
   .problems-fallback {
     max-width: 1160px;
     margin: 0 auto;

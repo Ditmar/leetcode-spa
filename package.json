@@ -4,6 +4,7 @@
   "version": "0.13.0",
   "scripts": {
     "dev": "astro dev",
+    "check:bundle-size": "node scripts/check-bundle-size.mjs",
     "build": "astro build",
     "preview": "astro preview --host 0.0.0.0 --port 8080 --allowed-hosts $RAILWAY_PUBLIC_DOMAIN",
     "start": "astro",

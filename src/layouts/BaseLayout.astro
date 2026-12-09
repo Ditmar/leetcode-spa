@@ -1,5 +1,6 @@
 ---
 import '../style-library/theme/colors.css';
+import poppinsSemiBold from '../assets/fonts/Poppins-SemiBold.woff2';
 
 interface Props {
   title?: string;
@@ -21,9 +22,10 @@ const {
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta name="generator" content={Astro.generator} />
-    <!-- MUI Emotion insertion point – must come before any other styles -->
+    <!-- MUI Emotion insertion point â€“ must come before any other styles -->
     <meta name="emotion-insertion-point" content="" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
+    <link rel="preload" href={poppinsSemiBold} as="font" type="font/woff2" crossorigin />
     <title>{title}</title>
     <script is:inline src="/theme-init.js"></script>
   </head>
@@ -33,72 +35,72 @@ const {
 </html>
 
 <style is:global>
-  /* ── Local font faces ─────────────────────────────────── */
+  /* â”€â”€ Local font faces â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
   @font-face {
     font-family: 'Montserrat';
-    src: url('/fonts/Montserrat-Light.woff2') format('woff2');
+    src: url('../assets/fonts/Montserrat-Light.woff2') format('woff2');
     font-weight: 300;
     font-style: normal;
     font-display: swap;
   }
   @font-face {
     font-family: 'Montserrat';
-    src: url('/fonts/Montserrat-Regular.woff2') format('woff2');
+    src: url('../assets/fonts/Montserrat-Regular.woff2') format('woff2');
     font-weight: 400;
     font-style: normal;
     font-display: swap;
   }
   @font-face {
     font-family: 'Montserrat';
-    src: url('/fonts/Montserrat-SemiBold.woff2') format('woff2');
+    src: url('../assets/fonts/Montserrat-SemiBold.woff2') format('woff2');
     font-weight: 600;
     font-style: normal;
     font-display: swap;
   }
   @font-face {
     font-family: 'Poppins';
-    src: url('/fonts/Poppins-SemiBold.woff2') format('woff2');
+    src: url('../assets/fonts/Poppins-SemiBold.woff2') format('woff2');
     font-weight: 600;
     font-style: normal;
     font-display: swap;
   }
   @font-face {
     font-family: 'Syne';
-    src: url('/fonts/Syne-Regular.woff2') format('woff2');
+    src: url('../assets/fonts/Syne-Regular.woff2') format('woff2');
     font-weight: 400;
     font-style: normal;
     font-display: swap;
   }
   @font-face {
     font-family: 'Syne';
-    src: url('/fonts/Syne-Medium.woff2') format('woff2');
+    src: url('../assets/fonts/Syne-Medium.woff2') format('woff2');
     font-weight: 500;
     font-style: normal;
     font-display: swap;
   }
   @font-face {
     font-family: 'Syne';
-    src: url('/fonts/Syne-SemiBold.woff2') format('woff2');
+    src: url('../assets/fonts/Syne-SemiBold.woff2') format('woff2');
     font-weight: 600;
     font-style: normal;
     font-display: swap;
   }
   @font-face {
     font-family: 'Syne';
-    src: url('/fonts/Syne-700.woff2') format('woff2');
+    src: url('../assets/fonts/Syne-700.woff2') format('woff2');
     font-weight: 700;
     font-style: normal;
     font-display: swap;
   }
   @font-face {
     font-family: 'Syne';
-    src: url('/fonts/Syne-Bold.woff2') format('woff2');
+    src: url('../assets/fonts/Syne-Bold.woff2') format('woff2');
     font-weight: 800;
     font-style: normal;
     font-display: swap;
   }
 
-  /* ── Reset / base ─────────────────────────────────────── */
+  /* â”€â”€ Reset / base â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
   *,
   *::before,
   *::after {

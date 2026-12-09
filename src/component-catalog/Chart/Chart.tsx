@@ -1,7 +1,4 @@
-import { BarChart } from '@mui/x-charts/BarChart';
-import { LineChart } from '@mui/x-charts/LineChart';
-import { PieChart } from '@mui/x-charts/PieChart';
-import { useId, useMemo } from 'react';
+import { lazy, Suspense, useId, useMemo } from 'react';
 
 import { useTheme } from '../../style-library';
 
@@ -9,6 +6,16 @@ import { DEFAULT_CHART_HEIGHT, SERIES_COLORS } from './Chart.constants';
 import { ChartWrapper, ChartSkeleton, VisuallyHidden } from './Chart.styles';
 
 import type { ChartProps } from './Chart.types';
+
+const BarChart = lazy(() =>
+  import('@mui/x-charts/BarChart').then((m) => ({ default: m.BarChart }))
+);
+const LineChart = lazy(() =>
+  import('@mui/x-charts/LineChart').then((m) => ({ default: m.LineChart }))
+);
+const PieChart = lazy(() =>
+  import('@mui/x-charts/PieChart').then((m) => ({ default: m.PieChart }))
+);
 
 const HiddenLegend = () => null;
 
@@ -29,14 +36,6 @@ const Chart = (props: ChartProps) => {
   const axisFontSize = theme.typography.caption.fontSize;
   const titleId = useId();
   const descId = useId();
-
-  if (loading) {
-    return (
-      <ChartWrapper sx={sx} data-testid="chart-skeleton">
-        <ChartSkeleton variant="rectangular" width="100%" height={height} />
-      </ChartWrapper>
-    );
-  }
 
   const legendSlots = useMemo(
     () => (showLegend ? undefined : { legend: HiddenLegend }),
@@ -91,6 +90,14 @@ const Chart = (props: ChartProps) => {
     [series, xAxis]
   );
 
+  if (loading) {
+    return (
+      <ChartWrapper sx={sx} data-testid="chart-skeleton">
+        <ChartSkeleton variant="rectangular" width="100%" height={height} />
+      </ChartWrapper>
+    );
+  }
+
   return (
     <ChartWrapper
       type={type}
@@ -103,27 +110,29 @@ const Chart = (props: ChartProps) => {
       <VisuallyHidden id={titleId}>{title}</VisuallyHidden>
       {description && <VisuallyHidden id={descId}>{description}</VisuallyHidden>}
 
-      {type === 'bar' && (
-        <BarChart
-          series={normalisedSeries}
-          xAxis={xAxisConfig}
-          yAxis={yAxisConfig}
-          height={height}
-          slots={legendSlots}
-        />
-      )}
+      <Suspense fallback={<ChartSkeleton variant="rectangular" width="100%" height={height} />}>
+        {type === 'bar' && (
+          <BarChart
+            series={normalisedSeries}
+            xAxis={xAxisConfig}
+            yAxis={yAxisConfig}
+            height={height}
+            slots={legendSlots}
+          />
+        )}
 
-      {type === 'line' && (
-        <LineChart
-          series={normalisedSeries}
-          xAxis={xAxisConfig}
-          yAxis={yAxisConfig}
-          height={height}
-          slots={legendSlots}
-        />
-      )}
+        {type === 'line' && (
+          <LineChart
+            series={normalisedSeries}
+            xAxis={xAxisConfig}
+            yAxis={yAxisConfig}
+            height={height}
+            slots={legendSlots}
+          />
+        )}
 
-      {type === 'pie' && <PieChart series={pieSeries} height={height} slots={legendSlots} />}
+        {type === 'pie' && <PieChart series={pieSeries} height={height} slots={legendSlots} />}
+      </Suspense>
     </ChartWrapper>
   );
 };

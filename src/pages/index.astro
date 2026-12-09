@@ -27,6 +27,6 @@ const authRequired = Astro.url.searchParams.get('authRequired') === 'true';
 ---
 
 <AppLayout title={pageTitle} description={pageDescription}>
-  <HomeView initialData={homeData} user={resolvedUser} client:load />
+  <HomeView initialData={homeData} user={resolvedUser} client:idle />
   <HomeAuthGate config={config} user={resolvedUser} isOpen={authRequired} client:load />
 </AppLayout>

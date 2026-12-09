@@ -42,5 +42,34 @@ jobs:
         run: yarn typecheck
       - name: Build
         run: yarn build
+      - name: Check client JavaScript budget
+        run: yarn check:bundle-size
       - name: Scan frontend security
         run: node scripts/check-security.mjs --local
+      - name: Measure mobile Lighthouse on the problems list
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/performance-fixture.mjs &
+          fixture=$!
+          HOST=127.0.0.1 PORT=4411 API_BASE_URL=http://127.0.0.1:4410 node dist/server/entry.mjs &
+          app=$!
+          trap 'kill "$app" "$fixture" 2>/dev/null || true' EXIT
+          url=http://127.0.0.1:4411/problems
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS "$url" > "$RUNNER_TEMP/problems.html"
+          grep -Eq '<a[^>]+href="/problems/1"[^>]*>Two Sum</a>' "$RUNNER_TEMP/problems.html"
+          npm exec --yes --package=lighthouse@13.7.0 -- lighthouse "$url" \
+            --chrome-flags="--headless --no-sandbox" --only-categories=performance \
+            --output=json --output-path="$RUNNER_TEMP/problems-mobile.json" --quiet
+          node --input-type=commonjs -e '
+            const report = require(process.env.RUNNER_TEMP + "/problems-mobile.json");
+            const score = report.categories.performance.score * 100;
+            console.log("Mobile /problems Lighthouse:", score);
+            if (report.runtimeError || score < 80) process.exit(1);'
+      - name: Save Lighthouse report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: problems-mobile-lighthouse
+          path: ${{ runner.temp }}/problems-mobile.json
+          if-no-files-found: ignore

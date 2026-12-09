@@ -142,7 +142,7 @@ src/
 ├── services/          ← API calls, one folder per area (problems, auth, submissions…); api/ has apiClient
 ├── context/           ← React contexts (AppConfigContext)
 ├── config/            ← default.json and env.json (navigation, app settings)
-├── utils/             ← helpers (config loading, fetchWithCache)
+├── utils/             ← helpers (config loading, safe redirects)
 ├── i18n/              ← translations
 └── test/              ← test setup and test utilities
 ```
