@@ -2,7 +2,7 @@ import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutline';
 
-import { STATUS_COLOR_MAP } from '../../../pages/ProblemList/ProblemList.constants';
+import { STATUS_COLOR_MAP } from '../../../components/ProblemList/ProblemList.constants';
 import { problemListTokens } from '../../../style-library/theme/theme';
 
 import type { ProblemStatus } from '../../../services/problems/problemsService.types';
