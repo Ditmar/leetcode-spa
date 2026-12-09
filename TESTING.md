@@ -21,6 +21,45 @@ yarn test:coverage
 yarn test:watch
 ```
 
+## Pruebas E2E con Playwright
+
+Las pruebas E2E verifican la aplicación contra el stack local real. La CI levanta
+PostgreSQL 13 y el executor Python con Docker Compose; API y SPA se ejecutan en el
+runner para que la API pueda crear contenedores aislados mediante Docker:
+
+```bash
+cd ../api-leetcode
+npm ci
+docker compose -p api-spa-e2e -f local-database/database.yaml up -d --build --wait db executor-python
+npx prisma generate
+npx prisma migrate deploy
+npm run db:seed:problems
+npm run dev
+```
+
+En otra terminal, desde este repositorio:
+
+```bash
+yarn install --frozen-lockfile
+yarn playwright install chromium
+yarn dev --host 127.0.0.1 --port 4321
+```
+
+En una tercera terminal:
+
+```bash
+yarn test:e2e
+```
+
+La suite cubre registro, cierre e inicio de sesión; búsqueda y filtro de problemas;
+detalle y edición de código; ejecución y envío; redirección de páginas protegidas; y
+rutas 404. Los problemas de prueba se preparan con `npm run db:seed:problems`.
+
+La API debe estar disponible en `http://localhost:3000` y la SPA en `http://localhost:4321`;
+Docker Compose necesita el checkout de `api-leetcode` junto a este repositorio. Los fallos guardan trazas,
+capturas, videos y logs de servicios en `test-results/`; el informe HTML queda en
+`playwright-report/`.
+
 ## 📁 Estructura de Testing
 
 ```
