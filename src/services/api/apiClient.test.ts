@@ -216,7 +216,7 @@ describe('apiClient method propagation', () => {
     expect(init.method).toBe(expected);
   });
 
-  it('delete sends DELETE without a body', async () => {
+  it('delete sends DELETE without a body by default', async () => {
     const fetchMock = mockFetchOk({});
     vi.stubGlobal('fetch', fetchMock);
 
@@ -225,6 +225,18 @@ describe('apiClient method propagation', () => {
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(init.method).toBe('DELETE');
     expect(init.body).toBeUndefined();
+  });
+
+  it('delete sends DELETE with a JSON body when provided', async () => {
+    const fetchMock = mockFetchOk({});
+    vi.stubGlobal('fetch', fetchMock);
+
+    await apiClient.delete('/users/me', undefined, { confirmationPassword: 'secret-password' });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(init.method).toBe('DELETE');
+    expect(init.body).toBe(JSON.stringify({ confirmationPassword: 'secret-password' }));
+    expect((init.headers as Record<string, string>)['Content-Type']).toBe('application/json');
   });
 });
 

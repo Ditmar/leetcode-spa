@@ -305,6 +305,23 @@ describe('BFF proxy /api/[...path]', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('allows larger multipart uploads up to 2.5 MiB on POST /api/users/me/avatar', async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ avatarUrl: 'https://cdn.example.com/a.png' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+    const largePayload = new Uint8Array(1.5 * 1024 * 1024);
+    const { response } = await call(route, '/api/users/me/avatar', {
+      method: 'POST',
+      headers: { Origin: SITE, 'Content-Type': 'multipart/form-data; boundary=test' },
+      body: largePayload,
+    });
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('returns 504 when the API does not answer in time', async () => {
     fetchMock.mockImplementation(
       (_input, init) =>
