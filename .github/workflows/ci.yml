@@ -68,7 +68,7 @@ jobs:
             if (report.runtimeError || score < 80) process.exit(1);'
       - name: Save Lighthouse report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: problems-mobile-lighthouse
           path: ${{ runner.temp }}/problems-mobile.json
