@@ -4,15 +4,14 @@ import type {
   ExploreTopic,
   FiltersMetadata,
   TopicDetail,
+  TopicDifficulty,
   TopicFilters,
   TopicProgress,
 } from './exploreService.types';
 import type { ApiError, RequestConfig } from '../api/apiClient';
 
-const DEFAULT_EXPLORE_API_PATH = '/explore';
-const TOPIC_DIFFICULTIES = ['Beginner', 'Intermediate', 'Advanced'];
-const env = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env;
-const EXPLORE_API_PATH = normalizeExploreApiPath(env?.PUBLIC_EXPLORE_API_PATH);
+const EXPLORE_BASE_PATH = '/explore';
+const TOPIC_DIFFICULTIES: readonly TopicDifficulty[] = ['beginner', 'intermediate', 'advanced'];
 
 function createBadRequestError(message: string, details?: unknown): ApiError {
   return {
@@ -21,17 +20,6 @@ function createBadRequestError(message: string, details?: unknown): ApiError {
     message,
     details,
   };
-}
-
-function normalizeExploreApiPath(path?: string): string {
-  if (typeof path !== 'string') return DEFAULT_EXPLORE_API_PATH;
-
-  const trimmedPath = path.trim();
-  if (!trimmedPath || trimmedPath.includes(' ') || !trimmedPath.startsWith('/')) {
-    return DEFAULT_EXPLORE_API_PATH;
-  }
-
-  return trimmedPath;
 }
 
 function buildTopicQuery(filters?: TopicFilters): string {
@@ -60,7 +48,7 @@ function validateTopicFilters(filters?: TopicFilters): void {
 
   if (filters.difficulty !== undefined && !TOPIC_DIFFICULTIES.includes(filters.difficulty)) {
     throw createBadRequestError(
-      'Topic difficulty filter must be Beginner, Intermediate, or Advanced',
+      'Topic difficulty filter must be beginner, intermediate, or advanced',
       filters.difficulty
     );
   }
@@ -73,44 +61,44 @@ function sortFiltersMetadata(metadata: FiltersMetadata): FiltersMetadata {
   };
 }
 
-function buildExplorePath(path: string): string {
-  const basePath = EXPLORE_API_PATH.endsWith('/')
-    ? EXPLORE_API_PATH.slice(0, -1)
-    : EXPLORE_API_PATH;
-  const nestedPath = path.startsWith('/') ? path : `/${path}`;
-
-  return `${basePath}${nestedPath}`;
-}
-
-export async function getTopics(filters?: TopicFilters): Promise<ExploreTopic[]> {
+/** `config`: server-side only, e.g. `getServerAuthConfig(Astro.cookies)` (SPA-003). */
+export async function getTopics(
+  filters?: TopicFilters,
+  config?: RequestConfig
+): Promise<ExploreTopic[]> {
   const response = await apiClient.get<ExploreTopic[]>(
-    `${buildExplorePath('/topics')}${buildTopicQuery(filters)}`
+    `${EXPLORE_BASE_PATH}/topics${buildTopicQuery(filters)}`,
+    config
   );
 
   return response.data;
 }
 
 /** `config`: server-side only, e.g. `getServerAuthConfig(Astro.cookies)` (SPA-003). */
-export async function getTopicById(id: number, config?: RequestConfig): Promise<TopicDetail> {
-  const response = await apiClient.get<TopicDetail>(buildExplorePath(`/topics/${id}`), config);
+export async function getTopicById(id: string, config?: RequestConfig): Promise<TopicDetail> {
+  const response = await apiClient.get<TopicDetail>(
+    `${EXPLORE_BASE_PATH}/topics/${encodeURIComponent(id)}`,
+    config
+  );
 
   return response.data;
 }
 
-export async function getFiltersMetadata(): Promise<FiltersMetadata> {
-  const response = await apiClient.get<FiltersMetadata>(buildExplorePath('/metadata'));
+/** `config`: server-side only, e.g. `getServerAuthConfig(Astro.cookies)` (SPA-003). */
+export async function getFiltersMetadata(config?: RequestConfig): Promise<FiltersMetadata> {
+  const response = await apiClient.get<FiltersMetadata>(`${EXPLORE_BASE_PATH}/metadata`, config);
 
   return sortFiltersMetadata(response.data);
 }
 
 export async function updateProgress(
-  topicId: number,
-  problemId: number,
+  topicId: string,
+  problemId: string,
   completed: boolean
 ): Promise<TopicProgress> {
   try {
     const response = await apiClient.patch<TopicProgress>(
-      buildExplorePath(`/topics/${topicId}/problems/${problemId}`),
+      `${EXPLORE_BASE_PATH}/topics/${encodeURIComponent(topicId)}/problems/${encodeURIComponent(problemId)}`,
       { completed }
     );
 
@@ -142,6 +130,9 @@ export type {
   ExploreTopic,
   FiltersMetadata,
   TopicDetail,
+  TopicDifficulty,
   TopicFilters,
+  TopicProblem,
+  TopicProblemDifficulty,
   TopicProgress,
 } from './exploreService.types';
