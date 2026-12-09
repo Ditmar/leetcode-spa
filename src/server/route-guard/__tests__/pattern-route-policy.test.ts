@@ -30,6 +30,7 @@ describe('PatternRoutePolicy', () => {
   it('default list protects profile, settings and tests but not public pages', () => {
     const defaults = new PatternRoutePolicy(PROTECTED_ROUTES);
     expect(defaults.requiresAuth('/profile')).toBe(true);
+    expect(defaults.requiresAuth('/profile/123')).toBe(false);
     expect(defaults.requiresAuth('/settings/account')).toBe(true);
     expect(defaults.requiresAuth('/tests/42')).toBe(true);
     ['/', '/problems', '/explore', '/contest', '/discuss'].forEach((path) =>

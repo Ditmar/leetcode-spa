@@ -85,6 +85,24 @@ describe('Chart — loading state', () => {
     expect(getByTestId('chart')).toBeInTheDocument();
     expect(queryByTestId('chart-skeleton')).toBeNull();
   });
+
+  it('supports changing loading state without changing hook order', () => {
+    const { getByTestId, queryByTestId, rerender } = render(
+      <Chart type="bar" series={barSeries} title="Loading chart" loading />
+    );
+
+    expect(getByTestId('chart-skeleton')).toBeInTheDocument();
+
+    rerender(<Chart type="bar" series={barSeries} title="Loading chart" loading={false} />);
+
+    expect(getByTestId('chart')).toBeInTheDocument();
+    expect(queryByTestId('chart-skeleton')).toBeNull();
+
+    rerender(<Chart type="bar" series={barSeries} title="Loading chart" loading />);
+
+    expect(getByTestId('chart-skeleton')).toBeInTheDocument();
+    expect(queryByTestId('chart')).toBeNull();
+  });
 });
 
 describe('Chart — empty data', () => {

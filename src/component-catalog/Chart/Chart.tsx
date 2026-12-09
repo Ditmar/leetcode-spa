@@ -30,14 +30,6 @@ const Chart = (props: ChartProps) => {
   const titleId = useId();
   const descId = useId();
 
-  if (loading) {
-    return (
-      <ChartWrapper sx={sx} data-testid="chart-skeleton">
-        <ChartSkeleton variant="rectangular" width="100%" height={height} />
-      </ChartWrapper>
-    );
-  }
-
   const legendSlots = useMemo(
     () => (showLegend ? undefined : { legend: HiddenLegend }),
     [showLegend]
@@ -63,7 +55,7 @@ const Chart = (props: ChartProps) => {
       yAxis?.title
         ? [{ label: yAxis.title, tickLabelStyle: { fontSize: axisFontSize } }]
         : undefined,
-    [xAxis, axisFontSize]
+    [yAxis, axisFontSize]
   );
 
   const normalisedSeries = useMemo(
@@ -90,6 +82,15 @@ const Chart = (props: ChartProps) => {
     ],
     [series, xAxis]
   );
+
+  // All hooks execute before the loading condition.
+  if (loading) {
+    return (
+      <ChartWrapper sx={sx} data-testid="chart-skeleton">
+        <ChartSkeleton variant="rectangular" width="100%" height={height} />
+      </ChartWrapper>
+    );
+  }
 
   return (
     <ChartWrapper

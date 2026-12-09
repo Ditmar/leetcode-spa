@@ -12,12 +12,12 @@ const METHODS_WITHOUT_BODY = new Set(['GET', 'HEAD', 'OPTIONS']);
 export class LimitedBodyReader implements BodyReader {
   constructor(private readonly maxBytes: number) {}
 
-  async read(request: Request): Promise<ArrayBuffer | undefined> {
+  async read(request: Request, maxBytes: number = this.maxBytes): Promise<ArrayBuffer | undefined> {
     if (METHODS_WITHOUT_BODY.has(request.method) || !request.body) return undefined;
 
     const declared = Number(request.headers.get('content-length'));
-    if (Number.isFinite(declared) && declared > this.maxBytes) {
-      throw new BodyTooLargeError(this.maxBytes);
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      throw new BodyTooLargeError(maxBytes);
     }
 
     const reader = request.body.getReader();
@@ -28,9 +28,9 @@ export class LimitedBodyReader implements BodyReader {
       const { done, value } = await reader.read();
       if (done) break;
       total += value.byteLength;
-      if (total > this.maxBytes) {
+      if (total > maxBytes) {
         await reader.cancel().catch(() => undefined);
-        throw new BodyTooLargeError(this.maxBytes);
+        throw new BodyTooLargeError(maxBytes);
       }
       chunks.push(value);
     }

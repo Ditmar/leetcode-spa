@@ -1,0 +1,40 @@
+---
+export const prerender = false;
+
+import AppLayout from '../layouts/AppLayout.astro';
+import { getServerAuthConfig } from '../server/bff';
+import ErrorMessage from '../ui/components/common/ErrorMessage.astro';
+import { loadSettingsPage } from '../ui/components/profile/profileLoader';
+import SettingsView from '../ui/components/settings/SettingsView';
+
+const authConfig = getServerAuthConfig(Astro.cookies);
+const result = await loadSettingsPage(authConfig);
+
+if (result.status !== 200) {
+  Astro.response.status = result.status;
+}
+---
+
+<AppLayout title="Settings | LeetCode SPA" description="Manage your profile, editor preferences, and account.">
+  <div class="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
+    {
+      result.kind === 'error' ? (
+        <ErrorMessage
+          code="503"
+          title="Could not load settings"
+          message="The backend could not be reached right now. Please try again in a moment."
+          actions={[
+            { label: 'Retry', href: '/settings' },
+            { label: 'Back to profile', href: '/profile' },
+          ]}
+        />
+      ) : (
+        <SettingsView
+          client:load
+          initialProfile={result.kind === 'ok' ? result.profile : null}
+          initialPreferences={result.kind === 'ok' ? result.preferences : null}
+        />
+      )
+    }
+  </div>
+</AppLayout>

@@ -1,0 +1,65 @@
+---
+export const prerender = false;
+
+import AppLayout from '../../layouts/AppLayout.astro';
+import { getServerAuthConfig } from '../../server/bff';
+import ErrorMessage from '../../ui/components/common/ErrorMessage.astro';
+import ProfileView from '../../ui/components/profile/ProfileView';
+import { loadPublicProfilePage } from '../../ui/components/profile/profileLoader';
+
+const { id } = Astro.params;
+const authConfig = getServerAuthConfig(Astro.cookies);
+const viewerId = (Astro.locals as { user?: { id?: string } | null }).user?.id;
+const result = await loadPublicProfilePage(id, authConfig, viewerId);
+
+if (result.status !== 200) {
+  Astro.response.status = result.status;
+}
+
+const displayName =
+  result.kind === 'ok' ? result.profile.displayName?.trim() || result.profile.username : null;
+const title =
+  result.kind === 'ok'
+    ? `${displayName} | Profile`
+    : result.kind === 'not-found'
+      ? 'User not found | Profile'
+      : 'Profile unavailable | LeetCode SPA';
+---
+
+<AppLayout title={title} description="Public developer profile and earned badges.">
+  <div class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+    {
+      result.kind === 'not-found' ? (
+        <ErrorMessage
+          code="404"
+          title="User not found"
+          message="No user profile matches this ID."
+          actions={[
+            { label: 'Browse problems', href: '/problems' },
+            { label: 'Go to home', href: '/' },
+          ]}
+        />
+      ) : result.kind === 'error' ? (
+        <ErrorMessage
+          code="503"
+          title="Profile temporarily unavailable"
+          message="Could not reach the backend to load this profile. Try again in a moment."
+          actions={[
+            { label: 'Retry', href: Astro.url.pathname },
+            { label: 'Go to home', href: '/' },
+          ]}
+        />
+      ) : (
+        <ProfileView
+          client:load
+          mode="public"
+          initialProfile={result.profile}
+          initialStats={result.stats}
+          isOwnProfile={result.isOwnProfile}
+          initialStatsError={result.statsError}
+          targetUserId={id}
+        />
+      )
+    }
+  </div>
+</AppLayout>

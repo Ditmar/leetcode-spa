@@ -5,7 +5,7 @@
  * BFF proxy (SPA-036) already answers `401` without a session.
  */
 export const PROTECTED_ROUTES: readonly string[] = [
-  '/profile/*',
+  '/profile',
   '/settings/*',
   '/tests/*',
   '/submissions/*',

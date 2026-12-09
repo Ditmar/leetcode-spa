@@ -135,7 +135,7 @@ describe('loadHomeData', () => {
     });
 
     expect(getProblemStats).toHaveBeenCalledWith(authConfig);
-    expect(getUserStats).toHaveBeenCalledWith(undefined, authConfig);
+    expect(getUserStats).toHaveBeenCalledWith(authConfig);
     expect(getProblems).not.toHaveBeenCalled();
     expect(result).toEqual({
       publicStats: {

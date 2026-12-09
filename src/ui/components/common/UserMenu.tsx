@@ -28,6 +28,7 @@ export interface UserMenuProps {
   signInHref?: string;
   signUpHref?: string;
   profileHref?: string;
+  settingsHref?: string;
   submissionsHref?: string;
   onSignOut?: () => void;
 }
@@ -120,6 +121,7 @@ export default function UserMenu({
   signInHref = '/login',
   signUpHref = '/signup',
   profileHref = '/profile',
+  settingsHref = '/settings',
   submissionsHref = '/submissions',
   onSignOut,
 }: UserMenuProps) {
@@ -201,6 +203,9 @@ export default function UserMenu({
         <Divider />
         <MenuItem component="a" href={profileHref} onClick={handleClose}>
           Profile
+        </MenuItem>
+        <MenuItem component="a" href={settingsHref} onClick={handleClose}>
+          Settings
         </MenuItem>
         <MenuItem component="a" href={submissionsHref} onClick={handleClose}>
           My submissions
