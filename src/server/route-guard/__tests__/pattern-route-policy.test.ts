@@ -27,11 +27,13 @@ describe('PatternRoutePolicy', () => {
     expect(policy.requiresAuth('/%E0%A4%A')).toBe(false);
   });
 
-  it('default list protects profile, settings and tests but not public pages', () => {
+  it('default list protects profile, settings, tests and submissions but not public pages', () => {
     const defaults = new PatternRoutePolicy(PROTECTED_ROUTES);
     expect(defaults.requiresAuth('/profile')).toBe(true);
     expect(defaults.requiresAuth('/settings/account')).toBe(true);
     expect(defaults.requiresAuth('/tests/42')).toBe(true);
+    expect(defaults.requiresAuth('/submissions')).toBe(true);
+    expect(defaults.requiresAuth('/submissions/sub-123')).toBe(true);
     ['/', '/problems', '/explore', '/contest', '/discuss'].forEach((path) =>
       expect(defaults.requiresAuth(path)).toBe(false)
     );

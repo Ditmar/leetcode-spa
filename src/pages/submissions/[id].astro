@@ -1,0 +1,39 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import ErrorMessage from '../../ui/components/common/ErrorMessage.astro';
+import SubmissionDetailPage from '../../ui/components/submissions/SubmissionDetailPage';
+
+export const prerender = false;
+
+const { id } = Astro.params;
+const hasValidId = Boolean(id && id.trim().length > 0);
+if (!hasValidId) {
+  Astro.response.status = 404;
+}
+---
+
+{
+  hasValidId ? (
+    <AppLayout
+      title={`Submission ${id} | LeetCode SPA`}
+      description="Inspect submitted code and execution results."
+    >
+      <SubmissionDetailPage client:load submissionId={id!} />
+    </AppLayout>
+  ) : (
+    <AppLayout
+      title="Submission not found | LeetCode SPA"
+      description="The submission you are looking for does not exist."
+    >
+      <ErrorMessage
+        code="404"
+        title="Submission not found"
+        message="The requested submission could not be found."
+        actions={[
+          { label: 'My submissions', href: '/submissions' },
+          { label: 'Browse problems', href: '/problems' },
+        ]}
+      />
+    </AppLayout>
+  )
+}

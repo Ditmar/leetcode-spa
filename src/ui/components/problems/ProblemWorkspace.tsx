@@ -3,6 +3,7 @@ import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import SendIcon from '@mui/icons-material/Send';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -17,12 +18,27 @@ import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import ProblemDetail from '../../../component-catalog/ProblemDetail/ProblemDetail';
+import {
+  AUTH_SIGN_IN_EVENT,
+  AUTH_SIGN_OUT_EVENT,
+} from '../../../services/auth/authService.constants';
+import { submissionsService } from '../../../services/submissions/submissionsService';
 import ClientOnlyMuiProvider from '../../../style-library/ClientOnlyMuiProvider';
+import ProblemSubmissionsTab from '../submissions/ProblemSubmissionsTab';
+import {
+  loadSubmissionDraft,
+  parseOpenInEditorParams,
+  saveSubmissionDraft,
+} from '../submissions/submissionDraftBridge';
+import { formatLanguageLabel } from '../submissions/submissionFormatters';
 
+import type { AuthUser } from '../../../services/auth/authService.types';
 import type { ProblemDetail as ProblemDetailType } from '../../../services/problems/problemsService.types';
+import type { AllowedLanguage } from '../../../services/submissions/submissionsService.constants';
+import type { Submission } from '../../../services/submissions/submissionsService.types';
 import type { SelectChangeEvent } from '@mui/material/Select';
 import type { SyntheticEvent } from 'react';
 
@@ -30,9 +46,10 @@ export interface ProblemWorkspaceProps {
   problem: ProblemDetailType;
   prevProblemId?: number;
   nextProblemId?: number;
+  user?: AuthUser | null;
 }
 
-const DEFAULT_STARTER_CODES: Record<string, string> = {
+const DEFAULT_STARTER_CODES: Record<AllowedLanguage, string> = {
   javascript: `/**\n * @param {any} args\n * @return {any}\n */\nvar solution = function(...args) {\n    // Write your code here\n};`,
   python: `class Solution:\n    def solve(self, *args):\n        # Write your code here\n        pass`,
   java: `class Solution {\n    public void solve() {\n        // Write your code here\n    }\n}`,
@@ -43,16 +60,101 @@ export function ProblemWorkspaceView({
   problem,
   prevProblemId,
   nextProblemId,
+  user = null,
 }: ProblemWorkspaceProps) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const isMobileRef = useRef(isMobile);
+  isMobileRef.current = isMobile;
 
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(user);
   const [leftTab, setLeftTab] = useState<'description' | 'submissions'>('description');
   const [mobileTab, setMobileTab] = useState<'description' | 'code' | 'submissions'>('description');
-  const [language, setLanguage] = useState<string>('javascript');
+  const [language, setLanguage] = useState<AllowedLanguage>('javascript');
+  const [codeByLanguage, setCodeByLanguage] = useState<Partial<Record<AllowedLanguage, string>>>(
+    {}
+  );
+  const [loadedSubmissionNotice, setLoadedSubmissionNotice] = useState<string | null>(null);
 
-  const starterCode =
-    problem.starterCode || DEFAULT_STARTER_CODES[language] || DEFAULT_STARTER_CODES.javascript;
+  useEffect(() => {
+    setCurrentUser(user);
+  }, [user]);
+
+  useEffect(() => {
+    const handleSignIn = (event: Event) => {
+      setCurrentUser((event as CustomEvent<AuthUser>).detail ?? null);
+    };
+    const handleSignOut = () => {
+      setCurrentUser(null);
+    };
+
+    window.addEventListener(AUTH_SIGN_IN_EVENT, handleSignIn);
+    window.addEventListener(AUTH_SIGN_OUT_EVENT, handleSignOut);
+    return () => {
+      window.removeEventListener(AUTH_SIGN_IN_EVENT, handleSignIn);
+      window.removeEventListener(AUTH_SIGN_OUT_EVENT, handleSignOut);
+    };
+  }, []);
+
+  // Load saved draft or submission specified via ?submissionId=...&language=...
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const { submissionId, language: queryLanguage } = parseOpenInEditorParams(
+      window.location.search
+    );
+    const initialLanguage: AllowedLanguage = queryLanguage ?? 'javascript';
+
+    if (queryLanguage) {
+      setLanguage(queryLanguage);
+    }
+
+    const savedDraft = loadSubmissionDraft(problem.id, initialLanguage);
+    if (savedDraft !== null) {
+      setCodeByLanguage((prev) => ({ ...prev, [initialLanguage]: savedDraft }));
+    }
+
+    if (!submissionId) {
+      return;
+    }
+
+    const controller = new AbortController();
+    submissionsService
+      .getById(submissionId, controller.signal)
+      .then((submission) => {
+        if (controller.signal.aborted) return;
+        if (String(submission.problemId) !== String(problem.id)) return;
+
+        saveSubmissionDraft(problem.id, submission.language, submission.code);
+        setLanguage(submission.language);
+        setCodeByLanguage((prev) => ({ ...prev, [submission.language]: submission.code }));
+        setLoadedSubmissionNotice(
+          `Loaded ${formatLanguageLabel(submission.language)} code from submission #${submission.id}.`
+        );
+        if (isMobileRef.current) {
+          setMobileTab('code');
+        }
+      })
+      .catch(() => {
+        // Fallback to any saved draft already loaded above.
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [problem.id]);
+
+  const getStarterCode = useCallback(
+    (lang: AllowedLanguage) => {
+      if (lang === 'javascript' && problem.starterCode) {
+        return problem.starterCode;
+      }
+      return problem.starterCode || DEFAULT_STARTER_CODES[lang] || DEFAULT_STARTER_CODES.javascript;
+    },
+    [problem.starterCode]
+  );
+
+  const editorCode = codeByLanguage[language] ?? getStarterCode(language);
 
   const handleLeftTabChange = (_event: SyntheticEvent, newValue: 'description' | 'submissions') => {
     setLeftTab(newValue);
@@ -66,8 +168,36 @@ export function ProblemWorkspaceView({
   };
 
   const handleLanguageChange = (event: SelectChangeEvent<string>) => {
-    setLanguage(event.target.value);
+    const nextLang = event.target.value as AllowedLanguage;
+    setLanguage(nextLang);
+    const savedDraft = loadSubmissionDraft(problem.id, nextLang);
+    if (savedDraft !== null && codeByLanguage[nextLang] === undefined) {
+      setCodeByLanguage((prev) => ({ ...prev, [nextLang]: savedDraft }));
+    }
   };
+
+  const handleOpenSubmissionInEditor = useCallback(
+    (submission: Submission) => {
+      saveSubmissionDraft(problem.id, submission.language, submission.code);
+      setLanguage(submission.language);
+      setCodeByLanguage((prev) => ({ ...prev, [submission.language]: submission.code }));
+      setLoadedSubmissionNotice(
+        `Loaded ${formatLanguageLabel(submission.language)} code from submission #${submission.id}.`
+      );
+      if (isMobile) {
+        setMobileTab('code');
+      }
+    },
+    [problem.id, isMobile]
+  );
+
+  const submissionsPanelContent = (
+    <ProblemSubmissionsTab
+      problemId={problem.id}
+      user={currentUser}
+      onOpenInEditor={handleOpenSubmissionInEditor}
+    />
+  );
 
   const descriptionPanel = (
     <Box
@@ -113,24 +243,13 @@ export function ProblemWorkspaceView({
         sx={{
           flex: 1,
           overflowY: 'auto',
-          p: leftTab === 'description' ? 0 : 3,
+          p: leftTab === 'description' ? 0 : 2.5,
         }}
         role="tabpanel"
         id={leftTab === 'description' ? 'panel-description' : 'panel-submissions'}
         aria-labelledby={leftTab === 'description' ? 'tab-description' : 'tab-submissions'}
       >
-        {leftTab === 'description' ? (
-          <ProblemDetail problem={problem} />
-        ) : (
-          <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
-            <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
-              No Submissions Yet
-            </Typography>
-            <Typography variant="body2">
-              Submit your code to see your run and submission history here.
-            </Typography>
-          </Box>
-        )}
+        {leftTab === 'description' ? <ProblemDetail problem={problem} /> : submissionsPanelContent}
       </Box>
     </Box>
   );
@@ -186,6 +305,17 @@ export function ProblemWorkspaceView({
         </Typography>
       </Box>
 
+      {loadedSubmissionNotice && (
+        <Alert
+          severity="info"
+          onClose={() => setLoadedSubmissionNotice(null)}
+          data-testid="loaded-submission-notice"
+          sx={{ borderRadius: 0, py: 0.25 }}
+        >
+          {loadedSubmissionNotice}
+        </Alert>
+      )}
+
       {/* Code Display / Editor Workspace */}
       <Box
         sx={{
@@ -202,6 +332,7 @@ export function ProblemWorkspaceView({
         <Paper
           component="pre"
           elevation={0}
+          data-testid="workspace-code-content"
           sx={{
             m: 0,
             p: 1.5,
@@ -214,7 +345,7 @@ export function ProblemWorkspaceView({
             color: 'var(--foreground)',
           }}
         >
-          <code>{starterCode}</code>
+          <code>{editorCode}</code>
         </Paper>
       </Box>
 
@@ -416,20 +547,14 @@ export function ProblemWorkspaceView({
             {mobileTab === 'submissions' && (
               <Box
                 sx={{
-                  p: 3,
-                  textAlign: 'center',
+                  p: 2.5,
                   bgcolor: 'var(--card)',
                   borderRadius: 2,
                   border: 1,
                   borderColor: 'var(--border)',
                 }}
               >
-                <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
-                  Submissions
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  No submissions recorded yet for this problem.
-                </Typography>
+                {submissionsPanelContent}
               </Box>
             )}
           </Box>

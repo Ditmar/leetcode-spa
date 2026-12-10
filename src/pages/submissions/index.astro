@@ -1,0 +1,15 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import SubmissionsHistoryPage from '../../ui/components/submissions/SubmissionsHistoryPage';
+
+export const prerender = false;
+
+const initialSearch = Astro.url.search;
+---
+
+<AppLayout
+  title="My Submissions | LeetCode SPA"
+  description="Browse and filter your personal code submissions."
+>
+  <SubmissionsHistoryPage client:load initialSearch={initialSearch} />
+</AppLayout>
