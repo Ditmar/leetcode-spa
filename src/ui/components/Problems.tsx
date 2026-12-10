@@ -5,7 +5,7 @@ import Typography from '@mui/material/Typography';
 import { useEffect, useState } from 'react';
 
 import Pagination from '../../component-catalog/Pagination/Pagination';
-import MuiThemeProvider from '../../style-library/provider/MuiThemeProvider';
+import ClientOnlyMuiProvider from '../../style-library/ClientOnlyMuiProvider';
 
 import { ProblemsFilters } from './problems/ProblemsFilters';
 import { hasActiveFilters } from './problems/problemsQuery';
@@ -105,8 +105,8 @@ export default function ProblemsPage({
   };
 
   return (
-    <MuiThemeProvider>
-      <Box component="main" sx={{ maxWidth: 1160, mx: 'auto', px: { xs: 2, md: 4 }, py: 4 }}>
+    <ClientOnlyMuiProvider>
+      <Box component="div" sx={{ maxWidth: 1160, mx: 'auto', px: { xs: 2, md: 4 }, py: 4 }}>
         <Stack spacing={3}>
           <Box>
             <Typography variant="h4" component="h1">
@@ -149,6 +149,6 @@ export default function ProblemsPage({
           )}
         </Stack>
       </Box>
-    </MuiThemeProvider>
+    </ClientOnlyMuiProvider>
   );
 }

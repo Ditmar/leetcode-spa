@@ -17,7 +17,13 @@ export default function AuthPageLayout({ theme, title, children }: AuthPageLayou
     <ClientOnlyMuiProvider>
       <ThemeProvider theme={theme}>
         <CssBaseline />
-        <Container component="main" maxWidth="sm" sx={{ py: { xs: 4, sm: 8 } }}>
+        <Container
+          component="main"
+          id="main-content"
+          tabIndex={-1}
+          maxWidth="sm"
+          sx={{ py: { xs: 4, sm: 8 } }}
+        >
           <Typography component="h1" variant="h4" sx={{ mb: 3 }}>
             {title}
           </Typography>

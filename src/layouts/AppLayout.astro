@@ -15,6 +15,8 @@ const { user = null } = Astro.locals;
 
 <BaseLayout title={title} description={description}>
   <NavShell currentPath={currentPath} user={user} client:idle />
-  <slot />
+  <main id="main-content" tabindex="-1">
+    <slot />
+  </main>
   <Footer />
 </BaseLayout>

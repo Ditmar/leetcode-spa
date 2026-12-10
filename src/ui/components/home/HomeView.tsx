@@ -134,7 +134,7 @@ export default function HomeView({ initialData, user = null }: HomeViewProps) {
     : publicStats.errorMessage;
 
   return (
-    <main className="home-page">
+    <div className="home-page">
       <section className="home-hero" aria-labelledby="home-title">
         <div className="home-hero__content">
           <p className="home-hero__eyebrow">
@@ -308,6 +308,6 @@ export default function HomeView({ initialData, user = null }: HomeViewProps) {
           ))}
         </div>
       </section>
-    </main>
+    </div>
   );
 }
