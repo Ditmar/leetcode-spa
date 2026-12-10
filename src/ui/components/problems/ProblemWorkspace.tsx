@@ -7,10 +7,7 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
-import FormControl from '@mui/material/FormControl';
-import MenuItem from '@mui/material/MenuItem';
 import Paper from '@mui/material/Paper';
-import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
 import { useTheme } from '@mui/material/styles';
 import Tab from '@mui/material/Tab';
@@ -19,11 +16,11 @@ import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useState } from 'react';
 
+import { CodeEditorLazy } from '../../../component-catalog/CodeEditor';
 import ProblemDetail from '../../../component-catalog/ProblemDetail/ProblemDetail';
 import ClientOnlyMuiProvider from '../../../style-library/ClientOnlyMuiProvider';
 
 import type { ProblemDetail as ProblemDetailType } from '../../../services/problems/problemsService.types';
-import type { SelectChangeEvent } from '@mui/material/Select';
 import type { SyntheticEvent } from 'react';
 
 export interface ProblemWorkspaceProps {
@@ -31,13 +28,6 @@ export interface ProblemWorkspaceProps {
   prevProblemId?: number;
   nextProblemId?: number;
 }
-
-const DEFAULT_STARTER_CODES: Record<string, string> = {
-  javascript: `/**\n * @param {any} args\n * @return {any}\n */\nvar solution = function(...args) {\n    // Write your code here\n};`,
-  python: `class Solution:\n    def solve(self, *args):\n        # Write your code here\n        pass`,
-  java: `class Solution {\n    public void solve() {\n        // Write your code here\n    }\n}`,
-  cpp: `class Solution {\npublic:\n    void solve() {\n        // Write your code here\n    }\n};`,
-};
 
 export function ProblemWorkspaceView({
   problem,
@@ -49,10 +39,6 @@ export function ProblemWorkspaceView({
 
   const [leftTab, setLeftTab] = useState<'description' | 'submissions'>('description');
   const [mobileTab, setMobileTab] = useState<'description' | 'code' | 'submissions'>('description');
-  const [language, setLanguage] = useState<string>('javascript');
-
-  const starterCode =
-    problem.starterCode || DEFAULT_STARTER_CODES[language] || DEFAULT_STARTER_CODES.javascript;
 
   const handleLeftTabChange = (_event: SyntheticEvent, newValue: 'description' | 'submissions') => {
     setLeftTab(newValue);
@@ -63,10 +49,6 @@ export function ProblemWorkspaceView({
     newValue: 'description' | 'code' | 'submissions'
   ) => {
     setMobileTab(newValue);
-  };
-
-  const handleLanguageChange = (event: SelectChangeEvent<string>) => {
-    setLanguage(event.target.value);
   };
 
   const descriptionPanel = (
@@ -148,74 +130,9 @@ export function ProblemWorkspaceView({
         overflow: 'hidden',
       }}
     >
-      {/* Code Area Header */}
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          px: 2,
-          py: 1,
-          borderBottom: 1,
-          borderColor: 'var(--border)',
-          bgcolor: 'var(--muted)',
-        }}
-      >
-        <FormControl size="small" sx={{ minWidth: 140 }}>
-          <Select
-            value={language}
-            onChange={handleLanguageChange}
-            data-testid="language-select"
-            aria-label="Programming language selector"
-            sx={{
-              height: 32,
-              fontSize: '0.8125rem',
-              fontWeight: 500,
-              bgcolor: 'var(--card)',
-            }}
-          >
-            <MenuItem value="javascript">JavaScript</MenuItem>
-            <MenuItem value="python">Python</MenuItem>
-            <MenuItem value="java">Java</MenuItem>
-            <MenuItem value="cpp">C++</MenuItem>
-          </Select>
-        </FormControl>
-
-        <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500 }}>
-          Code Editor (SPA-019)
-        </Typography>
-      </Box>
-
-      {/* Code Display / Editor Workspace */}
-      <Box
-        sx={{
-          flex: 1,
-          overflowY: 'auto',
-          p: 2,
-          bgcolor: 'var(--background)',
-          fontFamily: '"Fira Code", monospace',
-          fontSize: '0.875rem',
-          lineHeight: 1.6,
-          color: 'var(--foreground)',
-        }}
-      >
-        <Paper
-          component="pre"
-          elevation={0}
-          sx={{
-            m: 0,
-            p: 1.5,
-            borderRadius: 1,
-            bgcolor: 'var(--muted)',
-            fontFamily: '"Fira Code", monospace',
-            fontSize: '0.85rem',
-            overflowX: 'auto',
-            whiteSpace: 'pre-wrap',
-            color: 'var(--foreground)',
-          }}
-        >
-          <code>{starterCode}</code>
-        </Paper>
+      {/* Code Editor (language selector, reset and draft handling live inside) */}
+      <Box sx={{ flex: 1, overflowY: 'auto', p: 2, bgcolor: 'var(--background)' }}>
+        <CodeEditorLazy problemId={String(problem.id)} hideRunButton />
       </Box>
 
       {/* Code Bottom Action Bar */}

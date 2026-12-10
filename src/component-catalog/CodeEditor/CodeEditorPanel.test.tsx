@@ -108,4 +108,9 @@ describe('CodeEditorPanel', () => {
     await user.click(screen.getByRole('button', { name: 'Run' }));
     expect(onRun).toHaveBeenCalledWith({ language: 'javascript', code: 'run()' });
   });
+
+  it('oculta el botón Run cuando se pide', () => {
+    render(<CodeEditorPanel problemId="1" hideRunButton />);
+    expect(screen.queryByRole('button', { name: 'Run' })).not.toBeInTheDocument();
+  });
 });

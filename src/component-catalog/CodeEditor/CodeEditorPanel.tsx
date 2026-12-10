@@ -17,6 +17,7 @@ export interface CodeEditorPanelProps {
   preferences?: Partial<EditorPreferences>;
   starterCode?: Partial<Record<SupportedLanguage, string>>;
   onRun?: (payload: { language: SupportedLanguage; code: string }) => void;
+  hideRunButton?: boolean;
 }
 
 export const CodeEditorPanel = ({
@@ -24,6 +25,7 @@ export const CodeEditorPanel = ({
   preferences,
   starterCode,
   onRun,
+  hideRunButton,
 }: CodeEditorPanelProps) => {
   const helpId = useId();
   const [language, setLanguage] = useState<SupportedLanguage>(
@@ -84,9 +86,11 @@ export const CodeEditorPanel = ({
           Reset code
         </Button>
         <Box sx={{ flexGrow: 1 }} />
-        <Button variant="contained" onClick={handleRun} disabled={!onRun}>
-          Run
-        </Button>
+        {!hideRunButton && (
+          <Button variant="contained" onClick={handleRun} disabled={!onRun}>
+            Run
+          </Button>
+        )}
       </Stack>
 
       <CodeEditor
