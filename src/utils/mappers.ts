@@ -1,8 +1,7 @@
-import { ExecutionStatus } from '../types/submission';
-
 import type { ApiResponse } from '../types/api';
 import type { Difficulty, ExploreLevel, PaginatedResponse, PaginationMeta } from '../types/common';
 import type { ProblemExample } from '../types/problem';
+import type { ExecutionStatus } from '../types/submission';
 
 const DIFFICULTY_LABELS: Record<Difficulty, string> = {
   easy: 'Easy',
@@ -17,13 +16,13 @@ const EXPLORE_LEVEL_LABELS: Record<ExploreLevel, string> = {
 };
 
 const EXECUTION_STATUS_LABELS: Record<ExecutionStatus, string> = {
-  [ExecutionStatus.ACCEPTED]: 'Accepted',
-  [ExecutionStatus.WRONG_ANSWER]: 'Wrong Answer',
-  [ExecutionStatus.TIME_LIMIT_EXCEEDED]: 'Time Limit Exceeded',
-  [ExecutionStatus.RUNTIME_ERROR]: 'Runtime Error',
-  [ExecutionStatus.COMPILE_ERROR]: 'Compile Error',
-  [ExecutionStatus.PENDING]: 'Pending',
-  [ExecutionStatus.RUNNING]: 'Running',
+  accepted: 'Accepted',
+  wrong_answer: 'Wrong Answer',
+  time_limit_exceeded: 'Time Limit Exceeded',
+  runtime_error: 'Runtime Error',
+  compile_error: 'Compile Error',
+  pending: 'Pending',
+  running: 'Running',
 };
 
 /** Maps lowercase API difficulty (`'easy' | 'medium' | 'hard'`) to UI display label. */
