@@ -24,7 +24,6 @@ import MuiThemeProvider from '../../../style-library/provider/MuiThemeProvider';
 import { formatDifficultyLabel } from '../../../utils/mappers';
 import DiscussPage from '../discuss/DiscussPage';
 
-
 import type { ProblemDetail as ProblemDetailType, UUID } from '../../../types';
 import type { SelectChangeEvent } from '@mui/material/Select';
 import type { SyntheticEvent } from 'react';
