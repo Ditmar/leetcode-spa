@@ -2,11 +2,26 @@ import '@testing-library/jest-dom/vitest';
 
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ProblemWorkspaceView } from './ProblemWorkspace';
 
 import type { ProblemDetail } from '../../../services/problems/problemsService.types';
+
+// CodeMirror necesita un navegador real; aquí solo comprobamos que el workspace lo monta.
+vi.mock('../../../component-catalog/CodeEditor', () => ({
+  CodeEditorLazy: ({
+    problemId,
+    hideRunButton,
+  }: {
+    problemId: string;
+    hideRunButton?: boolean;
+  }) => (
+    <div data-testid="code-editor-lazy" data-hide-run={String(hideRunButton)}>
+      {problemId}
+    </div>
+  ),
+}));
 
 const mockProblem: ProblemDetail = {
   id: 1,
@@ -68,11 +83,13 @@ describe('ProblemWorkspaceView', () => {
     expect(screen.getByText(/Given an array of integers/)).toBeInTheDocument();
   });
 
-  it('renders code editor area with language selector, starter code, and action buttons', () => {
+  it('renders the code editor for the problem and the action buttons', () => {
     render(<ProblemWorkspaceView problem={mockProblem} />);
 
-    expect(screen.getByTestId('language-select')).toBeInTheDocument();
-    expect(screen.getByText(/function twoSum\(nums, target\)/)).toBeInTheDocument();
+    const editor = screen.getByTestId('code-editor-lazy');
+    expect(editor).toHaveTextContent('1');
+    expect(editor).toHaveAttribute('data-hide-run', 'true');
+    expect(screen.queryByTestId('language-select')).not.toBeInTheDocument();
     expect(screen.getByTestId('run-code-button')).toBeInTheDocument();
     expect(screen.getByTestId('submit-code-button')).toBeInTheDocument();
   });
