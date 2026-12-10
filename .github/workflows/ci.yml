@@ -60,7 +60,7 @@ jobs:
           url=http://127.0.0.1:4411/problems
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS "$url" > "$RUNNER_TEMP/problems.html"
           perl -0777 -pi -e 's@<noscript\b[^>]*>.*?</noscript>@@gis' "$RUNNER_TEMP/problems.html"
-          grep -Eq '<a[^>]+href="/problems/1"[^>]*>Two Sum</a>' "$RUNNER_TEMP/problems.html"
+          grep -Eq '<a[^>]+href="/problems/550e8400-e29b-41d4-a716-000000000001"[^>]*>Two Sum</a>' "$RUNNER_TEMP/problems.html"
           for run in 1 2 3; do
             npm exec --yes --package=lighthouse@13.7.0 -- lighthouse "$url" \
               --chrome-flags="--headless --no-sandbox" --only-categories=performance \
