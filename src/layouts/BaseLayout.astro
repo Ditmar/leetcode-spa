@@ -1,6 +1,9 @@
 ---
 import '../style-library/theme/colors.css';
 
+const { user } = Astro.locals;
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+
 interface Props {
   title?: string;
   description?: string;
@@ -27,7 +30,7 @@ const {
     <title>{title}</title>
     <script is:inline src="/theme-init.js"></script>
   </head>
-  <body>
+  <body data-auth-user={user ? JSON.stringify(user) : undefined}>
     <slot />
   </body>
 </html>

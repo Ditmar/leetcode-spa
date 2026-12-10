@@ -2,7 +2,6 @@
 import BaseLayout from './BaseLayout.astro';
 import NavShell from '../ui/components/common/NavShell';
 import Footer from '../ui/components/common/Footer.astro';
-import type { AuthUser } from '../services/auth/authService.types';
 
 interface Props {
   title: string;
@@ -11,7 +10,7 @@ interface Props {
 
 const { title, description = 'Interactive coding practice platform' } = Astro.props;
 const currentPath = Astro.url.pathname;
-const { user = null } = Astro.locals as { user?: AuthUser | null };
+const { user = null } = Astro.locals;
 ---
 
 <BaseLayout title={title} description={description}>

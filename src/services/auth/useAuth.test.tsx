@@ -1,7 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { AuthProvider } from './authContext';
 import authService from './authService.active';
 import { AUTH_SIGN_OUT_EVENT } from './authService.constants';
 import { useAuth } from './useAuth';
@@ -14,10 +13,6 @@ vi.mock('./authService.active', () => ({
     signIn: vi.fn(),
     signUp: vi.fn(),
     signOut: vi.fn(),
-    // If AuthProvider used this, the state could disagree with the session it holds.
-    isAuthenticated: vi.fn(() => {
-      throw new Error('AuthProvider must not read isAuthenticated() from authService');
-    }),
   },
 }));
 
@@ -32,32 +27,35 @@ function Probe() {
   return <p>{isAuthenticated ? `signed-in:${user?.username}` : 'signed-out'}</p>;
 }
 
-function renderProvider() {
-  return render(
-    <AuthProvider>
-      <Probe />
-    </AuthProvider>
-  );
-}
-
-describe('AuthProvider (SPA-003: user state in one place)', () => {
+describe('useAuth without a provider', () => {
   afterEach(() => vi.clearAllMocks());
+
+  it('uses the user rendered by Astro before making a session request', () => {
+    document.body.dataset.authUser = JSON.stringify(session.user);
+    try {
+      render(<Probe />);
+      expect(screen.getByText('signed-in:erick')).toBeInTheDocument();
+      expect(authService.hydrateFromServer).not.toHaveBeenCalled();
+    } finally {
+      delete document.body.dataset.authUser;
+    }
+  });
 
   it('is signed in when the server session (/api/auth/me) has a user', async () => {
     vi.mocked(authService.hydrateFromServer).mockResolvedValue(session);
-    renderProvider();
+    render(<Probe />);
     expect(await screen.findByText('signed-in:erick')).toBeInTheDocument();
   });
 
   it('is signed out when there is no server session', async () => {
     vi.mocked(authService.hydrateFromServer).mockResolvedValue(null);
-    renderProvider();
+    render(<Probe />);
     expect(await screen.findByText('signed-out')).toBeInTheDocument();
   });
 
   it('switches to signed out when the sign-out event fires (final 401 from the BFF)', async () => {
     vi.mocked(authService.hydrateFromServer).mockResolvedValue(session);
-    renderProvider();
+    render(<Probe />);
     await screen.findByText('signed-in:erick');
 
     act(() => {
@@ -70,7 +68,7 @@ describe('AuthProvider (SPA-003: user state in one place)', () => {
   it('stops listening to the sign-out event after unmount', async () => {
     vi.mocked(authService.hydrateFromServer).mockResolvedValue(null);
     const remove = vi.spyOn(window, 'removeEventListener');
-    const { unmount } = renderProvider();
+    const { unmount } = render(<Probe />);
     await screen.findByText('signed-out');
 
     unmount();
