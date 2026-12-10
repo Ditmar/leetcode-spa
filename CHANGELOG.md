@@ -1,5 +1,35 @@
 # Changelog
 
+# [0.14.0](https://github.com/Ditmar/leetcode-spa/compare/v0.13.0...v0.14.0) (2026-12-10)
+
+### Bug Fixes
+
+* **home:** unwrap real API shapes in problemsService and restrict resume to recentSubmissions ([aa9e8cb](https://github.com/Ditmar/leetcode-spa/commit/aa9e8cb60dee91a39796f85dbb61caa46d4ee47d))
+* **problems:** propagate ApiError in problemsService.getStats ([f49feb9](https://github.com/Ditmar/leetcode-spa/commit/f49feb98071853669b10bd4919ac4aebb3157187))
+* **security:** disable Astro image optimization ([#505](https://github.com/Ditmar/leetcode-spa/issues/505)) ([604c254](https://github.com/Ditmar/leetcode-spa/commit/604c2542522029ed660e1760733118640d119174))
+* **SPA-004:** share auth state across Astro islands ([#492](https://github.com/Ditmar/leetcode-spa/issues/492)) ([41fff1c](https://github.com/Ditmar/leetcode-spa/commit/41fff1c3c0a0d821a12c8af9287e663b0e19967f))
+* **SPA-017:** address review on the problems page ([cb9fa27](https://github.com/Ditmar/leetcode-spa/commit/cb9fa279d3f3ff68cd9e2733a9d64a3f04d7b857))
+* **SPA-017:** read the { data, meta } list response and guard the SSR page ([3e9b81a](https://github.com/Ditmar/leetcode-spa/commit/3e9b81ad6374a94b439318700517926fc07daa69))
+* **SPA-017:** send the session with getServerAuthConfig ([c3f58dd](https://github.com/Ditmar/leetcode-spa/commit/c3f58ddb90b88bb969fdab570ba2aff79dc1860b)), closes [#473](https://github.com/Ditmar/leetcode-spa/issues/473)
+
+### Features
+
+* **home:** connect home page to real stats and auth-aware views ([6b183d2](https://github.com/Ditmar/leetcode-spa/commit/6b183d285a2f8911d7de2ac5d641ad7cb105f528))
+* **spa-007:** add Astro middleware to load the user and protect pages ([#382](https://github.com/Ditmar/leetcode-spa/issues/382)) ([#476](https://github.com/Ditmar/leetcode-spa/issues/476)) ([712bf65](https://github.com/Ditmar/leetcode-spa/commit/712bf65fe8ac5b39b33f32abd51648ea38f7ba8e))
+* **SPA-013:** unify shared API types and add MSW mock API ([#488](https://github.com/Ditmar/leetcode-spa/issues/488)) ([a6433a4](https://github.com/Ditmar/leetcode-spa/commit/a6433a4d356c1071503707f23331daaf56d74627))
+* **SPA-017:** build the problems list page ([30e7c4a](https://github.com/Ditmar/leetcode-spa/commit/30e7c4a24fed6a6f402ffd4d9b81f4b5abf35f01))
+* **spa-024:** build explore topics and detail pages ([#399](https://github.com/Ditmar/leetcode-spa/issues/399)) ([#484](https://github.com/Ditmar/leetcode-spa/issues/484)) ([25ccc78](https://github.com/Ditmar/leetcode-spa/commit/25ccc789af88bf7fbdc6d5b434cc65e75cd29981)), closes [#490](https://github.com/Ditmar/leetcode-spa/issues/490)
+* **SPA-030:** add shared async states ([#441](https://github.com/Ditmar/leetcode-spa/issues/441)) ([5196655](https://github.com/Ditmar/leetcode-spa/commit/5196655a80996e2395bbea7e0729c8e498b65d84))
+* **SPA-033:** secure Markdown and frontend response headers ([#487](https://github.com/Ditmar/leetcode-spa/issues/487)) ([449af3e](https://github.com/Ditmar/leetcode-spa/commit/449af3eada1802a36ccf89f8f2932b55a763ce2b))
+
+### Performance Improvements
+
+* **spa-035:** improve loading and enforce a bundle budget ([ff0a7b0](https://github.com/Ditmar/leetcode-spa/commit/ff0a7b03801d9126ca0bf6c0e6991fec4b856793))
+
+### Reverts
+
+* Revert "fix(security): disable Astro image optimization (#505)" (#511) ([d763538](https://github.com/Ditmar/leetcode-spa/commit/d7635388fddd1b8eefc615f2181e92749248a7d9)), closes [#505](https://github.com/Ditmar/leetcode-spa/issues/505) [#511](https://github.com/Ditmar/leetcode-spa/issues/511)
+
 # [0.13.0](https://github.com/Ditmar/leetcode-spa/compare/v0.12.0...v0.13.0) (2026-12-03)
 
 
