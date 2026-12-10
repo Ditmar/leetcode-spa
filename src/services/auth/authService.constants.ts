@@ -7,9 +7,9 @@ export const AUTH_ENDPOINTS = {
 
 /**
  * Fired on `window` when the session ends: sign-out, or a final `401` from the BFF
- * (the server already tried to refresh once). `AuthProvider` and `NavShell` listen to it.
+ * (the server already tried to refresh once). The shared auth store listens to it.
  */
 export const AUTH_SIGN_OUT_EVENT = 'auth:signout' as const;
 
-/** Fired on `window` after sign-in or sign-up, with the user as `detail` (`NavShell` listens). */
+/** Fired on `window` after sign-in or sign-up, with the user as `detail`. */
 export const AUTH_SIGN_IN_EVENT = 'auth:signin' as const;

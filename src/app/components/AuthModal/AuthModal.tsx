@@ -40,6 +40,27 @@ function removeAuthRequiredParam() {
 
 export default function AuthModal({ isOpen }: AuthModalProps) {
   const { signIn, signUp, isAuthenticated, isLoading } = useAuth();
+  return (
+    <AuthModalView
+      isOpen={isOpen}
+      signIn={signIn}
+      signUp={signUp}
+      isAuthenticated={isAuthenticated}
+      isLoading={isLoading}
+    />
+  );
+}
+
+type AuthModalViewProps = AuthModalProps &
+  Pick<ReturnType<typeof useAuth>, 'signIn' | 'signUp' | 'isAuthenticated' | 'isLoading'>;
+
+export function AuthModalView({
+  isOpen,
+  signIn,
+  signUp,
+  isAuthenticated,
+  isLoading,
+}: AuthModalViewProps) {
   const [open, setOpen] = useState(isOpen);
   const [mode, setMode] = useState<AuthMode>('signin');
 
