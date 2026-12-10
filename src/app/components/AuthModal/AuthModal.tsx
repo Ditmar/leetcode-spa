@@ -17,6 +17,8 @@ import type { AuthMode } from './AuthModal.Form';
 
 interface AuthModalProps {
   isOpen: boolean;
+  /** Called when the user dismisses the dialog without signing in. */
+  onClose?: () => void;
 }
 
 const MODE_TITLES: Record<AuthMode, string> = {
@@ -38,7 +40,7 @@ function removeAuthRequiredParam() {
   window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
 }
 
-export default function AuthModal({ isOpen }: AuthModalProps) {
+export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
   const { signIn, signUp, isAuthenticated, isLoading } = useAuth();
   return (
     <AuthModalView
@@ -77,19 +79,26 @@ export function AuthModalView({
     if (target) navigateTo(target);
   }, [open, isLoading, isAuthenticated]);
 
-  const handleClose = () => {
+  const closeDialog = () => {
     removeAuthRequiredParam();
     setOpen(false);
   };
 
-  // SPA-007: after login, return to the protected page that asked for it.
+  // The user dismissed the dialog (close button, Escape, backdrop) without signing in.
+  const handleDismiss = () => {
+    closeDialog();
+    onClose?.();
+  };
+
+  // After a successful sign in, return to the protected page that asked for it (SPA-007).
+  // Otherwise just close the dialog: a success is not a dismissal, so `onClose` is not called.
   const handleSuccess = () => {
     const target = readRedirectTarget(window.location.search);
     if (target) {
       navigateTo(target);
       return;
     }
-    handleClose();
+    closeDialog();
   };
 
   // The catalog Dialog (MUI) traps focus, closes on Escape and gives focus back to the
@@ -97,7 +106,7 @@ export function AuthModalView({
   return (
     <Dialog
       open={open}
-      onClose={handleClose}
+      onClose={handleDismiss}
       title={MODE_TITLES[mode]}
       description="Continue with your account to access protected practice areas and keep your progress in sync."
       maxWidth="xs"

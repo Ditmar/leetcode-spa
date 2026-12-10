@@ -362,6 +362,28 @@ describe('AuthModal (SPA-005)', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     });
 
+    it('calls onClose when the person dismisses the dialog without signing in', async () => {
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      render(<AuthModal isOpen onClose={onClose} />);
+
+      await user.click(screen.getByRole('button', { name: /close dialog/i }));
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not call onClose after a successful sign in', async () => {
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      signIn.mockResolvedValue(undefined);
+      render(<AuthModal isOpen onClose={onClose} />);
+
+      await fillSignIn(user, 'ana@mail.com', 'secret1');
+      await user.keyboard('{Enter}');
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
     it('marks the active mode with aria-pressed', async () => {
       const user = userEvent.setup();
       renderModal();
@@ -398,6 +420,33 @@ describe('AuthModal (SPA-005)', () => {
 
       await waitFor(() => expect(navigateTo).toHaveBeenCalledWith('/settings'));
       expect(signIn).toHaveBeenCalledWith({ email: 'ana@mail.com', password: 'secret1' });
+    });
+
+    it('follows the redirect after sign in without calling onClose', async () => {
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      signIn.mockResolvedValue(undefined);
+      window.history.replaceState({}, '', '/?authRequired=true&redirect=%2Fsettings');
+      render(<AuthModal isOpen onClose={onClose} />);
+
+      await fillSignIn(user, 'ana@mail.com', 'secret1');
+      await user.click(submitButton());
+
+      await waitFor(() => expect(navigateTo).toHaveBeenCalledWith('/settings'));
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('calls onClose and removes redirect from the URL when dismissed', async () => {
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      window.history.replaceState({}, '', '/?authRequired=true&redirect=%2Fsettings');
+      render(<AuthModal isOpen onClose={onClose} />);
+
+      await user.click(screen.getByRole('button', { name: /close dialog/i }));
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(navigateTo).not.toHaveBeenCalled();
+      expect(window.location.search).toBe('');
     });
 
     it('never follows a redirect to another site', async () => {
