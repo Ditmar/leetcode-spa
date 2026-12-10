@@ -66,7 +66,10 @@ describe('TopicDetailView', () => {
     vi.clearAllMocks();
     mockHydrateFromServer.mockResolvedValue(null);
     mockGetTopicById.mockResolvedValue(sampleTopic);
-    mockGetHistory.mockResolvedValue({ items: [], page: 1, limit: 100, total: 0, totalPages: 0 });
+    mockGetHistory.mockResolvedValue({
+      data: [],
+      meta: { page: 1, pageSize: 100, total: 0, totalPages: 0 },
+    });
   });
 
   it('renders topic metadata, display difficulty labels, progress bar, problem links, and back link', () => {
@@ -116,7 +119,7 @@ describe('TopicDetailView', () => {
       tokens: { accessToken: 'tok', expiresIn: 900 },
     });
     mockGetHistory.mockResolvedValueOnce({
-      items: [
+      data: [
         {
           id: 'sub-1',
           problemId: PROB_UUID_2,
@@ -129,10 +132,7 @@ describe('TopicDetailView', () => {
           passedTests: 3,
         },
       ],
-      page: 1,
-      limit: 100,
-      total: 1,
-      totalPages: 1,
+      meta: { page: 1, pageSize: 100, total: 1, totalPages: 1 },
     });
     mockUpdateProgress.mockResolvedValueOnce({
       topicId: TOPIC_UUID,
@@ -145,7 +145,7 @@ describe('TopicDetailView', () => {
     await waitFor(() => {
       expect(mockGetHistory).toHaveBeenCalledWith({
         status: ExecutionStatus.ACCEPTED,
-        limit: 100,
+        pageSize: 100,
       });
       expect(mockUpdateProgress).toHaveBeenCalledWith(TOPIC_UUID, PROB_UUID_2, true);
       expect(screen.getByText('2 of 2 completed')).toBeInTheDocument();
@@ -277,7 +277,7 @@ describe('TopicDetailView', () => {
       .mockResolvedValueOnce(initiallyCompleted)
       .mockResolvedValueOnce(afterManualPending);
     mockGetHistory.mockResolvedValue({
-      items: [
+      data: [
         {
           id: 'sub-101',
           problemId: PROB_UUID_1,
@@ -290,10 +290,7 @@ describe('TopicDetailView', () => {
           passedTests: 3,
         },
       ],
-      page: 1,
-      limit: 100,
-      total: 1,
-      totalPages: 1,
+      meta: { page: 1, pageSize: 100, total: 1, totalPages: 1 },
     });
 
     renderWithTheme(<TopicDetailContent initialTopic={initiallyCompleted} />);

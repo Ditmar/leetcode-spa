@@ -9,10 +9,11 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 
 import { DIFFICULTY_COLOR_MAP } from '../../../components/ProblemList/ProblemList.constants';
+import { formatDifficultyLabel } from '../../../utils/mappers';
 
 import { StatusIcon } from './StatusIcon';
 
-import type { Problem } from '../../../services/problems/problemsService.types';
+import type { Problem } from '../../../types';
 
 export interface ProblemsTableProps {
   problems: Problem[];
@@ -41,7 +42,7 @@ export function ProblemsTable({ problems, showStatus = false }: ProblemsTablePro
                   {problem.status ? <StatusIcon status={problem.status} /> : null}
                 </TableCell>
               )}
-              <TableCell>{problem.id}</TableCell>
+              <TableCell>{problem.number}</TableCell>
               <TableCell>
                 <Link href={`/problems/${problem.id}`} underline="hover" color="inherit">
                   {problem.title}
@@ -49,7 +50,7 @@ export function ProblemsTable({ problems, showStatus = false }: ProblemsTablePro
               </TableCell>
               <TableCell>
                 <Chip
-                  label={problem.difficulty}
+                  label={formatDifficultyLabel(problem.difficulty)}
                   color={DIFFICULTY_COLOR_MAP[problem.difficulty]}
                   size="small"
                   variant="outlined"

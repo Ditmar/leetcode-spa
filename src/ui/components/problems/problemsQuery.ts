@@ -1,19 +1,15 @@
-import type {
-  ProblemDifficulty,
-  ProblemFilters,
-  ProblemStatus,
-} from '../../../services/problems/problemsService.types';
+import type { Difficulty, ProblemFilters, ProblemStatus } from '../../../types';
 
 /** Problems per page on the list page. */
 export const PROBLEMS_PAGE_SIZE = 20;
 
-export const DIFFICULTY_OPTIONS: ProblemDifficulty[] = ['Easy', 'Medium', 'Hard'];
+export const DIFFICULTY_OPTIONS: Difficulty[] = ['easy', 'medium', 'hard'];
 export const STATUS_OPTIONS: ProblemStatus[] = ['solved', 'attempted', 'unsolved'];
 
-/** Filters and page that live in the URL query string (`?difficulty=Easy&page=2`). */
+/** Filters and page that live in the URL query string (`?difficulty=easy&page=2`). */
 export interface ProblemsQuery {
   search: string;
-  difficulty?: ProblemDifficulty;
+  difficulty?: Difficulty;
   status?: ProblemStatus;
   tag?: string;
   page: number;
@@ -21,10 +17,10 @@ export interface ProblemsQuery {
 
 export const EMPTY_PROBLEMS_QUERY: ProblemsQuery = { search: '', page: 1 };
 
-function parseDifficulty(value: string | null): ProblemDifficulty | undefined {
+function parseDifficulty(value: string | null): Difficulty | undefined {
   if (!value) return undefined;
   const lower = value.trim().toLowerCase();
-  return DIFFICULTY_OPTIONS.find((option) => option.toLowerCase() === lower);
+  return DIFFICULTY_OPTIONS.find((option) => option === lower);
 }
 
 function parseStatus(value: string | null): ProblemStatus | undefined {

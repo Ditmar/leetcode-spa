@@ -1,13 +1,18 @@
+import { mapPaginatedResponse } from '../../utils/mappers';
 import { apiClient } from '../api/apiClient';
 
+import type { ContestRequestOptions } from './contestsService.types';
 import type {
+  ApiError,
+  Contest,
   ContestDetail,
   ContestFilters,
   ContestListResponse,
-  ContestRequestOptions,
+  LeaderboardEntry,
   LeaderboardResponse,
-} from './contestsService.types';
-import type { ApiError, ApiResponse, RequestConfig } from '../api/apiClient';
+  RequestConfig,
+  UUID,
+} from '../../types';
 
 type QueryParams = Record<string, string | number | undefined>;
 
@@ -66,28 +71,7 @@ function normalizeContestStatusCheckError(error: unknown): ApiError {
   );
 }
 
-function normalizeContestListResponse(
-  response: ApiResponse<ContestListResponse>
-): ContestListResponse {
-  return {
-    contests: response.data.contests,
-    meta: response.data.meta ?? response.meta,
-  };
-}
-
-function normalizeLeaderboardResponse(
-  response: ApiResponse<LeaderboardResponse>
-): LeaderboardResponse {
-  return {
-    entries: response.data.entries,
-    meta: response.data.meta ?? response.meta,
-  };
-}
-
-async function fetchContestById(
-  id: number,
-  options?: ContestRequestOptions
-): Promise<ContestDetail> {
+async function fetchContestById(id: UUID, options?: ContestRequestOptions): Promise<ContestDetail> {
   const response = await apiClient.get<ContestDetail>(
     `/contests/${id}`,
     buildRequestConfig(options)
@@ -97,7 +81,7 @@ async function fetchContestById(
 }
 
 async function ensureUpcomingContest(
-  contestId: number,
+  contestId: UUID,
   error: ApiError,
   options?: ContestRequestOptions
 ): Promise<ContestDetail> {
@@ -125,34 +109,34 @@ export const contestsService = {
       pageSize: filters?.pageSize,
     });
 
-    const response = await apiClient.get<ContestListResponse>(
+    const response = await apiClient.get<Contest[] | ContestListResponse>(
       `/contests${query}`,
       buildRequestConfig(options)
     );
 
-    return normalizeContestListResponse(response);
+    return mapPaginatedResponse(response, filters?.page ?? 1, filters?.pageSize ?? 20);
   },
 
-  async getContestById(id: number, options?: ContestRequestOptions): Promise<ContestDetail> {
+  async getContestById(id: UUID, options?: ContestRequestOptions): Promise<ContestDetail> {
     return fetchContestById(id, options);
   },
 
   async getLeaderboard(
-    contestId: number,
+    contestId: UUID,
     page = 1,
     options?: ContestRequestOptions
   ): Promise<LeaderboardResponse> {
     const query = buildQueryString({ page });
 
-    const response = await apiClient.get<LeaderboardResponse>(
+    const response = await apiClient.get<LeaderboardEntry[] | LeaderboardResponse>(
       `/contests/${contestId}/leaderboard${query}`,
       buildRequestConfig(options)
     );
 
-    return normalizeLeaderboardResponse(response);
+    return mapPaginatedResponse(response, page, 20);
   },
 
-  async joinContest(contestId: number, options?: ContestRequestOptions): Promise<void> {
+  async joinContest(contestId: UUID, options?: ContestRequestOptions): Promise<void> {
     await ensureUpcomingContest(
       contestId,
       createApiError(409, 'CONTEST_CLOSED', 'Contest is not open for registration'),
@@ -166,7 +150,7 @@ export const contestsService = {
     );
   },
 
-  async leaveContest(contestId: number, options?: ContestRequestOptions): Promise<void> {
+  async leaveContest(contestId: UUID, options?: ContestRequestOptions): Promise<void> {
     await ensureUpcomingContest(
       contestId,
       createApiError(

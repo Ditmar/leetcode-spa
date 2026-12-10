@@ -61,11 +61,11 @@ export async function syncTopicWithAcceptedSubmissions(
 
   const history = await submissionsService.getHistory({
     status: ExecutionStatus.ACCEPTED,
-    limit: 100,
+    pageSize: 100,
   });
 
   const acceptedIds = new Set(
-    (history.items ?? [])
+    (history.data ?? [])
       .filter((item) => item.status === ExecutionStatus.ACCEPTED)
       .map((item) => String(item.problemId))
   );

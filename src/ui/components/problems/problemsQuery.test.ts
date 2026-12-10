@@ -23,9 +23,9 @@ describe('parseProblemsQuery', () => {
   });
 
   it('reads every filter and the page', () => {
-    expect(parse('?search=two&difficulty=Easy&status=solved&tag=array&page=2')).toEqual({
+    expect(parse('?search=two&difficulty=easy&status=solved&tag=array&page=2')).toEqual({
       search: 'two',
-      difficulty: 'Easy',
+      difficulty: 'easy',
       status: 'solved',
       tag: 'array',
       page: 2,
@@ -33,7 +33,7 @@ describe('parseProblemsQuery', () => {
   });
 
   it('accepts the difficulty in any letter case', () => {
-    expect(parse('?difficulty=hard').difficulty).toBe('Hard');
+    expect(parse('?difficulty=Hard').difficulty).toBe('hard');
   });
 
   it('ignores unknown difficulty and status values', () => {
@@ -57,25 +57,25 @@ describe('buildProblemsSearch', () => {
   });
 
   it('omits page 1 and keeps other pages', () => {
-    expect(buildProblemsSearch({ search: '', difficulty: 'Easy', page: 1 })).toBe(
-      '?difficulty=Easy'
+    expect(buildProblemsSearch({ search: '', difficulty: 'easy', page: 1 })).toBe(
+      '?difficulty=easy'
     );
-    expect(buildProblemsSearch({ search: '', difficulty: 'Easy', page: 2 })).toBe(
-      '?difficulty=Easy&page=2'
+    expect(buildProblemsSearch({ search: '', difficulty: 'easy', page: 2 })).toBe(
+      '?difficulty=easy&page=2'
     );
   });
 
   it('gives the same query back after parsing (shareable links)', () => {
-    const query = parse('?search=sum&difficulty=Medium&tag=array&page=3');
+    const query = parse('?search=sum&difficulty=medium&tag=array&page=3');
     expect(parse(buildProblemsSearch(query))).toEqual(query);
   });
 });
 
 describe('toProblemFilters', () => {
   it('maps the query to service filters with the page size', () => {
-    expect(toProblemFilters({ search: '  ', difficulty: 'Hard', page: 2 })).toEqual({
+    expect(toProblemFilters({ search: '  ', difficulty: 'hard', page: 2 })).toEqual({
       search: undefined,
-      difficulty: 'Hard',
+      difficulty: 'hard',
       status: undefined,
       tag: undefined,
       page: 2,

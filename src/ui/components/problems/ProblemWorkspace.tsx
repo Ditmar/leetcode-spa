@@ -21,15 +21,16 @@ import { useState } from 'react';
 
 import ProblemDetail from '../../../component-catalog/ProblemDetail/ProblemDetail';
 import MuiThemeProvider from '../../../style-library/provider/MuiThemeProvider';
+import { formatDifficultyLabel } from '../../../utils/mappers';
 
-import type { ProblemDetail as ProblemDetailType } from '../../../services/problems/problemsService.types';
+import type { ProblemDetail as ProblemDetailType, UUID } from '../../../types';
 import type { SelectChangeEvent } from '@mui/material/Select';
 import type { SyntheticEvent } from 'react';
 
 export interface ProblemWorkspaceProps {
   problem: ProblemDetailType;
-  prevProblemId?: number;
-  nextProblemId?: number;
+  prevProblemId?: UUID;
+  nextProblemId?: UUID;
 }
 
 const DEFAULT_STARTER_CODES: Record<string, string> = {
@@ -300,16 +301,16 @@ export function ProblemWorkspaceView({
           <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
 
           <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'var(--foreground)' }}>
-            {problem.id}. {problem.title}
+            {problem.number}. {problem.title}
           </Typography>
 
           <Chip
-            label={problem.difficulty}
+            label={formatDifficultyLabel(problem.difficulty)}
             size="small"
             color={
-              problem.difficulty === 'Easy'
+              problem.difficulty === 'easy'
                 ? 'success'
-                : problem.difficulty === 'Medium'
+                : problem.difficulty === 'medium'
                   ? 'warning'
                   : 'error'
             }

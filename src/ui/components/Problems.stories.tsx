@@ -72,9 +72,9 @@ export const LoggedIn: Story = {
 
 export const FilteredFromUrl: Story = {
   args: {
-    initialQuery: parseProblemsQuery(new URLSearchParams('?difficulty=Easy&tag=math')),
+    initialQuery: parseProblemsQuery(new URLSearchParams('?difficulty=easy&tag=math')),
     initialData: filterMockProblems(MOCK_PROBLEM_CATALOG, {
-      difficulty: 'Easy',
+      difficulty: 'easy',
       tag: 'math',
       pageSize: PROBLEMS_PAGE_SIZE,
     }),
@@ -83,7 +83,7 @@ export const FilteredFromUrl: Story = {
     layout: 'fullscreen',
     docs: {
       description: {
-        story: 'Page opened from a shared link (`?difficulty=Easy&tag=math`).',
+        story: 'Page opened from a shared link (`?difficulty=easy&tag=math`).',
       },
     },
   },

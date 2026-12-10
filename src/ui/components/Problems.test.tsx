@@ -45,7 +45,7 @@ describe('ProblemsPage', { timeout: 20_000 }, () => {
 
     expect(await screen.findByRole('link', { name: 'Two Sum' })).toHaveAttribute(
       'href',
-      '/problems/1'
+      `/problems/${MOCK_PROBLEM_CATALOG[0].id}`
     );
     expect(screen.getAllByTestId(/^problem-row-/)).toHaveLength(PROBLEMS_PAGE_SIZE);
     expect(screen.getByText(`${MOCK_PROBLEM_CATALOG.length} problems`)).toBeInTheDocument();
@@ -57,12 +57,12 @@ describe('ProblemsPage', { timeout: 20_000 }, () => {
     const dataSource = createDataSource();
     render(<ProblemsPage initialData={firstPage} dataSource={dataSource} />);
 
-    await user.selectOptions(await screen.findByLabelText('Difficulty'), 'Hard');
+    await user.selectOptions(await screen.findByLabelText('Difficulty'), 'hard');
 
-    expect(window.location.search).toBe('?difficulty=Hard');
+    expect(window.location.search).toBe('?difficulty=hard');
     await waitFor(() =>
       expect(dataSource.getProblems).toHaveBeenLastCalledWith(
-        expect.objectContaining({ difficulty: 'Hard', page: 1 }),
+        expect.objectContaining({ difficulty: 'hard', page: 1 }),
         expect.anything()
       )
     );
@@ -74,16 +74,16 @@ describe('ProblemsPage', { timeout: 20_000 }, () => {
 
   it('loads the same result when the page is opened with filters in the URL', async () => {
     const dataSource = createDataSource();
-    const initialQuery = parseProblemsQuery(new URLSearchParams('?difficulty=Easy&tag=math'));
-    window.history.replaceState(null, '', '/problems?difficulty=Easy&tag=math');
+    const initialQuery = parseProblemsQuery(new URLSearchParams('?difficulty=easy&tag=math'));
+    window.history.replaceState(null, '', '/problems?difficulty=easy&tag=math');
 
     render(<ProblemsPage initialQuery={initialQuery} dataSource={dataSource} />);
 
-    expect(await screen.findByLabelText('Difficulty')).toHaveValue('Easy');
+    expect(await screen.findByLabelText('Difficulty')).toHaveValue('easy');
     expect(screen.getByLabelText('Tag')).toHaveValue('math');
     await waitFor(() =>
       expect(dataSource.getProblems).toHaveBeenCalledWith(
-        expect.objectContaining({ difficulty: 'Easy', tag: 'math', page: 1 }),
+        expect.objectContaining({ difficulty: 'easy', tag: 'math', page: 1 }),
         expect.anything()
       )
     );
@@ -129,14 +129,14 @@ describe('ProblemsPage', { timeout: 20_000 }, () => {
     await screen.findByRole('link', { name: 'Two Sum' });
 
     act(() => {
-      window.history.pushState(null, '', '/problems?difficulty=Medium');
+      window.history.pushState(null, '', '/problems?difficulty=medium');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
 
-    expect(await screen.findByLabelText('Difficulty')).toHaveValue('Medium');
+    expect(await screen.findByLabelText('Difficulty')).toHaveValue('medium');
     await waitFor(() =>
       expect(dataSource.getProblems).toHaveBeenLastCalledWith(
-        expect.objectContaining({ difficulty: 'Medium' }),
+        expect.objectContaining({ difficulty: 'medium' }),
         expect.anything()
       )
     );
