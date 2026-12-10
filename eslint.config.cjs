@@ -14,6 +14,7 @@ module.exports = [
       '.astro/',
       'node_modules/',
       'storybook-static/',
+      'public/mockServiceWorker.js',
       'eslint.config.cjs',
       'astro.config.mjs',
     ],

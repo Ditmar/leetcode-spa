@@ -4,14 +4,12 @@ import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 
 import { Input } from '../../../component-catalog/input/Input';
+import { formatDifficultyLabel } from '../../../utils/mappers';
 
 import { DIFFICULTY_OPTIONS, STATUS_OPTIONS } from './problemsQuery';
 
 import type { ProblemsQuery } from './problemsQuery';
-import type {
-  ProblemDifficulty,
-  ProblemStatus,
-} from '../../../services/problems/problemsService.types';
+import type { Difficulty, ProblemStatus } from '../../../types';
 
 export interface ProblemsFiltersProps {
   query: ProblemsQuery;
@@ -68,7 +66,7 @@ export function ProblemsFilters({
         size="small"
         value={query.difficulty ?? ''}
         onChange={(event) =>
-          onFilterChange({ difficulty: (event.target.value || undefined) as ProblemDifficulty })
+          onFilterChange({ difficulty: (event.target.value || undefined) as Difficulty })
         }
         slotProps={selectSlotProps}
         sx={{ minWidth: 140 }}
@@ -76,7 +74,7 @@ export function ProblemsFilters({
         <option value="">All</option>
         {DIFFICULTY_OPTIONS.map((difficulty) => (
           <option key={difficulty} value={difficulty}>
-            {difficulty}
+            {formatDifficultyLabel(difficulty)}
           </option>
         ))}
       </TextField>

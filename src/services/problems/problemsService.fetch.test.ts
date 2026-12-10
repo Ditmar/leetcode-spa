@@ -49,12 +49,12 @@ describe('problemsService.getProblems with the real API shape', () => {
     expect(result.data[0]).toMatchObject({
       id: apiProblem.id,
       title: 'Two Sum',
-      difficulty: 'Easy',
+      difficulty: 'easy',
       tags: ['Array', 'Hash Table'],
     });
   });
 
-  it('maps lowercase difficulties too (ADR-003, after API-042)', async () => {
+  it('keeps lowercase difficulties (ADR-003, after API-042)', async () => {
     stubFetchJson({
       data: [{ ...apiProblem, difficulty: 'hard' }],
       meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
@@ -62,7 +62,7 @@ describe('problemsService.getProblems with the real API shape', () => {
 
     const result = await problemsService.getProblems();
 
-    expect(result.data[0]?.difficulty).toBe('Hard');
+    expect(result.data[0]?.difficulty).toBe('hard');
   });
 
   it.each([

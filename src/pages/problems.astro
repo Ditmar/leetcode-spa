@@ -9,7 +9,8 @@ import {
   toProblemFilters,
 } from '../ui/components/problems/problemsQuery';
 import ProblemsPage from '../ui/components/Problems';
-import type { ProblemListResponse } from '../services/problems/problemsService.types';
+import { formatDifficultyLabel } from '../utils/mappers';
+import type { ProblemListResponse } from '../types';
 
 export const prerender = false;
 
@@ -76,7 +77,7 @@ const pageHref = (page: number) => `/problems${buildProblemsSearch({ ...query, p
             {
               DIFFICULTY_OPTIONS.map((difficulty) => (
                 <option value={difficulty} selected={query.difficulty === difficulty}>
-                  {difficulty}
+                  {formatDifficultyLabel(difficulty)}
                 </option>
               ))
             }
@@ -114,11 +115,11 @@ const pageHref = (page: number) => `/problems${buildProblemsSearch({ ...query, p
             <tbody>
               {problems.map((problem) => (
                 <tr>
-                  <td>{problem.id}</td>
+                  <td>{problem.number}</td>
                   <td>
                     <a href={`/problems/${problem.id}`}>{problem.title}</a>
                   </td>
-                  <td>{problem.difficulty}</td>
+                  <td>{formatDifficultyLabel(problem.difficulty)}</td>
                   <td>{problem.tags.join(', ')}</td>
                 </tr>
               ))}

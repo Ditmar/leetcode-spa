@@ -4,14 +4,7 @@ import { apiClient } from '../api/apiClient';
 
 import { contestsService } from './contestsService';
 
-import type {
-  Contest,
-  ContestDetail,
-  ContestListResponse,
-  LeaderboardEntry,
-  LeaderboardResponse,
-} from './contestsService.types';
-import type { ApiError, ApiResponse } from '../api/apiClient';
+import type { ApiError, ApiResponse, Contest, ContestDetail, LeaderboardEntry } from '../../types';
 
 vi.mock('../api/apiClient', () => ({
   apiClient: {
@@ -25,11 +18,21 @@ const mockedGet = vi.mocked(apiClient.get);
 const mockedPost = vi.mocked(apiClient.post);
 const mockedDelete = vi.mocked(apiClient.delete);
 
+const CONTEST_ID_1 = '650e8400-e29b-41d4-a716-446655440001';
+const CONTEST_ID_2 = '650e8400-e29b-41d4-a716-446655440002';
+const CONTEST_ID_5 = '650e8400-e29b-41d4-a716-446655440005';
+const CONTEST_ID_7 = '650e8400-e29b-41d4-a716-446655440007';
+const CONTEST_ID_10 = '650e8400-e29b-41d4-a716-446655440010';
+const CONTEST_ID_11 = '650e8400-e29b-41d4-a716-446655440011';
+const CONTEST_ID_15 = '650e8400-e29b-41d4-a716-446655440015';
+const CONTEST_ID_16 = '650e8400-e29b-41d4-a716-446655440016';
+const CONTEST_ID_999 = '650e8400-e29b-41d4-a716-446655440999';
+
 const defaultMeta = {
-  totalCount: 1,
-  currentPage: 1,
-  pageCount: 1,
-  perPage: 10,
+  page: 1,
+  pageSize: 10,
+  total: 1,
+  totalPages: 1,
 };
 
 function createApiResponse<T>(data: T, meta?: ApiResponse<T>['meta']): ApiResponse<T> {
@@ -50,7 +53,7 @@ function createApiError(overrides: Partial<ApiError> = {}): ApiError {
 
 function createContest(overrides: Partial<Contest> = {}): Contest {
   return {
-    id: 1,
+    id: CONTEST_ID_1,
     title: 'Weekly Contest 1',
     description: 'Contest description',
     status: 'upcoming',
@@ -98,27 +101,19 @@ describe('contestsService', () => {
   it('returns contests without filters by default', async () => {
     const contests = [
       createContest({
-        id: 1,
+        id: CONTEST_ID_1,
         title: 'Weekly Contest 1',
         status: 'active',
       }),
     ];
 
-    mockedGet.mockResolvedValueOnce(
-      createApiResponse<ContestListResponse>(
-        {
-          contests,
-          meta: defaultMeta,
-        },
-        defaultMeta
-      )
-    );
+    mockedGet.mockResolvedValueOnce(createApiResponse<Contest[]>(contests, defaultMeta));
 
     const result = await contestsService.getContests();
 
     expect(mockedGet).toHaveBeenCalledWith('/contests', undefined);
     expect(result).toEqual({
-      contests,
+      data: contests,
       meta: defaultMeta,
     });
   });
@@ -126,7 +121,7 @@ describe('contestsService', () => {
   it('returns contests using filters and forwards the server auth config', async () => {
     const contests = [
       createContest({
-        id: 2,
+        id: CONTEST_ID_2,
         title: 'Weekly Contest 2',
         status: 'active',
         startTime: '2026-05-11T10:00:00.000Z',
@@ -134,12 +129,7 @@ describe('contestsService', () => {
       }),
     ];
 
-    mockedGet.mockResolvedValueOnce(
-      createApiResponse<ContestListResponse>({
-        contests,
-        meta: defaultMeta,
-      })
-    );
+    mockedGet.mockResolvedValueOnce(createApiResponse<Contest[]>(contests, defaultMeta));
 
     await contestsService.getContests(
       {
@@ -173,18 +163,18 @@ describe('contestsService', () => {
     mockedGet.mockResolvedValueOnce(
       createApiResponse<ContestDetail>(
         createContestDetail({
-          id: 7,
+          id: CONTEST_ID_7,
           title: 'Weekly Contest 7',
           isRegistered: true,
         })
       )
     );
 
-    const result = await contestsService.getContestById(7, {
+    const result = await contestsService.getContestById(CONTEST_ID_7, {
       config: { headers: { Authorization: 'Bearer test-token' } },
     });
 
-    expect(mockedGet).toHaveBeenCalledWith('/contests/7', {
+    expect(mockedGet).toHaveBeenCalledWith(`/contests/${CONTEST_ID_7}`, {
       headers: {
         Authorization: 'Bearer test-token',
       },
@@ -201,15 +191,15 @@ describe('contestsService', () => {
 
     mockedGet.mockRejectedValueOnce(apiError);
 
-    await expect(contestsService.getContestById(999)).rejects.toEqual(apiError);
-    expect(mockedGet).toHaveBeenCalledWith('/contests/999', undefined);
+    await expect(contestsService.getContestById(CONTEST_ID_999)).rejects.toEqual(apiError);
+    expect(mockedGet).toHaveBeenCalledWith(`/contests/${CONTEST_ID_999}`, undefined);
   });
 
   it('joins a contest successfully', async () => {
     mockedGet.mockResolvedValueOnce(
       createApiResponse<ContestDetail>(
         createContestDetail({
-          id: 10,
+          id: CONTEST_ID_10,
           title: 'Weekly Contest 10',
           status: 'upcoming',
           startTime: '2026-05-25T10:00:00.000Z',
@@ -220,9 +210,9 @@ describe('contestsService', () => {
 
     mockedPost.mockResolvedValueOnce(createApiResponse<null>(null));
 
-    await expect(contestsService.joinContest(10)).resolves.toBeUndefined();
-    expect(mockedGet).toHaveBeenCalledWith('/contests/10', undefined);
-    expect(mockedPost).toHaveBeenCalledWith('/contests/10/register', null, undefined);
+    await expect(contestsService.joinContest(CONTEST_ID_10)).resolves.toBeUndefined();
+    expect(mockedGet).toHaveBeenCalledWith(`/contests/${CONTEST_ID_10}`, undefined);
+    expect(mockedPost).toHaveBeenCalledWith(`/contests/${CONTEST_ID_10}/register`, null, undefined);
   });
 
   it('does not attempt registration when contest detail request fails in joinContest', async () => {
@@ -234,7 +224,7 @@ describe('contestsService', () => {
 
     mockedGet.mockRejectedValueOnce(apiError);
 
-    await expect(contestsService.joinContest(10)).rejects.toEqual(apiError);
+    await expect(contestsService.joinContest(CONTEST_ID_10)).rejects.toEqual(apiError);
     expect(mockedPost).not.toHaveBeenCalled();
   });
 
@@ -242,14 +232,14 @@ describe('contestsService', () => {
     mockedGet.mockResolvedValueOnce(
       createApiResponse<ContestDetail>(
         createContestDetail({
-          id: 11,
+          id: CONTEST_ID_11,
           title: 'Weekly Contest 11',
           status: 'active',
         })
       )
     );
 
-    await expect(contestsService.joinContest(11)).rejects.toEqual({
+    await expect(contestsService.joinContest(CONTEST_ID_11)).rejects.toEqual({
       status: 409,
       code: 'CONTEST_CLOSED',
       message: 'Contest is not open for registration',
@@ -261,7 +251,7 @@ describe('contestsService', () => {
     mockedGet.mockResolvedValueOnce(
       createApiResponse<ContestDetail>(
         createContestDetail({
-          id: 10,
+          id: CONTEST_ID_10,
           title: 'Weekly Contest 10',
           status: 'upcoming',
           startTime: '2026-05-25T10:00:00.000Z',
@@ -278,48 +268,31 @@ describe('contestsService', () => {
 
     mockedPost.mockRejectedValueOnce(apiError);
 
-    await expect(contestsService.joinContest(10)).rejects.toEqual(apiError);
-    expect(mockedPost).toHaveBeenCalledWith('/contests/10/register', null, undefined);
+    await expect(contestsService.joinContest(CONTEST_ID_10)).rejects.toEqual(apiError);
+    expect(mockedPost).toHaveBeenCalledWith(`/contests/${CONTEST_ID_10}/register`, null, undefined);
   });
 
   it('returns leaderboard entries with pagination metadata', async () => {
     const entries = [createLeaderboardEntry()];
+    const meta = {
+      page: 2,
+      pageSize: 5,
+      total: 20,
+      totalPages: 4,
+    };
 
-    mockedGet.mockResolvedValueOnce(
-      createApiResponse<LeaderboardResponse>(
-        {
-          entries,
-          meta: {
-            totalCount: 20,
-            currentPage: 2,
-            pageCount: 4,
-            perPage: 5,
-          },
-        },
-        {
-          totalCount: 20,
-          currentPage: 2,
-          pageCount: 4,
-          perPage: 5,
-        }
-      )
-    );
+    mockedGet.mockResolvedValueOnce(createApiResponse<LeaderboardEntry[]>(entries, meta));
 
-    const result = await contestsService.getLeaderboard(5, 2);
+    const result = await contestsService.getLeaderboard(CONTEST_ID_5, 2);
 
     const [requestPath] = mockedGet.mock.calls[0] as [string, unknown];
     const { pathname, params } = parseRequestPath(requestPath);
 
-    expect(pathname).toBe('/contests/5/leaderboard');
+    expect(pathname).toBe(`/contests/${CONTEST_ID_5}/leaderboard`);
     expect(params.get('page')).toBe('2');
     expect(result).toEqual({
-      entries,
-      meta: {
-        totalCount: 20,
-        currentPage: 2,
-        pageCount: 4,
-        perPage: 5,
-      },
+      data: entries,
+      meta,
     });
   });
 
@@ -327,7 +300,7 @@ describe('contestsService', () => {
     mockedGet.mockResolvedValueOnce(
       createApiResponse<ContestDetail>(
         createContestDetail({
-          id: 15,
+          id: CONTEST_ID_15,
           title: 'Weekly Contest 15',
           status: 'upcoming',
           startTime: '2026-05-30T10:00:00.000Z',
@@ -338,16 +311,16 @@ describe('contestsService', () => {
 
     mockedDelete.mockResolvedValueOnce(createApiResponse<null>(null));
 
-    await expect(contestsService.leaveContest(15)).resolves.toBeUndefined();
-    expect(mockedGet).toHaveBeenCalledWith('/contests/15', undefined);
-    expect(mockedDelete).toHaveBeenCalledWith('/contests/15/register', undefined);
+    await expect(contestsService.leaveContest(CONTEST_ID_15)).resolves.toBeUndefined();
+    expect(mockedGet).toHaveBeenCalledWith(`/contests/${CONTEST_ID_15}`, undefined);
+    expect(mockedDelete).toHaveBeenCalledWith(`/contests/${CONTEST_ID_15}/register`, undefined);
   });
 
   it('propagates delete API errors in leaveContest', async () => {
     mockedGet.mockResolvedValueOnce(
       createApiResponse<ContestDetail>(
         createContestDetail({
-          id: 15,
+          id: CONTEST_ID_15,
           title: 'Weekly Contest 15',
           status: 'upcoming',
         })
@@ -362,22 +335,22 @@ describe('contestsService', () => {
 
     mockedDelete.mockRejectedValueOnce(apiError);
 
-    await expect(contestsService.leaveContest(15)).rejects.toEqual(apiError);
-    expect(mockedDelete).toHaveBeenCalledWith('/contests/15/register', undefined);
+    await expect(contestsService.leaveContest(CONTEST_ID_15)).rejects.toEqual(apiError);
+    expect(mockedDelete).toHaveBeenCalledWith(`/contests/${CONTEST_ID_15}/register`, undefined);
   });
 
   it('throws early when leaveContest is called for a non-upcoming contest', async () => {
     mockedGet.mockResolvedValueOnce(
       createApiResponse<ContestDetail>(
         createContestDetail({
-          id: 16,
+          id: CONTEST_ID_16,
           title: 'Weekly Contest 16',
           status: 'active',
         })
       )
     );
 
-    await expect(contestsService.leaveContest(16)).rejects.toEqual({
+    await expect(contestsService.leaveContest(CONTEST_ID_16)).rejects.toEqual({
       status: 409,
       code: 'CONTEST_NOT_UPCOMING',
       message: 'Contest registration can only be cancelled for upcoming contests',

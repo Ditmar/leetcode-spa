@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { ExecutionStatus } from '../../../types';
+
 import { loadHomeData } from './homeLoader';
 
 import type { AuthUser } from '../../../services/auth/authService.types';
@@ -30,7 +32,7 @@ const mockUserStats: UserStats = {
       id: 'sub-99',
       problemId: '42',
       problemTitle: 'Trapping Rain Water',
-      status: 'Wrong Answer',
+      status: ExecutionStatus.WRONG_ANSWER,
       submittedAt: '2026-12-01T15:00:00.000Z',
     },
   ],
@@ -135,7 +137,7 @@ describe('loadHomeData', () => {
     });
 
     expect(getProblemStats).toHaveBeenCalledWith(authConfig);
-    expect(getUserStats).toHaveBeenCalledWith(undefined, authConfig);
+    expect(getUserStats).toHaveBeenCalledWith(authConfig);
     expect(getProblems).not.toHaveBeenCalled();
     expect(result).toEqual({
       publicStats: {
@@ -152,7 +154,7 @@ describe('loadHomeData', () => {
       lastProblem: {
         id: '42',
         title: 'Trapping Rain Water',
-        status: 'Wrong Answer',
+        status: ExecutionStatus.WRONG_ANSWER,
         href: '/problems/42',
       },
     });
@@ -323,7 +325,7 @@ describe('loadHomeData', () => {
         lastProblem: {
           id: '42',
           title: 'Trapping Rain Water',
-          status: 'Wrong Answer',
+          status: ExecutionStatus.WRONG_ANSWER,
           href: '/problems/42',
         },
       });

@@ -1,14 +1,16 @@
 import { apiClient } from '../api/apiClient';
 
 import type {
+  ApiError,
+  Difficulty,
   Problem,
   ProblemDetail,
-  ProblemDifficulty,
   ProblemFilters,
   ProblemListResponse,
   ProblemStats,
-} from './problemsService.types';
-import type { ApiError, RequestConfig } from '../api/apiClient.types';
+  RequestConfig,
+  UUID,
+} from '../../types';
 
 const MIN_PAGE_SIZE = 1;
 const MAX_PAGE_SIZE = 100;
@@ -64,18 +66,18 @@ function invalidResponse(path: string): ApiError {
   };
 }
 
-const DIFFICULTY_LABELS: Record<string, ProblemDifficulty> = {
-  easy: 'Easy',
-  medium: 'Medium',
-  hard: 'Hard',
+const DIFFICULTY_MAP: Record<string, Difficulty> = {
+  easy: 'easy',
+  medium: 'medium',
+  hard: 'hard',
 };
 
-/** The API sends `EASY` (and lowercase after API-042); the UI uses `Easy`. */
+/** Normalizes both legacy uppercase (`EASY`) and ADR-003 lowercase (`easy`) difficulties. */
 function toProblem(item: unknown): Problem {
   if (!isRecord(item)) {
     throw invalidResponse('/problems');
   }
-  const difficulty = DIFFICULTY_LABELS[String(item.difficulty).toLowerCase()];
+  const difficulty = DIFFICULTY_MAP[String(item.difficulty).toLowerCase()];
 
   return {
     ...(item as unknown as Problem),
@@ -122,7 +124,7 @@ async function getProblems(
   return toProblemListResponse(body);
 }
 
-async function getProblemById(id: number, config?: RequestConfig): Promise<ProblemDetail> {
+async function getProblemById(id: UUID, config?: RequestConfig): Promise<ProblemDetail> {
   const response = await apiClient.get<ProblemDetail>(`/problems/${id}`, config);
 
   return response.data;
@@ -140,7 +142,7 @@ async function getTags(config?: RequestConfig): Promise<string[]> {
 
 /**
  * `config`: server-side only, e.g. `getServerAuthConfig(Astro.cookies)`. The API reads
- * `Authorization`, not cookies, so a raw cookie string is no longer accepted (SPA-003).
+ * `Authorization`, not cookies, so a raw cookie string is not accepted (SPA-003).
  */
 async function getStats(config?: RequestConfig): Promise<ProblemStats> {
   const response = await apiClient.get<ProblemStats>('/problems/stats', config);

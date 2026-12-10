@@ -92,7 +92,7 @@ export async function loadHomeData(options: LoadHomeDataOptions = {}): Promise<H
   let lastProblem: LastProblemSummary | null = null;
 
   try {
-    const userStats = await deps.getUserStats(undefined, authConfig);
+    const userStats = await deps.getUserStats(authConfig);
 
     if (solved === null && isFiniteNonNegative(userStats?.totalSolved)) {
       solved = userStats.totalSolved;

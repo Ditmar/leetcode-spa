@@ -1,15 +1,16 @@
+import { ALLOWED_LANGUAGES } from '../../types';
 import { apiClient } from '../api/apiClient';
 
 import type {
+  ApiError,
   DeleteAccountPayload,
-  SupportedLanguage,
+  RequestConfig,
   UpdateProfilePayload,
   UploadAvatarResponse,
   UserPreferences,
   UserProfile,
   UserStats,
-} from './userService.types';
-import type { ApiError, RequestConfig } from '../api/apiClient.types';
+} from '../../types';
 
 const MAX_DISPLAY_NAME_LENGTH = 50;
 const MAX_BIO_LENGTH = 256;
@@ -18,7 +19,6 @@ const ALLOWED_AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const AVATAR_FILE_NAME = 'avatar';
 const DAYS_IN_YEAR = 365;
 const MIN_PASSWORD_LENGTH = 6;
-const ALLOWED_LANGUAGES: SupportedLanguage[] = ['javascript', 'python', 'java', 'cpp'];
 
 const DEFAULT_PREFERENCES: UserPreferences = {
   defaultLanguage: 'javascript',
@@ -69,9 +69,8 @@ export const userService = {
     return response.data;
   },
 
-  getStats: async (userId?: string, config?: RequestConfig): Promise<UserStats> => {
-    const path = userId ? `/users/${userId}/stats` : '/users/me/stats';
-    const response = await apiClient.get<UserStats>(path, config);
+  getStats: async (config?: RequestConfig): Promise<UserStats> => {
+    const response = await apiClient.get<UserStats>('/users/me/stats', config);
     return normalizeHeatmap(response.data);
   },
 
@@ -119,7 +118,7 @@ export const userService = {
       payload.editorFontSize !== undefined &&
       (payload.editorFontSize < 12 || payload.editorFontSize > 24)
     ) {
-      throw createValidationError(`Font size must be between 12 and 24.`);
+      throw createValidationError('Font size must be between 12 and 24.');
     }
 
     if (payload.theme !== undefined && !['light', 'dark', 'system'].includes(payload.theme)) {
