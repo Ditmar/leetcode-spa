@@ -9,7 +9,7 @@ const meta: Meta<typeof ContestPage> = {
     docs: {
       description: {
         component:
-          'Contest page content, wrapped by ClientOnlyMuiProvider. The navigation bar and the footer come from AppLayout.astro, so they are not rendered in this story.',
+          'Placeholder contest page content. The navigation bar and the footer come from AppLayout.astro, so they are not rendered in this story.',
       },
     },
   },

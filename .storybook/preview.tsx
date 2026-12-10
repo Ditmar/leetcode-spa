@@ -1,4 +1,4 @@
-import '../src/style-library/theme/syne.css';
+import '../src/style-library/theme/fonts.css';
 import '../src/style-library/theme/colors.css';
 
 import { FC } from 'react';

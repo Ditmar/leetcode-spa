@@ -1,6 +1,6 @@
 import { NavigationMenu } from '../../../component-catalog/NavigationMenu/NavigationMenu';
 import { signOut, useAuth } from '../../../services/auth/useAuth';
-import ClientOnlyMuiProvider from '../../../style-library/ClientOnlyMuiProvider';
+import MuiThemeProvider from '../../../style-library/provider/MuiThemeProvider';
 import { getConfig } from '../../../utils/config';
 
 import UserMenu from './UserMenu';
@@ -44,7 +44,7 @@ export default function NavShell({ children, currentPath, user = null }: NavShel
     currentPath ?? (typeof window !== 'undefined' ? window.location.pathname : '/');
   const navigationStructure = buildNavSections();
   return (
-    <ClientOnlyMuiProvider>
+    <MuiThemeProvider>
       <NavigationMenu
         navSections={navigationStructure}
         currentPath={resolvedPath}
@@ -53,6 +53,6 @@ export default function NavShell({ children, currentPath, user = null }: NavShel
         rightContent={<UserMenu user={currentUser} onSignOut={handleSignOut} />}
       />
       {children}
-    </ClientOnlyMuiProvider>
+    </MuiThemeProvider>
   );
 }
