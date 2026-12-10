@@ -144,7 +144,7 @@ export const EmptyList: Story = {
 export const Loading: Story = {
   args: {
     problems: [],
-    selectedProblemId: -1,
+    selectedProblemId: '',
     loading: true,
   },
 };
@@ -152,7 +152,7 @@ export const Loading: Story = {
 export const Error: Story = {
   args: {
     problems: [],
-    selectedProblemId: -1,
+    selectedProblemId: '',
     error: {
       message: 'Failed to load problems',
       code: 'SERVER_ERROR',
