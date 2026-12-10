@@ -7,14 +7,13 @@ export interface TestCase {
 }
 
 export interface RunPayload {
-  problemId: number;
+  problemId: string;
   language: AllowedLanguage;
   code: string;
-  testCases?: TestCase[];
 }
 
 export interface SubmitPayload {
-  problemId: number;
+  problemId: string;
   language: AllowedLanguage;
   code: string;
 }
@@ -22,18 +21,28 @@ export interface SubmitPayload {
 export interface SubmissionFilters {
   page?: number;
   limit?: number;
-  problemId?: number;
+  problemId?: string;
   language?: AllowedLanguage;
   status?: ExecutionStatus;
 }
 
-export interface TestResult {
-  input: string;
-  expectedOutput: string;
-  actualOutput: string;
-  passed: boolean;
-  runtime?: number;
-}
+export type TestResult =
+  | {
+      passed: boolean;
+      input?: never;
+      expectedOutput?: never;
+      actualOutput?: never;
+      stdout?: never;
+      runtime?: never;
+    }
+  | {
+      passed: boolean;
+      input: string;
+      expectedOutput: string;
+      actualOutput: string;
+      stdout?: string;
+      runtime?: number;
+    };
 
 export interface ExecutionResult {
   status: ExecutionStatus;
@@ -46,7 +55,7 @@ export interface ExecutionResult {
 
 export interface Submission extends ExecutionResult {
   id: string;
-  problemId: number;
+  problemId: string;
   language: AllowedLanguage;
   code: string;
   submittedAt: string;

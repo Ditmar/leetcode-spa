@@ -34,7 +34,7 @@ describe('submissionsService', () => {
     });
 
     const result = await submissionsService.run({
-      problemId: 1,
+      problemId: '00000000-0000-4000-8000-000000000001',
       language: 'javascript',
       code: 'console.log("hello")',
     });
@@ -45,7 +45,7 @@ describe('submissionsService', () => {
       expect.objectContaining({
         code: 'console.log("hello")',
         language: 'javascript',
-        problemId: 1,
+        problemId: '00000000-0000-4000-8000-000000000001',
       }),
       { signal: undefined }
     );
@@ -54,14 +54,14 @@ describe('submissionsService', () => {
   it('should submit successfully without polling', async () => {
     vi.mocked(apiClient.post).mockResolvedValue({
       data: {
-        id: 'sub_1',
+        id: '00000000-0000-4000-8000-000000001000',
         status: ExecutionStatus.ACCEPTED,
         runtime: 10,
         memory: 1000,
         testResults: [],
         language: 'javascript',
         code: 'test',
-        problemId: 1,
+        problemId: '00000000-0000-4000-8000-000000000001',
         submittedAt: new Date().toISOString(),
         totalTests: 10,
         passedTests: 10,
@@ -69,7 +69,7 @@ describe('submissionsService', () => {
     });
 
     const result = await submissionsService.submit({
-      problemId: 1,
+      problemId: '00000000-0000-4000-8000-000000000001',
       language: 'javascript',
       code: 'console.log("hello")',
     });
@@ -81,21 +81,21 @@ describe('submissionsService', () => {
   it('should resolve queued submission polling', async () => {
     vi.mocked(apiClient.post).mockResolvedValue({
       data: {
-        submissionId: 'sub_123',
+        submissionId: '00000000-0000-4000-8000-000000100023',
         status: ExecutionStatus.PENDING,
       },
     });
 
     vi.mocked(apiClient.get).mockResolvedValue({
       data: {
-        id: 'sub_123',
+        id: '00000000-0000-4000-8000-000000100023',
         status: ExecutionStatus.ACCEPTED,
         runtime: 12,
         memory: 2000,
         testResults: [],
         language: 'javascript',
         code: 'test',
-        problemId: 1,
+        problemId: '00000000-0000-4000-8000-000000000001',
         submittedAt: new Date().toISOString(),
         totalTests: 10,
         passedTests: 10,
@@ -103,13 +103,16 @@ describe('submissionsService', () => {
     });
 
     const result = await submissionsService.submit({
-      problemId: 1,
+      problemId: '00000000-0000-4000-8000-000000000001',
       language: 'javascript',
       code: 'console.log("test")',
     });
 
     expect(result.status).toBe(ExecutionStatus.ACCEPTED);
-    expect(apiClient.get).toHaveBeenCalledWith('/submissions/sub_123', { signal: undefined });
+    expect(apiClient.get).toHaveBeenCalledWith(
+      '/submissions/00000000-0000-4000-8000-000000100023',
+      { signal: undefined }
+    );
   });
 
   it('should throw timeout error when polling exceeds max attempts with backoff', async () => {
@@ -117,21 +120,21 @@ describe('submissionsService', () => {
 
     vi.mocked(apiClient.post).mockResolvedValue({
       data: {
-        submissionId: 'sub_timeout',
+        submissionId: '00000000-0000-4000-8000-000000001002',
         status: ExecutionStatus.PENDING,
       },
     });
 
     vi.mocked(apiClient.get).mockResolvedValue({
       data: {
-        id: 'sub_timeout',
+        id: '00000000-0000-4000-8000-000000001002',
         status: ExecutionStatus.PENDING,
         runtime: 0,
         memory: 0,
         testResults: [],
         language: 'javascript',
         code: 'test',
-        problemId: 1,
+        problemId: '00000000-0000-4000-8000-000000000001',
         submittedAt: new Date().toISOString(),
         totalTests: 10,
         passedTests: 0,
@@ -140,7 +143,7 @@ describe('submissionsService', () => {
 
     const expectation = expect(
       submissionsService.submit({
-        problemId: 1,
+        problemId: '00000000-0000-4000-8000-000000000001',
         language: 'javascript',
         code: 'while(true){}',
       })
@@ -172,7 +175,7 @@ describe('submissionsService', () => {
 
     await expect(
       submissionsService.run({
-        problemId: 1,
+        problemId: '00000000-0000-4000-8000-000000000001',
         language: 'javascript',
         code: 'return 1;',
       })
@@ -192,7 +195,7 @@ describe('submissionsService', () => {
 
     await expect(
       submissionsService.submit({
-        problemId: 1,
+        problemId: '00000000-0000-4000-8000-000000000001',
         language: 'javascript',
         code: 'return 1;',
       })
@@ -208,7 +211,7 @@ describe('submissionsService', () => {
 
     vi.mocked(apiClient.post).mockResolvedValue({
       data: {
-        submissionId: 'sub_abort_flight',
+        submissionId: '00000000-0000-4000-8000-000000001003',
         status: ExecutionStatus.PENDING,
       },
     });
@@ -223,7 +226,7 @@ describe('submissionsService', () => {
     await expect(
       submissionsService.submit(
         {
-          problemId: 1,
+          problemId: '00000000-0000-4000-8000-000000000001',
           language: 'javascript',
           code: 'return 1;',
         },
@@ -235,9 +238,12 @@ describe('submissionsService', () => {
       message: 'Request was aborted',
     });
 
-    expect(apiClient.get).toHaveBeenCalledWith('/submissions/sub_abort_flight', {
-      signal: controller.signal,
-    });
+    expect(apiClient.get).toHaveBeenCalledWith(
+      '/submissions/00000000-0000-4000-8000-000000001003',
+      {
+        signal: controller.signal,
+      }
+    );
   });
 
   it('should preserve code formatting and leading spaces without trimming', async () => {
@@ -253,7 +259,7 @@ describe('submissionsService', () => {
     const pythonIndentedCode = '    def solution():\n        return True\n';
 
     await submissionsService.run({
-      problemId: 1,
+      problemId: '00000000-0000-4000-8000-000000000001',
       language: 'python',
       code: pythonIndentedCode,
     });
@@ -272,7 +278,7 @@ describe('submissionsService', () => {
 
     await expect(
       submissionsService.run({
-        problemId: 1,
+        problemId: '00000000-0000-4000-8000-000000000001',
         language: 'javascript',
         code: '     \n\t  ',
       })
@@ -285,13 +291,13 @@ describe('submissionsService', () => {
     consoleErrorSpy.mockRestore();
   });
 
-  it('should throw when code exceeds 64KB without calling console.error', async () => {
+  it('should throw when code exceeds 20,000 UTF-8 bytes without calling console.error', async () => {
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const largeCode = 'a'.repeat(70 * 1024);
 
     await expect(
       submissionsService.run({
-        problemId: 1,
+        problemId: '00000000-0000-4000-8000-000000000001',
         language: 'javascript',
         code: largeCode,
       })
@@ -307,7 +313,7 @@ describe('submissionsService', () => {
   it('should throw on invalid language', async () => {
     await expect(
       submissionsService.run({
-        problemId: 1,
+        problemId: '00000000-0000-4000-8000-000000000001',
         language: 'ruby' as never,
         code: 'puts "hello"',
       })
@@ -323,7 +329,7 @@ describe('submissionsService', () => {
 
     vi.mocked(apiClient.post).mockResolvedValue({
       data: {
-        submissionId: 'sub_pre_aborted',
+        submissionId: '00000000-0000-4000-8000-000000001004',
         status: ExecutionStatus.PENDING,
       },
     });
@@ -331,7 +337,7 @@ describe('submissionsService', () => {
     await expect(
       submissionsService.submit(
         {
-          problemId: 1,
+          problemId: '00000000-0000-4000-8000-000000000001',
           language: 'javascript',
           code: 'console.log("running");',
         },
@@ -349,21 +355,21 @@ describe('submissionsService', () => {
 
     vi.mocked(apiClient.post).mockResolvedValue({
       data: {
-        submissionId: 'sub_abort_sleep',
+        submissionId: '00000000-0000-4000-8000-000000001005',
         status: ExecutionStatus.PENDING,
       },
     });
 
     vi.mocked(apiClient.get).mockResolvedValue({
       data: {
-        id: 'sub_abort_sleep',
+        id: '00000000-0000-4000-8000-000000001005',
         status: ExecutionStatus.PENDING,
         runtime: 0,
         memory: 0,
         testResults: [],
         language: 'javascript',
         code: 'test',
-        problemId: 1,
+        problemId: '00000000-0000-4000-8000-000000000001',
         submittedAt: new Date().toISOString(),
         totalTests: 10,
         passedTests: 0,
@@ -372,7 +378,7 @@ describe('submissionsService', () => {
 
     const promise = submissionsService.submit(
       {
-        problemId: 1,
+        problemId: '00000000-0000-4000-8000-000000000001',
         language: 'javascript',
         code: 'console.log("running");',
       },
@@ -409,12 +415,19 @@ describe('submissionsService', () => {
         status: ExecutionStatus.ACCEPTED,
         runtime: 5,
         testResults: [],
+        id: '00000000-0000-4000-8000-000000001000',
+        problemId: '00000000-0000-4000-8000-000000000001',
+        language: 'javascript',
+        code: 'test',
+        submittedAt: new Date().toISOString(),
+        totalTests: 0,
+        passedTests: 0,
       },
     });
 
     await submissionsService.run(
       {
-        problemId: 1,
+        problemId: '00000000-0000-4000-8000-000000000001',
         language: 'javascript',
         code: 'console.log(1)',
       },
@@ -427,7 +440,7 @@ describe('submissionsService', () => {
 
     await submissionsService.submit(
       {
-        problemId: 1,
+        problemId: '00000000-0000-4000-8000-000000000001',
         language: 'javascript',
         code: 'console.log(2)',
       },
@@ -453,13 +466,13 @@ describe('submissionsService', () => {
     await submissionsService.getHistory({
       page: 1,
       limit: 10,
-      problemId: 5,
+      problemId: '00000000-0000-4000-8000-000000000005',
       language: 'javascript',
       status: ExecutionStatus.ACCEPTED,
     });
 
     expect(apiClient.get).toHaveBeenCalledWith(
-      '/submissions?page=1&limit=10&problemId=5&language=javascript&status=accepted',
+      '/submissions?page=1&limit=10&problemId=00000000-0000-4000-8000-000000000005&language=javascript&status=accepted',
       { signal: undefined }
     );
   });
@@ -489,15 +502,139 @@ describe('submissionsService', () => {
   it('should get submission by ID', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({
       data: {
-        id: 'sub_456',
+        id: '00000000-0000-4000-8000-000000001006',
+        problemId: '00000000-0000-4000-8000-000000000001',
+        language: 'javascript',
+        code: 'test',
+        submittedAt: new Date().toISOString(),
+        totalTests: 0,
+        passedTests: 0,
         status: ExecutionStatus.ACCEPTED,
         testResults: [],
       },
     });
 
-    const result = await submissionsService.getById('sub_456');
+    const result = await submissionsService.getById('00000000-0000-4000-8000-000000001006');
 
-    expect(result.id).toBe('sub_456');
-    expect(apiClient.get).toHaveBeenCalledWith('/submissions/sub_456', { signal: undefined });
+    expect(result.id).toBe('00000000-0000-4000-8000-000000001006');
+    expect(apiClient.get).toHaveBeenCalledWith(
+      '/submissions/00000000-0000-4000-8000-000000001006',
+      { signal: undefined }
+    );
+  });
+});
+
+describe('queued execution contract safeguards', () => {
+  const problemId = '00000000-0000-4000-8000-000000000001';
+  beforeEach(() => vi.resetAllMocks());
+  it('recovers an accepted job without posting the code again', async () => {
+    const id = '00000000-0000-4000-8000-000000000002';
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { submissionId: id, status: 'pending' } });
+    vi.mocked(apiClient.get).mockRejectedValueOnce({ status: 503, code: 'UNAVAILABLE' });
+    const onQueued = vi.fn();
+    await expect(
+      submissionsService.submit(
+        { problemId, language: 'javascript', code: 'x' },
+        undefined,
+        onQueued
+      )
+    ).rejects.toMatchObject({ status: 503, code: 'UNAVAILABLE' });
+    expect(onQueued).toHaveBeenCalledWith(id);
+    vi.mocked(apiClient.get).mockResolvedValue({
+      data: {
+        id,
+        problemId,
+        language: 'javascript',
+        code: 'x',
+        submittedAt: new Date().toISOString(),
+        totalTests: 1,
+        passedTests: 1,
+        status: 'accepted',
+        testResults: [{ passed: true }],
+      },
+    });
+    expect((await submissionsService.waitForResult(id)).status).toBe('accepted');
+    expect(apiClient.post).toHaveBeenCalledTimes(1);
+    expect(apiClient.get).toHaveBeenLastCalledWith(`/submissions/${id}`, { signal: undefined });
+  });
+  it('normalizes malformed recovery responses like initial Run and Submit responses', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: { status: 'accepted' } });
+    await expect(submissionsService.waitForResult(problemId)).rejects.toMatchObject({
+      status: 502,
+      code: 'INVALID_RESPONSE',
+    });
+    expect(apiClient.post).not.toHaveBeenCalled();
+  });
+  it('preserves recovery ownership errors and cancellation without posting', async () => {
+    vi.mocked(apiClient.get).mockRejectedValue({ status: 404, code: 'NOT_FOUND' });
+    await expect(submissionsService.waitForResult(problemId)).rejects.toMatchObject({
+      status: 404,
+      code: 'NOT_FOUND',
+    });
+    vi.mocked(apiClient.get).mockClear();
+    const abort = new AbortController();
+    abort.abort();
+    await expect(submissionsService.waitForResult(problemId, abort.signal)).rejects.toMatchObject({
+      status: 0,
+      code: 'ABORTED',
+    });
+    expect(apiClient.get).not.toHaveBeenCalled();
+    expect(apiClient.post).not.toHaveBeenCalled();
+  });
+  it('strips client cases and counts UTF-8 bytes', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({
+      data: { status: ExecutionStatus.ACCEPTED, testResults: [] },
+    });
+    await submissionsService.run({
+      problemId,
+      language: 'javascript',
+      code: 'x',
+      testCases: [{ input: 'secret', expectedOutput: 'forged' }],
+    } as never);
+    expect(apiClient.post).toHaveBeenCalledWith(
+      '/submissions/run',
+      { problemId, language: 'javascript', code: 'x' },
+      { signal: undefined }
+    );
+    await expect(
+      submissionsService.run({ problemId, language: 'javascript', code: 'é'.repeat(10001) })
+    ).rejects.toMatchObject({ code: 'CODE_TOO_LARGE' });
+    expect(apiClient.post).toHaveBeenCalledTimes(1);
+  });
+  it('rejects malformed queue IDs without polling', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({
+      data: { submissionId: '../../auth', status: 'pending' },
+    });
+    await expect(
+      submissionsService.submit({ problemId, language: 'javascript', code: 'x' })
+    ).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
+    expect(apiClient.get).not.toHaveBeenCalled();
+  });
+  it('treats system_error as final and preserves hidden pass/fail-only records', async () => {
+    const id = '00000000-0000-4000-8000-000000000002';
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { submissionId: id, status: 'pending' } });
+    vi.mocked(apiClient.get).mockResolvedValue({
+      data: {
+        id,
+        problemId,
+        status: 'system_error',
+        testResults: [{ passed: false }],
+        language: 'javascript',
+        code: 'x',
+        submittedAt: new Date().toISOString(),
+        totalTests: 1,
+        passedTests: 0,
+      },
+    });
+    const onQueued = vi.fn();
+    const result = await submissionsService.run(
+      { problemId, language: 'javascript', code: 'x' },
+      undefined,
+      onQueued
+    );
+    expect(onQueued).toHaveBeenCalledWith(id);
+    expect(result.status).toBe('system_error');
+    expect(result.testResults).toEqual([{ passed: false }]);
+    expect(apiClient.get).toHaveBeenCalledTimes(1);
   });
 });
