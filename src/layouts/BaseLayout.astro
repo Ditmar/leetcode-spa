@@ -1,4 +1,5 @@
 ---
+import '../style-library/theme/fonts.css';
 import '../style-library/theme/colors.css';
 
 const { user } = Astro.locals;
@@ -27,6 +28,15 @@ const {
     <!-- MUI Emotion insertion point – must come before any other styles -->
     <meta name="emotion-insertion-point" content="" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
+    {Astro.url.pathname === '/problems' && (
+      <link
+        rel="preload"
+        href="/fonts/Montserrat-Regular.woff2"
+        as="font"
+        type="font/woff2"
+        crossorigin
+      />
+    )}
     <title>{title}</title>
     <script is:inline src="/theme-init.js"></script>
   </head>
@@ -36,72 +46,6 @@ const {
 </html>
 
 <style is:global>
-  /* ── Local font faces ─────────────────────────────────── */
-  @font-face {
-    font-family: 'Montserrat';
-    src: url('/fonts/Montserrat-Light.woff2') format('woff2');
-    font-weight: 300;
-    font-style: normal;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: 'Montserrat';
-    src: url('/fonts/Montserrat-Regular.woff2') format('woff2');
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: 'Montserrat';
-    src: url('/fonts/Montserrat-SemiBold.woff2') format('woff2');
-    font-weight: 600;
-    font-style: normal;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: 'Poppins';
-    src: url('/fonts/Poppins-SemiBold.woff2') format('woff2');
-    font-weight: 600;
-    font-style: normal;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: 'Syne';
-    src: url('/fonts/Syne-Regular.woff2') format('woff2');
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: 'Syne';
-    src: url('/fonts/Syne-Medium.woff2') format('woff2');
-    font-weight: 500;
-    font-style: normal;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: 'Syne';
-    src: url('/fonts/Syne-SemiBold.woff2') format('woff2');
-    font-weight: 600;
-    font-style: normal;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: 'Syne';
-    src: url('/fonts/Syne-700.woff2') format('woff2');
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: 'Syne';
-    src: url('/fonts/Syne-Bold.woff2') format('woff2');
-    font-weight: 800;
-    font-style: normal;
-    font-display: swap;
-  }
-
-  /* ── Reset / base ─────────────────────────────────────── */
   *,
   *::before,
   *::after {

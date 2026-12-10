@@ -3,11 +3,9 @@ import createCache from '@emotion/cache';
 const isBrowser = typeof document !== 'undefined';
 
 function createEmotionCache() {
-  // Solo en el browser
   if (!isBrowser) {
     return createCache({
-      key: 'mui-style-ssr',
-      // Sin insertionPoint en servidor
+      key: 'mui-style',
       prepend: true,
     });
   }

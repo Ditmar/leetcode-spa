@@ -137,12 +137,12 @@ src/
 │   └── problems/      ← pieces used only by one page (added by SPA-017, PR #464)
 ├── app/components/    ← app features used across pages (AuthModal, HomeAuthGate)
 ├── component-catalog/ ← reusable, generic UI components (Pagination, input, Badge…), each with tests and stories
-├── style-library/     ← MUI theme, providers (ClientOnlyMuiProvider), SSR style helpers
+├── style-library/     ← MUI theme, SSR-capable providers, SSR style helpers
 ├── server/bff/        ← the BFF (runs only on the server): auth routes, token cookies, API proxy and its allow-list; see its README.md
 ├── services/          ← API calls, one folder per area (problems, auth, submissions…); api/ has apiClient
 ├── context/           ← React contexts (AppConfigContext)
 ├── config/            ← default.json and env.json (navigation, app settings)
-├── utils/             ← helpers (config loading, fetchWithCache)
+├── utils/             ← helpers (config loading, safe URL/redirect handling, style extraction, bounded public-response caching)
 ├── i18n/              ← translations
 └── test/              ← test setup and test utilities
 ```

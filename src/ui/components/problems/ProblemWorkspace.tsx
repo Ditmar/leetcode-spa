@@ -20,7 +20,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { useState } from 'react';
 
 import ProblemDetail from '../../../component-catalog/ProblemDetail/ProblemDetail';
-import ClientOnlyMuiProvider from '../../../style-library/ClientOnlyMuiProvider';
+import MuiThemeProvider from '../../../style-library/provider/MuiThemeProvider';
 
 import type { ProblemDetail as ProblemDetailType } from '../../../services/problems/problemsService.types';
 import type { SelectChangeEvent } from '@mui/material/Select';
@@ -455,8 +455,8 @@ export function ProblemWorkspaceView({
 
 export default function ProblemWorkspace(props: ProblemWorkspaceProps) {
   return (
-    <ClientOnlyMuiProvider>
+    <MuiThemeProvider>
       <ProblemWorkspaceView {...props} />
-    </ClientOnlyMuiProvider>
+    </MuiThemeProvider>
   );
 }

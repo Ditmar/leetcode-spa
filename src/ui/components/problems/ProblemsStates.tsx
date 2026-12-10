@@ -1,4 +1,4 @@
-import { Button } from '@mui/material';
+import Button from '@mui/material/Button';
 
 import { EmptyState } from '../../../component-catalog/AsyncStates/EmptyState';
 import { ErrorState } from '../../../component-catalog/AsyncStates/ErrorState';

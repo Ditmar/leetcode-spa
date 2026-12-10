@@ -1,4 +1,9 @@
-import { useMediaQuery, useTheme, Select, MenuItem, Typography, Box } from '@mui/material';
+import Box from '@mui/material/Box';
+import MenuItem from '@mui/material/MenuItem';
+import Select from '@mui/material/Select';
+import { useTheme } from '@mui/material/styles';
+import Typography from '@mui/material/Typography';
+import useMediaQuery from '@mui/material/useMediaQuery';
 
 import {
   PrevIcon,
@@ -10,7 +15,7 @@ import {
 import { PaginationContainer, StyledPagination, StyledPaginationItem } from './Pagination.styles';
 
 import type { PaginationProps } from './Pagination.types';
-import type { SelectChangeEvent } from '@mui/material';
+import type { SelectChangeEvent } from '@mui/material/Select';
 
 const Pagination = (props: PaginationProps) => {
   const theme = useTheme();

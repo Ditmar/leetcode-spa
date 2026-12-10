@@ -1,144 +1,184 @@
-/**
- * Types
- */
-type CacheEntry = {
-  data: unknown;
-  expiresAt: number;
-};
-
-type InFlightEntry = Promise<unknown>;
-
-/**
- * Internal in-memory storage
- * NOTE: Map has no size limit → use only for small SSR workloads.
- * For production consider Redis or a LRU cache.
- */
-const internalCache = new Map<string, CacheEntry>();
-
-/**
- * Tracks requests in-flight (deduping concurrent fetches)
- */
-const inFlight = new Map<string, InFlightEntry>();
-
-/**
- * TTL configuration with explicit validation
- */
 const rawTtl = parseInt(
   (typeof process !== 'undefined' ? process.env.API_CACHE_TTL : undefined) ?? '',
   10
 );
 const DEFAULT_TTL = Number.isNaN(rawTtl) || rawTtl < 0 ? 5000 : rawTtl;
+const MAX_CACHE_ENTRIES = 100;
+const MAX_CACHE_BYTES = 5 * 1024 * 1024;
+const MAX_ENTRY_BYTES = 256 * 1024;
 
-/**
- * Normalize fetch options to a stable, safe key (removes sensitive headers)
- */
-function normalizeOptions(opts?: RequestInit): string {
-  if (!opts) return '';
-
-  const method = opts.method ?? 'GET';
-
-  // Convert headers to a plain object
-  const headersObj =
-    opts.headers instanceof Headers
-      ? Object.fromEntries(opts.headers.entries())
-      : ((opts.headers as Record<string, string> | undefined) ?? {});
-
-  // Remove sensitive tokens
-  const safeHeaders = { ...headersObj };
-  delete safeHeaders.Authorization;
-  delete safeHeaders.authorization;
-
-  return JSON.stringify({
-    method,
-    headers: safeHeaders,
-    body: opts.body, // only safe for strings; if other types, user must control
-  });
+interface CacheEntry {
+  body: string;
+  expiresAt: number;
+  sizeBytes: number;
 }
 
-/**
- * Deep-clone simple JSON data (protects cache from accidental mutation)
- */
-function clone<T>(value: T): T {
-  // Works only for JSON-safe values, which is acceptable for API responses.
-  return JSON.parse(JSON.stringify(value));
+const cache = new Map<string, CacheEntry>();
+let cacheBytes = 0;
+
+function removeCacheEntry(key: string) {
+  const entry = cache.get(key);
+  if (!entry) return;
+
+  cache.delete(key);
+  cacheBytes -= entry.sizeBytes;
 }
 
-/**
- * Generic wrapper for fetch + cache + TTL + concurrency dedupe
- */
+function readCache(key: string): string | undefined {
+  const entry = cache.get(key);
+  if (!entry) return undefined;
+
+  if (entry.expiresAt <= Date.now()) {
+    removeCacheEntry(key);
+    return undefined;
+  }
+
+  cache.delete(key);
+  cache.set(key, entry);
+  return entry.body;
+}
+
+function getPublicCacheTtl(response: Response, requestedTtl: number): number | undefined {
+  if (requestedTtl === 0 || response.headers.has('set-cookie')) return undefined;
+
+  const cacheControl = response.headers.get('cache-control');
+  if (!cacheControl) return undefined;
+
+  const directives = new Map<string, string | undefined>();
+  for (const directive of cacheControl.split(',')) {
+    const [name, ...parts] = directive.trim().split('=');
+    const value = parts.join('=').trim().replace(/^"|"$/g, '');
+    directives.set(name.toLowerCase(), value || undefined);
+  }
+
+  if (
+    !directives.has('public') ||
+    directives.has('private') ||
+    directives.has('no-store') ||
+    directives.has('no-cache') ||
+    response.headers
+      .get('vary')
+      ?.split(',')
+      .some((value) => value.trim() === '*')
+  ) {
+    return undefined;
+  }
+
+  const sharedMaxAge = directives.get('s-maxage');
+  const maxAge = sharedMaxAge ?? directives.get('max-age');
+  if (maxAge === undefined) return requestedTtl;
+
+  const responseTtl = Number(maxAge) * 1000;
+  if (!Number.isFinite(responseTtl) || responseTtl <= 0) return undefined;
+
+  return Math.min(requestedTtl, responseTtl);
+}
+
+function createCacheKey(url: string, headers: Headers): string {
+  const headerEntries = [...headers.entries()].sort(([left], [right]) => left.localeCompare(right));
+  return JSON.stringify([url, headerEntries]);
+}
+
+function storeCache(key: string, body: string, ttl: number) {
+  const encoder = new TextEncoder();
+  const sizeBytes = encoder.encode(key).byteLength + encoder.encode(body).byteLength;
+  if (sizeBytes > MAX_ENTRY_BYTES || sizeBytes > MAX_CACHE_BYTES) return;
+
+  removeCacheEntry(key);
+  while (cache.size >= MAX_CACHE_ENTRIES || cacheBytes + sizeBytes > MAX_CACHE_BYTES) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey === undefined) break;
+    removeCacheEntry(oldestKey);
+  }
+
+  cache.set(key, { body, expiresAt: Date.now() + ttl, sizeBytes });
+  cacheBytes += sizeBytes;
+}
+
+function preparePublicRequest(
+  url: string,
+  options: RequestInit
+): {
+  cacheKey: string;
+  requestOptions: RequestInit;
+  shouldUseCache: boolean;
+} {
+  const method = (options.method ?? 'GET').trim().toUpperCase();
+  if (method !== 'GET') {
+    throw new TypeError('fetchWithCache only supports public GET requests.');
+  }
+  if (options.body != null) {
+    throw new TypeError('fetchWithCache does not support request bodies.');
+  }
+  if (options.credentials !== undefined && options.credentials !== 'omit') {
+    throw new TypeError('fetchWithCache requires credentials: "omit".');
+  }
+
+  const headers = new Headers(options.headers);
+  if (
+    ['authorization', 'cookie', 'cookie2', 'proxy-authorization'].some((name) => headers.has(name))
+  ) {
+    throw new TypeError('fetchWithCache does not support credential or cookie headers.');
+  }
+
+  const requestCacheControl = headers.get('cache-control')?.toLowerCase() ?? '';
+  const shouldUseCache =
+    !['no-cache', 'no-store', 'reload'].includes(options.cache ?? '') &&
+    !/(?:^|,)\s*(?:no-cache|no-store)\b/.test(requestCacheControl);
+
+  return {
+    cacheKey: createCacheKey(url, headers),
+    requestOptions: { ...options, method, credentials: 'omit', headers },
+    shouldUseCache,
+  };
+}
+
+function parseBody<T>(body: string): T {
+  try {
+    return JSON.parse(body) as T;
+  } catch {
+    return body as T;
+  }
+}
+
 export async function fetchWithCache<T>(
   url: string,
-  options?: RequestInit,
+  options: RequestInit = {},
   ttl: number = DEFAULT_TTL
 ): Promise<T> {
-  // Validate TTL
   if (!Number.isFinite(ttl) || ttl < 0) {
     throw new Error(`Invalid TTL value: ${ttl}`);
   }
 
-  const key = `${url}-${normalizeOptions(options)}`;
-  const now = Date.now();
-
-  // 1. Return from cache if valid
-  const cached = internalCache.get(key);
-  if (cached && cached.expiresAt > now) {
-    return clone(cached.data as T);
+  const { cacheKey, requestOptions, shouldUseCache } = preparePublicRequest(url, options);
+  if (shouldUseCache && ttl > 0) {
+    const cachedBody = readCache(cacheKey);
+    if (cachedBody !== undefined) return parseBody<T>(cachedBody);
   }
 
-  // 2. If another request is in-flight, reuse it
-  if (inFlight.has(key)) {
-    return (await inFlight.get(key)) as T;
-  }
-
-  // 3. Create the fetch promise (dedupe)
-  const fetchPromise = (async () => {
-    let response: Response;
-
-    // Network safety wrapper
-    try {
-      response = await fetch(url, options);
-    } catch (err) {
-      throw new Error(
-        `Network error fetching ${url}: ${err instanceof Error ? err.message : String(err)}`
-      );
-    }
-
-    if (!response.ok) {
-      throw new Error(`Fetch error: ${response.status} ${response.statusText}`);
-    }
-
-    // Try parse JSON → fallback to text if needed
-    let parsed: unknown;
-    try {
-      parsed = await response.json();
-    } catch {
-      parsed = await response.text();
-    }
-
-    // Write to cache
-    internalCache.set(key, {
-      data: parsed,
-      expiresAt: now + ttl,
-    });
-
-    return parsed as T;
-  })();
-
-  // store in-flight
-  inFlight.set(key, fetchPromise);
-
+  let response: Response;
   try {
-    return await fetchPromise;
-  } finally {
-    // always cleanup
-    inFlight.delete(key);
+    response = await fetch(url, requestOptions);
+  } catch (error) {
+    throw new Error(
+      `Network error fetching ${url}: ${error instanceof Error ? error.message : String(error)}`
+    );
   }
+  if (!response.ok) {
+    throw new Error(`Fetch error: ${response.status} ${response.statusText}`);
+  }
+
+  const body = await response.text();
+  const data = parseBody<T>(body);
+  const cacheTtl = getPublicCacheTtl(response, ttl);
+  if (shouldUseCache && cacheTtl !== undefined) {
+    storeCache(cacheKey, body, cacheTtl);
+  }
+
+  return data;
 }
 
-/**
- * Manual cache cleaning
- */
 export function clearCache() {
-  internalCache.clear();
-  inFlight.clear();
+  cache.clear();
+  cacheBytes = 0;
 }
