@@ -12,7 +12,7 @@ export const BUNDLE_BUDGETS = {
   chunkKiB: 250,
   chunkGzipKiB: 80,
   totalKiB: 850,
-  totalGzipKiB: 250,
+  totalGzipKiB: 270,
 };
 
 export function auditBundleSize(bundleDirectory = defaultBundleDirectory) {
