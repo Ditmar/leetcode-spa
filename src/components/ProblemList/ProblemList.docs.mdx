@@ -30,33 +30,15 @@ Built with **Material UI** and the project's centralised design-token system.
 {/* prettier-ignore */}
 ```tsx
 import { ProblemList } from '@/components/ProblemList';
-import type { Problem } from '@/types';
+import type { Problem } from '@/components/ProblemList/ProblemList.types';
 
 const problems: Problem[] = [
-  {
-    id: '550e8400-e29b-41d4-a716-446655440001',
-    slug: 'two-sum',
-    number: 1,
-    title: 'Two Sum',
-    difficulty: 'easy',
-    tags: ['arrays', 'hash-table'],
-    acceptanceRate: 49.2,
-    status: 'solved',
-  },
-  {
-    id: '550e8400-e29b-41d4-a716-446655440002',
-    slug: 'add-two-numbers',
-    number: 2,
-    title: 'Add Two Numbers',
-    difficulty: 'medium',
-    tags: ['linked-list', 'math'],
-    acceptanceRate: 41.8,
-    status: 'attempted',
-  },
+  { id: 1, title: 'Two Sum', difficulty: 'Easy', acceptanceRate: 49.2, status: 'solved' },
+  { id: 2, title: 'Add Two Numbers', difficulty: 'Medium', acceptanceRate: 41.8, status: 'attempted' },
 ];
 
 export function App() {
-  const [selected, setSelected] = React.useState(problems[0].id);
+  const [selected, setSelected] = React.useState(1);
   return (
     <ProblemList
       problems={problems}
