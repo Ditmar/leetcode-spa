@@ -1,18 +1,17 @@
-import { Alert, Box, Button, Skeleton, Stack, Typography } from '@mui/material';
+import { Button } from '@mui/material';
+
+import { EmptyState } from '../../../component-catalog/AsyncStates/EmptyState';
+import { ErrorState } from '../../../component-catalog/AsyncStates/ErrorState';
+import { ListSkeleton } from '../../../component-catalog/AsyncStates/Skeletons';
+
+import type { ApiError } from '../../../services/api/apiClient.types';
 
 /*
- * Local loading / empty / error states for the problems page.
- * TODO(SPA-030): replace with the shared Skeleton, EmptyState and ErrorState components.
+ * Shared loading, empty and error states for the problems page.
  */
 
 export function ProblemsLoadingState({ rows = 8 }: { rows?: number }) {
-  return (
-    <Stack spacing={1} role="status" aria-label="Loading problems" data-testid="problems-loading">
-      {Array.from({ length: rows }, (_, index) => (
-        <Skeleton key={index} variant="rounded" height={36} />
-      ))}
-    </Stack>
-  );
+  return <ListSkeleton count={rows} />;
 }
 
 export interface ProblemsEmptyStateProps {
@@ -22,19 +21,17 @@ export interface ProblemsEmptyStateProps {
 
 export function ProblemsEmptyState({ actionLabel, onAction }: ProblemsEmptyStateProps) {
   return (
-    <Box sx={{ py: 6, textAlign: 'center' }} data-testid="problems-empty">
-      <Typography variant="h6" component="p">
-        No problems found
-      </Typography>
-      <Typography color="text.secondary" sx={{ mt: 1 }}>
-        Try another search or remove some filters.
-      </Typography>
-      {actionLabel && onAction && (
-        <Button sx={{ mt: 2 }} variant="outlined" onClick={onAction}>
-          {actionLabel}
-        </Button>
-      )}
-    </Box>
+    <EmptyState
+      title="No problems found"
+      description="Try another search or remove some filters."
+      action={
+        actionLabel && onAction ? (
+          <Button variant="outlined" onClick={onAction}>
+            {actionLabel}
+          </Button>
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -44,17 +41,11 @@ export interface ProblemsErrorStateProps {
 }
 
 export function ProblemsErrorState({ message, onRetry }: ProblemsErrorStateProps) {
-  return (
-    <Alert
-      severity="error"
-      data-testid="problems-error"
-      action={
-        <Button color="inherit" size="small" onClick={onRetry}>
-          Try again
-        </Button>
-      }
-    >
-      {message}
-    </Alert>
-  );
+  const error: ApiError = {
+    message,
+    code: 'PROBLEMS_LOAD_ERROR',
+    status: 500,
+  };
+
+  return <ErrorState error={error} onRetry={onRetry} />;
 }

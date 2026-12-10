@@ -7,8 +7,6 @@ import { useAuth } from '../../../services/auth/useAuth';
 import AuthModal from './AuthModal';
 import { AUTH_ERROR_MESSAGES } from './AuthModal.errors';
 
-import type { AuthContextValue } from '../../../services/auth/authContext';
-
 vi.mock('../../../services/auth/useAuth', () => ({ useAuth: vi.fn() }));
 
 const navigateTo = vi.fn();
@@ -46,7 +44,15 @@ async function fillSignIn(user: ReturnType<typeof userEvent.setup>, email: strin
 
 describe('AuthModal (SPA-005)', () => {
   beforeEach(() => {
-    vi.mocked(useAuth).mockReturnValue({ signIn, signUp } as unknown as AuthContextValue);
+    vi.mocked(useAuth).mockReturnValue({
+      signIn,
+      signUp,
+      signOut: vi.fn(),
+      user: null,
+      isAuthenticated: false,
+      isLoading: false,
+      hydrationError: null,
+    });
     window.history.replaceState({}, '', '/?authRequired=1');
   });
 
@@ -414,7 +420,10 @@ describe('AuthModal (SPA-005)', () => {
         signUp,
         isAuthenticated: true,
         isLoading: false,
-      } as unknown as AuthContextValue);
+        user: null,
+        signOut: vi.fn(),
+        hydrationError: null,
+      });
       window.history.replaceState({}, '', '/?authRequired=true&redirect=%2Ftests%2F1');
       renderModal();
 
@@ -427,7 +436,10 @@ describe('AuthModal (SPA-005)', () => {
         signUp,
         isAuthenticated: false,
         isLoading: true,
-      } as unknown as AuthContextValue);
+        user: null,
+        signOut: vi.fn(),
+        hydrationError: null,
+      });
       window.history.replaceState({}, '', '/?authRequired=true&redirect=%2Ftests%2F1');
       renderModal();
 

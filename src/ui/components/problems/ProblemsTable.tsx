@@ -10,7 +10,7 @@ import {
   TableRow,
 } from '@mui/material';
 
-import { DIFFICULTY_COLOR_MAP } from '../../../pages/ProblemList/ProblemList.constants';
+import { DIFFICULTY_COLOR_MAP } from '../../../components/ProblemList/ProblemList.constants';
 
 import { StatusIcon } from './StatusIcon';
 
