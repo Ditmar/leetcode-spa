@@ -1,3 +1,5 @@
+import '@testing-library/jest-dom/vitest';
+
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -150,8 +152,13 @@ describe('ProblemsPage', { timeout: 20_000 }, () => {
       <ProblemsPage initialQuery={initialQuery} initialData={emptyPage} dataSource={dataSource} />
     );
 
-    const empty = await screen.findByTestId('problems-empty');
-    await user.click(within(empty).getByRole('button', { name: 'Clear filters' }));
+    expect(await screen.findByText('No problems found')).toBeInTheDocument();
+
+    await user.click(
+      within(screen.getByRole('status')).getByRole('button', {
+        name: 'Clear filters',
+      })
+    );
 
     expect(window.location.search).toBe('');
     expect(await screen.findByRole('link', { name: 'Two Sum' })).toBeInTheDocument();
@@ -160,6 +167,7 @@ describe('ProblemsPage', { timeout: 20_000 }, () => {
   it('shows an error with a retry button', async () => {
     const user = userEvent.setup();
     const dataSource = createDataSource();
+
     dataSource.getProblems.mockRejectedValueOnce({
       status: 500,
       code: 'INTERNAL_ERROR',
@@ -168,10 +176,10 @@ describe('ProblemsPage', { timeout: 20_000 }, () => {
 
     render(<ProblemsPage dataSource={dataSource} />);
 
-    const error = await screen.findByTestId('problems-error');
-    expect(error).toHaveTextContent('The server is down');
+    expect(await screen.findByText('The server is down')).toBeInTheDocument();
 
-    await user.click(within(error).getByRole('button', { name: 'Try again' }));
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+
     expect(await screen.findByRole('link', { name: 'Two Sum' })).toBeInTheDocument();
   });
 
