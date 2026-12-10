@@ -1,4 +1,6 @@
-import { render } from '@testing-library/react';
+import '@testing-library/jest-dom/vitest';
+
+import { render, waitFor } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 
 import { Chart } from './Chart';
@@ -16,11 +18,14 @@ const pieSeries: ChartSeries[] = [{ data: [300, 180, 120] }];
 const pieLabels = ['Product A', 'Product B', 'Product C'];
 
 describe('Chart — bar', () => {
-  it('renders without crashing', () => {
-    const { getByTestId } = render(
+  it('loads the bar chart after its placeholder', async () => {
+    const { getByTestId, queryByTestId } = render(
       <Chart type="bar" series={barSeries} xAxis={{ labels: xLabels }} title="Revenue chart" />
     );
     expect(getByTestId('chart')).toBeInTheDocument();
+    await waitFor(() => expect(queryByTestId('chart-skeleton')).not.toBeInTheDocument(), {
+      timeout: 10000,
+    });
   });
 
   it('has role="img" for accessibility', () => {
@@ -47,17 +52,20 @@ describe('Chart — bar', () => {
 });
 
 describe('Chart — line', () => {
-  it('renders without crashing', () => {
-    const { getByTestId } = render(
+  it('loads the line chart after its placeholder', async () => {
+    const { getByTestId, queryByTestId } = render(
       <Chart type="line" series={lineSeries} xAxis={{ labels: xLabels }} title="Visitor trend" />
     );
     expect(getByTestId('chart')).toBeInTheDocument();
+    await waitFor(() => expect(queryByTestId('chart-skeleton')).not.toBeInTheDocument(), {
+      timeout: 10000,
+    });
   });
 });
 
 describe('Chart — pie', () => {
-  it('renders without crashing', () => {
-    const { getByTestId } = render(
+  it('loads the pie chart after its placeholder', async () => {
+    const { getByTestId, queryByTestId } = render(
       <Chart
         type="pie"
         series={pieSeries}
@@ -66,6 +74,9 @@ describe('Chart — pie', () => {
       />
     );
     expect(getByTestId('chart')).toBeInTheDocument();
+    await waitFor(() => expect(queryByTestId('chart-skeleton')).not.toBeInTheDocument(), {
+      timeout: 10000,
+    });
   });
 });
 
@@ -78,12 +89,12 @@ describe('Chart — loading state', () => {
     expect(queryByTestId('chart')).toBeNull();
   });
 
-  it('renders chart when loading=false', () => {
+  it('renders the lazy chart when loading=false', async () => {
     const { getByTestId, queryByTestId } = render(
       <Chart type="bar" series={barSeries} title="Revenue chart" loading={false} />
     );
     expect(getByTestId('chart')).toBeInTheDocument();
-    expect(queryByTestId('chart-skeleton')).toBeNull();
+    await waitFor(() => expect(queryByTestId('chart-skeleton')).toBeNull(), { timeout: 10000 });
   });
 });
 

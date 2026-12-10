@@ -1,8 +1,11 @@
-import { Box, Paper, Stack, Typography } from '@mui/material';
+import Box from '@mui/material/Box';
+import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 import { useEffect, useState } from 'react';
 
 import Pagination from '../../component-catalog/Pagination/Pagination';
-import ClientOnlyMuiProvider from '../../style-library/ClientOnlyMuiProvider';
+import MuiThemeProvider from '../../style-library/provider/MuiThemeProvider';
 
 import { ProblemsFilters } from './problems/ProblemsFilters';
 import { hasActiveFilters } from './problems/problemsQuery';
@@ -102,7 +105,7 @@ export default function ProblemsPage({
   };
 
   return (
-    <ClientOnlyMuiProvider>
+    <MuiThemeProvider>
       <Box component="main" sx={{ maxWidth: 1160, mx: 'auto', px: { xs: 2, md: 4 }, py: 4 }}>
         <Stack spacing={3}>
           <Box>
@@ -146,6 +149,6 @@ export default function ProblemsPage({
           )}
         </Stack>
       </Box>
-    </ClientOnlyMuiProvider>
+    </MuiThemeProvider>
   );
 }

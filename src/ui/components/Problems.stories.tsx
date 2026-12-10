@@ -30,7 +30,7 @@ const meta: Meta<typeof ProblemsPage> = {
     docs: {
       description: {
         component:
-          'Problems page content (SPA-017), wrapped by ClientOnlyMuiProvider. It shows filters (search with debounce, difficulty, status for logged-in users, tag), a table of problems and pagination. Filters and page are kept in the URL query. The first page comes from the server (`initialData`); later pages come from `dataSource` (the in-memory mock API in these stories). The navigation bar and the footer come from AppLayout.astro, so they are not rendered in these stories.',
+          'Problems page content (SPA-017), wrapped by MuiThemeProvider. It shows filters (search with debounce, difficulty, status for logged-in users, tag), a table of problems and pagination. Filters and page are kept in the URL query. The first page comes from the server (`initialData`); later pages come from `dataSource` (the in-memory mock API in these stories). The navigation bar and the footer come from AppLayout.astro, so they are not rendered in these stories.',
       },
     },
   },
