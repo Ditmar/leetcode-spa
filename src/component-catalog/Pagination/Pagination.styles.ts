@@ -1,4 +1,7 @@
-import { styled, Pagination, PaginationItem, Box } from '@mui/material';
+import Box from '@mui/material/Box';
+import Pagination from '@mui/material/Pagination';
+import PaginationItem from '@mui/material/PaginationItem';
+import { styled } from '@mui/material/styles';
 
 export const PaginationContainer = styled(Box)({
   display: 'flex',

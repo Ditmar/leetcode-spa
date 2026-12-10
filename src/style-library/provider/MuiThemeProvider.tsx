@@ -50,13 +50,6 @@ function getInitialMode(): ThemeMode {
   return 'system';
 }
 
-function getSystemPrefersDark(): boolean {
-  if (typeof window === 'undefined') return false;
-  return window.matchMedia?.('(prefers-color-scheme: dark)')?.matches ?? false;
-}
-
-const clientSideEmotionCache = createEmotionCache();
-
 interface MuiThemeProviderProps {
   children: ReactNode;
   emotionCache?: EmotionCache;
@@ -75,15 +68,21 @@ function isUserAuthenticated(): boolean {
 
 export default function MuiThemeProvider({
   children,
-  emotionCache = clientSideEmotionCache,
+  emotionCache,
   defaultMode,
 }: MuiThemeProviderProps) {
-  const [mode, setModeState] = useState<ThemeMode>(() => defaultMode ?? getInitialMode());
-  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(getSystemPrefersDark);
+  const [mode, setModeState] = useState<ThemeMode>(defaultMode ?? 'system');
+  const [systemPrefersDark, setSystemPrefersDark] = useState(false);
+  const [activeEmotionCache] = useState(() => emotionCache ?? createEmotionCache());
 
   useEffect(() => {
+    if (defaultMode === undefined) {
+      setModeState(getInitialMode());
+    }
+
     if (typeof window === 'undefined' || !window.matchMedia) return;
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    setSystemPrefersDark(mediaQuery.matches);
     const handler = (e: MediaQueryListEvent) => {
       setSystemPrefersDark(e.matches);
     };
@@ -91,7 +90,7 @@ export default function MuiThemeProvider({
       mediaQuery.addEventListener('change', handler);
       return () => mediaQuery.removeEventListener('change', handler);
     }
-  }, []);
+  }, [defaultMode]);
 
   // Synchronize theme across islands and browser tabs
   useEffect(() => {
@@ -198,7 +197,7 @@ export default function MuiThemeProvider({
 
   return (
     <ThemeContext.Provider value={contextValue}>
-      <CacheProvider value={emotionCache}>
+      <CacheProvider value={activeEmotionCache}>
         <ThemeProvider theme={currentTheme}>
           <CssBaseline />
           {children}
