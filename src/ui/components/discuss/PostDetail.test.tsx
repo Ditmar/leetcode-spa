@@ -26,6 +26,8 @@ vi.mock('../../../services/discuss/discussService', () => ({
     deleteComment: vi.fn(),
     votePost: vi.fn(),
     voteComment: vi.fn(),
+    removePostVote: vi.fn(),
+    removeCommentVote: vi.fn(),
   },
 }));
 
@@ -109,6 +111,21 @@ describe('PostDetail', () => {
     // one Edit/Delete pair: the post is John's, the comment is Ana's
     expect(await screen.findAllByRole('button', { name: 'Edit' })).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(1);
+  });
+
+  it('removes the vote with a DELETE call when the same button is clicked again', async () => {
+    const user = userEvent.setup();
+    vi.mocked(authService.hydrateFromServer).mockResolvedValue(loggedInSession);
+    vi.mocked(discussService.getPost).mockResolvedValue({ ...post, score: 5, userVote: 1 });
+    vi.mocked(discussService.removePostVote).mockResolvedValue(undefined);
+
+    render(<PostDetail postId="p1" />);
+
+    await user.click(await screen.findByRole('button', { name: 'Upvote post' }));
+
+    await waitFor(() => expect(discussService.removePostVote).toHaveBeenCalledWith('p1'));
+    expect(discussService.votePost).not.toHaveBeenCalled();
+    expect(await screen.findByLabelText('Score of post')).toHaveTextContent('4');
   });
 
   it('shows the error message when the post cannot be loaded', async () => {

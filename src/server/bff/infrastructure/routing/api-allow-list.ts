@@ -53,8 +53,8 @@ export const API_ALLOW_LIST: readonly AllowedRoute[] = [
   // Discuss (SPA discussService → API-038)
   { methods: ['GET', 'POST'], pattern: '/discuss/posts' },
   { methods: ['GET', 'PATCH', 'DELETE'], pattern: '/discuss/posts/:id' },
-  { methods: ['PUT'], pattern: '/discuss/posts/:id/vote' },
+  { methods: ['PUT', 'DELETE'], pattern: '/discuss/posts/:id/vote' },
   { methods: ['GET', 'POST'], pattern: '/discuss/posts/:id/comments' },
   { methods: ['PATCH', 'DELETE'], pattern: '/discuss/comments/:id' },
-  { methods: ['PUT'], pattern: '/discuss/comments/:id/vote' },
+  { methods: ['PUT', 'DELETE'], pattern: '/discuss/comments/:id/vote' },
 ];

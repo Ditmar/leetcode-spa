@@ -9,7 +9,7 @@ import type {
   DiscussPostInput,
   DiscussPostsQuery,
   DiscussVoteResult,
-  VoteValue,
+  VoteDirection,
 } from './discussService.types';
 import type { ApiResponse } from '../api/apiClient';
 
@@ -133,18 +133,26 @@ export const discussService = {
     await apiClient.delete(`/discuss/comments/${segment(id)}`);
   },
 
-  async votePost(id: DiscussId, value: VoteValue): Promise<DiscussVoteResult> {
+  async votePost(id: DiscussId, value: VoteDirection): Promise<DiscussVoteResult> {
     const response = await apiClient.put<DiscussVoteResult>(`/discuss/posts/${segment(id)}/vote`, {
       value,
     });
     return response.data;
   },
 
-  async voteComment(id: DiscussId, value: VoteValue): Promise<DiscussVoteResult> {
+  async removePostVote(id: DiscussId): Promise<void> {
+    await apiClient.delete(`/discuss/posts/${segment(id)}/vote`);
+  },
+
+  async voteComment(id: DiscussId, value: VoteDirection): Promise<DiscussVoteResult> {
     const response = await apiClient.put<DiscussVoteResult>(
       `/discuss/comments/${segment(id)}/vote`,
       { value }
     );
     return response.data;
+  },
+
+  async removeCommentVote(id: DiscussId): Promise<void> {
+    await apiClient.delete(`/discuss/comments/${segment(id)}/vote`);
   },
 };

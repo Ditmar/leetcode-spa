@@ -3,6 +3,8 @@ export type DiscussId = string | number;
 export type DiscussSort = 'new' | 'top';
 
 export type VoteValue = -1 | 0 | 1;
+/** The API only accepts 1 or -1. A vote is removed with a DELETE call. */
+export type VoteDirection = 1 | -1;
 
 export interface DiscussAuthor {
   id: DiscussId;

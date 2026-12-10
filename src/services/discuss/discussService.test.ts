@@ -127,6 +127,17 @@ describe('discussService', () => {
     expect(mockedPut).toHaveBeenCalledWith('/discuss/comments/c1/vote', { value: -1 });
   });
 
+  it('removes a vote with DELETE, because the API does not accept value 0', async () => {
+    mockedDelete.mockResolvedValue({ data: undefined } as never);
+
+    await discussService.removePostVote('p1');
+    await discussService.removeCommentVote('c1');
+
+    expect(mockedDelete).toHaveBeenCalledWith('/discuss/posts/p1/vote');
+    expect(mockedDelete).toHaveBeenCalledWith('/discuss/comments/c1/vote');
+    expect(mockedPut).not.toHaveBeenCalled();
+  });
+
   it('lets API errors reach the caller', async () => {
     const error = { status: 403, code: 'FORBIDDEN', message: 'Not your post' };
     mockedPatch.mockRejectedValue(error);

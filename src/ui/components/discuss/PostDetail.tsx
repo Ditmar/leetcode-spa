@@ -98,6 +98,12 @@ export default function PostDetail({ postId }: PostDetailProps) {
   function handleVotePost(value: VoteValue) {
     if (!post) return;
     void runAction(async () => {
+      if (value === 0) {
+        await discussService.removePostVote(post.id);
+        setPost({ ...post, score: post.score - (post.userVote ?? 0), userVote: 0 });
+        return;
+      }
+
       const result = await discussService.votePost(post.id, value);
       setPost({ ...post, score: result.score, userVote: result.userVote });
     }, 'Could not save your vote.');
@@ -137,21 +143,30 @@ export default function PostDetail({ postId }: PostDetailProps) {
     }, 'Could not delete the comment.');
   }
 
+  function updateComment(id: DiscussId, changes: Partial<DiscussComment>) {
+    setComments((current) =>
+      current
+        ? {
+            ...current,
+            items: current.items.map((item) => (item.id === id ? { ...item, ...changes } : item)),
+          }
+        : current
+    );
+  }
+
   function handleVoteComment(comment: DiscussComment, value: VoteValue) {
     void runAction(async () => {
+      if (value === 0) {
+        await discussService.removeCommentVote(comment.id);
+        updateComment(comment.id, {
+          score: comment.score - (comment.userVote ?? 0),
+          userVote: 0,
+        });
+        return;
+      }
+
       const result = await discussService.voteComment(comment.id, value);
-      setComments((current) =>
-        current
-          ? {
-              ...current,
-              items: current.items.map((item) =>
-                item.id === comment.id
-                  ? { ...item, score: result.score, userVote: result.userVote }
-                  : item
-              ),
-            }
-          : current
-      );
+      updateComment(comment.id, { score: result.score, userVote: result.userVote });
     }, 'Could not save your vote.');
   }
 
