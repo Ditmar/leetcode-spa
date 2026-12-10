@@ -269,7 +269,13 @@ function buildQueryParams(filters?: SubmissionFilters): string {
 }
 
 export const submissionsService = {
-  waitForResult: pollSubmission,
+  async waitForResult(submissionId: string, signal?: AbortSignal): Promise<Submission> {
+    try {
+      return await pollSubmission(submissionId, signal);
+    } catch (error) {
+      return handleSubmissionError(error);
+    }
+  },
   async run(
     payload: RunPayload,
     signal?: AbortSignal,

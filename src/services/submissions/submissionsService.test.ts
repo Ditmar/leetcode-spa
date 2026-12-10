@@ -527,6 +527,60 @@ describe('submissionsService', () => {
 describe('queued execution contract safeguards', () => {
   const problemId = '00000000-0000-4000-8000-000000000001';
   beforeEach(() => vi.resetAllMocks());
+  it('recovers an accepted job without posting the code again', async () => {
+    const id = '00000000-0000-4000-8000-000000000002';
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { submissionId: id, status: 'pending' } });
+    vi.mocked(apiClient.get).mockRejectedValueOnce({ status: 503, code: 'UNAVAILABLE' });
+    const onQueued = vi.fn();
+    await expect(
+      submissionsService.submit(
+        { problemId, language: 'javascript', code: 'x' },
+        undefined,
+        onQueued
+      )
+    ).rejects.toMatchObject({ status: 503, code: 'UNAVAILABLE' });
+    expect(onQueued).toHaveBeenCalledWith(id);
+    vi.mocked(apiClient.get).mockResolvedValue({
+      data: {
+        id,
+        problemId,
+        language: 'javascript',
+        code: 'x',
+        submittedAt: new Date().toISOString(),
+        totalTests: 1,
+        passedTests: 1,
+        status: 'accepted',
+        testResults: [{ passed: true }],
+      },
+    });
+    expect((await submissionsService.waitForResult(id)).status).toBe('accepted');
+    expect(apiClient.post).toHaveBeenCalledTimes(1);
+    expect(apiClient.get).toHaveBeenLastCalledWith(`/submissions/${id}`, { signal: undefined });
+  });
+  it('normalizes malformed recovery responses like initial Run and Submit responses', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: { status: 'accepted' } });
+    await expect(submissionsService.waitForResult(problemId)).rejects.toMatchObject({
+      status: 502,
+      code: 'INVALID_RESPONSE',
+    });
+    expect(apiClient.post).not.toHaveBeenCalled();
+  });
+  it('preserves recovery ownership errors and cancellation without posting', async () => {
+    vi.mocked(apiClient.get).mockRejectedValue({ status: 404, code: 'NOT_FOUND' });
+    await expect(submissionsService.waitForResult(problemId)).rejects.toMatchObject({
+      status: 404,
+      code: 'NOT_FOUND',
+    });
+    vi.mocked(apiClient.get).mockClear();
+    const abort = new AbortController();
+    abort.abort();
+    await expect(submissionsService.waitForResult(problemId, abort.signal)).rejects.toMatchObject({
+      status: 0,
+      code: 'ABORTED',
+    });
+    expect(apiClient.get).not.toHaveBeenCalled();
+    expect(apiClient.post).not.toHaveBeenCalled();
+  });
   it('strips client cases and counts UTF-8 bytes', async () => {
     vi.mocked(apiClient.post).mockResolvedValue({
       data: { status: ExecutionStatus.ACCEPTED, testResults: [] },
