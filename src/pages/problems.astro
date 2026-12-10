@@ -60,7 +60,7 @@ const pageHref = (page: number) => `/problems${buildProblemsSearch({ ...query, p
 
   <noscript>
     <style is:inline>
-      astro-island { display: none; }
+      #main-content > astro-island { display: none; }
     </style>
     <div class="problems-fallback">
       <h1>Problems</h1>
