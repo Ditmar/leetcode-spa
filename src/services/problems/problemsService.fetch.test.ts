@@ -20,8 +20,6 @@ function stubFetchJson(body: unknown, status = 200) {
 
 const apiProblem = {
   id: '550e8400-e29b-41d4-a716-446655440000',
-  number: 1,
-  status: 'unsolved',
   slug: 'two-sum',
   title: 'Two Sum',
   difficulty: 'EASY',

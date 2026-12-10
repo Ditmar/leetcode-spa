@@ -48,8 +48,7 @@ const SEED: MockProblemSeed[] = [
 
 export const MOCK_PROBLEM_CATALOG: Problem[] = SEED.map(
   ([id, title, difficulty, tags, status]) => ({
-    id: String(id),
-    number: id,
+    id,
     title,
     difficulty,
     tags,

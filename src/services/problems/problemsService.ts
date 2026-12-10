@@ -1,52 +1,25 @@
-import { z } from 'zod';
-
 import { apiClient } from '../api/apiClient';
 
 import type {
+  Problem,
   ProblemDetail,
+  ProblemDifficulty,
   ProblemFilters,
   ProblemListResponse,
   ProblemStats,
 } from './problemsService.types';
-import type { RequestConfig } from '../api/apiClient.types';
-
-const summarySchema = z.object({
-  id: z.string().uuid(),
-  number: z.number().int().positive(),
-  slug: z.string(),
-  title: z.string(),
-  difficulty: z.preprocess(
-    (value) => (typeof value === 'string' ? value.toLowerCase() : value),
-    z.enum(['easy', 'medium', 'hard'])
-  ),
-  tags: z.array(z.string()),
-  acceptanceRate: z.number().min(0).max(100),
-  status: z.enum(['solved', 'attempted', 'unsolved']),
-});
-const paginationSchema = z.object({
-  page: z.number().int().positive(),
-  pageSize: z.number().int().positive(),
-  total: z.number().int().nonnegative(),
-  totalPages: z.number().int().nonnegative(),
-});
-const detailSchema = summarySchema.extend({
-  description: z.string(),
-  constraints: z.array(z.string()),
-  functionName: z.string().nullable(),
-  examples: z.array(
-    z.object({ input: z.unknown(), explanation: z.string().nullable(), order: z.number() })
-  ),
-  starterCodes: z.array(z.object({ language: z.string(), code: z.string() })),
-});
-function presentProblem(value: z.infer<typeof summarySchema>) {
-  return {
-    ...value,
-    difficulty: ({ easy: 'Easy', medium: 'Medium', hard: 'Hard' } as const)[value.difficulty],
-  };
-}
+import type { ApiError, RequestConfig } from '../api/apiClient.types';
 
 const MIN_PAGE_SIZE = 1;
 const MAX_PAGE_SIZE = 100;
+
+function isProblemStats(value: unknown): value is ProblemStats {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { total?: unknown }).total === 'number'
+  );
+}
 
 function buildQueryString(filters: ProblemFilters = {}): string {
   const params = new URLSearchParams();
@@ -56,7 +29,7 @@ function buildQueryString(filters: ProblemFilters = {}): string {
   }
 
   if (filters.difficulty) {
-    params.set('difficulty', filters.difficulty.toLowerCase());
+    params.set('difficulty', filters.difficulty);
   }
 
   if (filters.status) {
@@ -79,41 +52,80 @@ function buildQueryString(filters: ProblemFilters = {}): string {
   return params.toString();
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function invalidResponse(path: string): ApiError {
+  return {
+    status: 502,
+    code: 'INVALID_RESPONSE',
+    message: `The API returned an unexpected response for ${path}`,
+  };
+}
+
+const DIFFICULTY_LABELS: Record<string, ProblemDifficulty> = {
+  easy: 'Easy',
+  medium: 'Medium',
+  hard: 'Hard',
+};
+
+/** The API sends `EASY` (and lowercase after API-042); the UI uses `Easy`. */
+function toProblem(item: unknown): Problem {
+  if (!isRecord(item)) {
+    throw invalidResponse('/problems');
+  }
+  const difficulty = DIFFICULTY_LABELS[String(item.difficulty).toLowerCase()];
+
+  return {
+    ...(item as unknown as Problem),
+    ...(difficulty ? { difficulty } : {}),
+    tags: Array.isArray(item.tags) ? item.tags.map(String) : [],
+  };
+}
+
+/**
+ * The list endpoint answers with the ADR-003 envelope `{ data: [...], meta }`, and
+ * `apiClient` returns that whole body. Check the shape here, so a wrong body becomes
+ * an `ApiError` (error state in the page) instead of a crash.
+ */
+function toProblemListResponse(body: unknown): ProblemListResponse {
+  if (!isRecord(body) || !Array.isArray(body.data) || !isRecord(body.meta)) {
+    throw invalidResponse('/problems');
+  }
+
+  const { page, pageSize, total, totalPages } = body.meta;
+  const numbers = [page, pageSize, total, totalPages];
+  if (!numbers.every((value) => typeof value === 'number' && Number.isFinite(value))) {
+    throw invalidResponse('/problems');
+  }
+
+  return {
+    data: body.data.map(toProblem),
+    meta: {
+      page: page as number,
+      pageSize: pageSize as number,
+      total: total as number,
+      totalPages: totalPages as number,
+    },
+  };
+}
+
 async function getProblems(
   filters: ProblemFilters = {},
   config?: RequestConfig
 ): Promise<ProblemListResponse> {
   const query = buildQueryString(filters);
 
-  const response = await apiClient.get<unknown>(`/problems?${query}`, config);
+  const body: unknown = await apiClient.get<Problem[]>(`/problems?${query}`, config);
 
-  const parsed = z
-    .object({ data: z.array(summarySchema), meta: paginationSchema })
-    .safeParse(response);
-  if (!parsed.success) {
-    throw Object.assign(new Error('The API returned an unexpected response for /problems'), {
-      status: 502,
-      code: 'INVALID_RESPONSE',
-    });
-  }
-  return { data: parsed.data.data.map(presentProblem), meta: parsed.data.meta };
+  return toProblemListResponse(body);
 }
-async function getProblemById(id: string, config?: RequestConfig): Promise<ProblemDetail> {
-  const validId = z.string().uuid().parse(id);
-  const response = await apiClient.get<unknown>(`/problems/${validId}`, config);
-  const data = detailSchema.parse(response.data);
-  return {
-    ...presentProblem(data),
-    description: data.description,
-    constraints: data.constraints,
-    functionName: data.functionName,
-    starterCodes: data.starterCodes,
-    acceptance: data.acceptanceRate,
-    examples: data.examples.map((example) => ({
-      input: JSON.stringify(example.input),
-      explanation: example.explanation ?? undefined,
-    })),
-  };
+
+async function getProblemById(id: number, config?: RequestConfig): Promise<ProblemDetail> {
+  const response = await apiClient.get<ProblemDetail>(`/problems/${id}`, config);
+
+  return response.data;
 }
 
 async function getTags(config?: RequestConfig): Promise<string[]> {
@@ -132,9 +144,19 @@ async function getTags(config?: RequestConfig): Promise<string[]> {
  */
 async function getStats(config?: RequestConfig): Promise<ProblemStats> {
   const response = await apiClient.get<ProblemStats>('/problems/stats', config);
-  const raw = response as unknown as ProblemStats;
-  const stats = response?.data ?? raw;
-  return { ...stats, solved: stats.solved ?? 0, attempted: stats.attempted ?? 0 };
+  const raw: unknown = response;
+
+  // ADR-003 envelope: `{ data: { total, solved, attempted } }`
+  if (isProblemStats(response?.data)) {
+    return response.data;
+  }
+
+  // Direct API response (`api-leetcode`): `{ total, solved, attempted, unsolved }`
+  if (isProblemStats(raw)) {
+    return raw;
+  }
+
+  return response.data;
 }
 
 export const problemsService = {

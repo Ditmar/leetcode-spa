@@ -111,7 +111,7 @@ const pageHref = (page: number) => `/problems${buildProblemsSearch({ ...query, p
             <tbody>
               {problems.map((problem) => (
                 <tr>
-                  <td>{problem.number ?? problem.id}</td>
+                  <td>{problem.id}</td>
                   <td>
                     <a href={`/problems/${problem.id}`}>{problem.title}</a>
                   </td>
