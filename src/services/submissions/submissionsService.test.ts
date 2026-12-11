@@ -115,6 +115,60 @@ describe('submissionsService', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/submissions/sub_123', { signal: undefined });
   });
 
+  it('should report pending and running progress while polling a queued submission', async () => {
+    vi.useFakeTimers();
+    vi.mocked(apiClient.post).mockResolvedValue({
+      data: {
+        submissionId: 'sub_progress',
+        status: ExecutionStatus.PENDING,
+      },
+    });
+    vi.mocked(apiClient.get)
+      .mockResolvedValueOnce({
+        data: {
+          id: 'sub_progress',
+          status: ExecutionStatus.RUNNING,
+          runtime: 0,
+          memory: 0,
+          testResults: [],
+          language: 'javascript',
+          code: 'test',
+          problemId: PROBLEM_UUID,
+          submittedAt: new Date().toISOString(),
+          totalTests: 10,
+          passedTests: 0,
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          id: 'sub_progress',
+          status: ExecutionStatus.ACCEPTED,
+          runtime: 12,
+          memory: 2000,
+          testResults: [],
+          language: 'javascript',
+          code: 'test',
+          problemId: PROBLEM_UUID,
+          submittedAt: new Date().toISOString(),
+          totalTests: 10,
+          passedTests: 10,
+        },
+      });
+
+    const onProgress = vi.fn();
+    const resultPromise = submissionsService.submit(
+      { problemId: PROBLEM_UUID, language: 'javascript', code: 'test' },
+      undefined,
+      onProgress
+    );
+    await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS + 1);
+    const result = await resultPromise;
+
+    expect(result.status).toBe(ExecutionStatus.ACCEPTED);
+    expect(onProgress.mock.calls).toEqual([[ExecutionStatus.PENDING], [ExecutionStatus.RUNNING]]);
+    vi.useRealTimers();
+  });
+
   it('should throw timeout error when polling exceeds max attempts with backoff', async () => {
     vi.useFakeTimers();
 
