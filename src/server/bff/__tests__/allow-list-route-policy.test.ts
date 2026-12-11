@@ -17,6 +17,18 @@ describe('AllowListRoutePolicy', () => {
     ['PATCH', '/explore/topics/3/problems/9'],
     ['DELETE', '/contests/5/register'],
     ['GET', '/users/me/'],
+    ['GET', '/discuss/posts'],
+    ['POST', '/discuss/posts'],
+    ['PATCH', '/discuss/posts/7'],
+    ['DELETE', '/discuss/posts/7'],
+    ['PUT', '/discuss/posts/7/vote'],
+    ['DELETE', '/discuss/posts/7/vote'],
+    ['GET', '/discuss/posts/7/comments'],
+    ['POST', '/discuss/posts/7/comments'],
+    ['PATCH', '/discuss/comments/3'],
+    ['DELETE', '/discuss/comments/3'],
+    ['PUT', '/discuss/comments/3/vote'],
+    ['DELETE', '/discuss/comments/3/vote'],
   ])('allows %s %s', (method, path) => {
     expect(policy.isAllowed(method, path)).toBe(true);
   });
@@ -43,6 +55,13 @@ describe('AllowListRoutePolicy', () => {
     ['GET', '/problems/a%2Fb'],
     ['GET', '//problems'],
     ['OPTIONS', '/problems'],
+    ['PUT', '/discuss/posts'],
+    ['DELETE', '/discuss/posts'],
+    ['GET', '/discuss/comments/3'],
+    ['GET', '/discuss/posts/7/vote'],
+    ['POST', '/discuss/posts/7/vote'],
+    ['GET', '/discuss/posts/7/comments/3'],
+    ['GET', '/discuss/posts/../users'],
   ])('blocks %s %s', (method, path) => {
     expect(policy.isAllowed(method, path)).toBe(false);
   });
