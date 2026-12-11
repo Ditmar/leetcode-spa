@@ -41,6 +41,7 @@ const {
     <script is:inline src="/theme-init.js"></script>
   </head>
   <body data-auth-user={user ? JSON.stringify(user) : undefined}>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
     <slot />
     <script>
       if (!import.meta.env.PROD && import.meta.env.PUBLIC_USE_MOCK_API === 'true') {
@@ -68,5 +69,32 @@ const {
     color: var(--foreground, #0a0a0a);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  .skip-link {
+    position: fixed;
+    z-index: 2000;
+    top: 8px;
+    left: 8px;
+    transform: translateY(calc(-100% - 12px));
+    border-radius: 4px;
+    padding: 10px 14px;
+    background: var(--focus-ring, #005fcc);
+    color: var(--focus-ring-text, #ffffff);
+    font-weight: 600;
+  }
+
+  .skip-link:focus {
+    transform: translateY(0);
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:not([tabindex='-1']):focus-visible {
+    outline: 3px solid var(--focus-ring, #005fcc);
+    outline-offset: 3px;
   }
 </style>

@@ -106,7 +106,7 @@ export default function ProblemsPage({
 
   return (
     <MuiThemeProvider>
-      <Box component="main" sx={{ maxWidth: 1160, mx: 'auto', px: { xs: 2, md: 4 }, py: 4 }}>
+      <Box component="div" sx={{ maxWidth: 1160, mx: 'auto', px: { xs: 2, md: 4 }, py: 4 }}>
         <Stack spacing={3}>
           <Box>
             <Typography variant="h4" component="h1">

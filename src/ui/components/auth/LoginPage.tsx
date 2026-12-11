@@ -78,17 +78,14 @@ function LoginContent({ redirectTo = '/' }: Required<LoginPageProps>) {
           <Link href={withRedirect('/signup', redirectTo)}>Sign up</Link>
         </Typography>
         {/* Disabled until the password reset flow exists (ticket for later). */}
-        <Link
+        <Typography
           component="span"
-          role="link"
-          aria-disabled="true"
           variant="body2"
-          underline="none"
           color="text.disabled"
-          sx={{ cursor: 'not-allowed', width: 'fit-content' }}
+          sx={{ width: 'fit-content' }}
         >
           Forgot password?
-        </Link>
+        </Typography>
       </Stack>
     </>
   );

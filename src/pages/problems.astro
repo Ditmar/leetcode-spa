@@ -60,9 +60,9 @@ const pageHref = (page: number) => `/problems${buildProblemsSearch({ ...query, p
 
   <noscript>
     <style is:inline>
-      astro-island:has(main) { display: none; }
+      #main-content > astro-island { display: none; }
     </style>
-    <main class="problems-fallback">
+    <div class="problems-fallback">
       <h1>Problems</h1>
 
       <form method="get" action="/problems" class="problems-fallback__filters">
@@ -139,7 +139,7 @@ const pageHref = (page: number) => `/problems${buildProblemsSearch({ ...query, p
           </nav>
         )
       }
-    </main>
+    </div>
   </noscript>
 </AppLayout>
 

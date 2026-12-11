@@ -14,7 +14,7 @@ interface Props {
 const { code, title, message, actions = [] } = Astro.props;
 ---
 
-<main class="error-page">
+<div class="error-page">
   <p class="error-page__code">{code}</p>
   <h1>{title}</h1>
   <p class="error-page__copy">{message}</p>
@@ -30,7 +30,7 @@ const { code, title, message, actions = [] } = Astro.props;
       ))
     }
   </div>
-</main>
+</div>
 
 <style>
   .error-page {
