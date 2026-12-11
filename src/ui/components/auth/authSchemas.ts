@@ -1,8 +1,13 @@
 import { z } from 'zod';
 
-// Password rule from API-025: 8 to 72 characters.
-export const PASSWORD_MIN_LENGTH = 8;
-export const PASSWORD_MAX_LENGTH = 72;
+import { signupPasswordSchema } from '../../../services/auth/passwordValidation';
+
+export {
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_MAX_BYTES,
+  PASSWORD_RULE_HINT,
+} from '../../../services/auth/passwordValidation';
+
 export const USERNAME_MIN_LENGTH = 3;
 
 const emailSchema = z
@@ -23,10 +28,7 @@ export const signupSchema = z.object({
     .trim()
     .min(USERNAME_MIN_LENGTH, `Username must be at least ${USERNAME_MIN_LENGTH} characters`),
   email: emailSchema,
-  password: z
-    .string()
-    .min(PASSWORD_MIN_LENGTH, `Password must be at least ${PASSWORD_MIN_LENGTH} characters`)
-    .max(PASSWORD_MAX_LENGTH, `Password must be at most ${PASSWORD_MAX_LENGTH} characters`),
+  password: signupPasswordSchema,
 });
 
 export type LoginValues = z.infer<typeof loginSchema>;

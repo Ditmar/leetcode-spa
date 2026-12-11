@@ -8,7 +8,7 @@ import { withRedirect } from '../../../utils/safeRedirect';
 
 import { mapAuthError } from './authErrors';
 import AuthPageLayout from './AuthPageLayout';
-import { signupSchema } from './authSchemas';
+import { PASSWORD_RULE_HINT, signupSchema } from './authSchemas';
 import { useRedirectWhenAuthenticated } from './useRedirectWhenAuthenticated';
 
 import type { SignupValues } from './authSchemas';
@@ -63,6 +63,10 @@ function SignupContent({ redirectTo = '/' }: Required<SignupPageProps>) {
           {formError}
         </Alert>
       )}
+
+      <Typography variant="body2" sx={{ mb: 2 }}>
+        {PASSWORD_RULE_HINT}
+      </Typography>
 
       <Form<SignupValues>
         fields={FIELDS}

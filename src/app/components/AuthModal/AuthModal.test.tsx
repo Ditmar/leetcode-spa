@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom/vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -247,7 +248,7 @@ describe('AuthModal (SPA-005)', () => {
       await user.click(screen.getByRole('button', { name: 'Sign up', pressed: false }));
 
       const hint = document.getElementById(passwordInput().getAttribute('aria-describedby') ?? '');
-      expect(hint).toHaveTextContent('Use 8 to 72 characters.');
+      expect(hint).toHaveTextContent('Use at least 8 characters and no more than 72 UTF-8 bytes.');
 
       await user.type(usernameInput(), 'ana');
       await user.type(emailInput(), 'ana@mail.com');
