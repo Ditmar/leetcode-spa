@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  PASSWORD_MAX_LENGTH,
+  PASSWORD_MAX_BYTES,
   PASSWORD_MIN_LENGTH,
   USERNAME_MAX_LENGTH,
   signInSchema,
@@ -45,14 +45,14 @@ describe('signUpSchema', () => {
     password: 'a'.repeat(PASSWORD_MIN_LENGTH),
   };
 
-  it('accepts the limits of the password rule (8 to 72 characters)', () => {
+  it('accepts the limits of the password rule (8 characters to 72 UTF-8 bytes)', () => {
     expect(signUpSchema.safeParse(valid).success).toBe(true);
     expect(
-      signUpSchema.safeParse({ ...valid, password: 'a'.repeat(PASSWORD_MAX_LENGTH) }).success
+      signUpSchema.safeParse({ ...valid, password: 'a'.repeat(PASSWORD_MAX_BYTES) }).success
     ).toBe(true);
   });
 
-  it('rejects a password shorter than 8 or longer than 72 characters', () => {
+  it('rejects a password shorter than 8 or longer than 72 UTF-8 bytes', () => {
     expect(
       firstMessage(
         signUpSchema.safeParse({ ...valid, password: 'a'.repeat(PASSWORD_MIN_LENGTH - 1) })
@@ -60,9 +60,9 @@ describe('signUpSchema', () => {
     ).toBe('Password must be at least 8 characters');
     expect(
       firstMessage(
-        signUpSchema.safeParse({ ...valid, password: 'a'.repeat(PASSWORD_MAX_LENGTH + 1) })
+        signUpSchema.safeParse({ ...valid, password: 'a'.repeat(PASSWORD_MAX_BYTES + 1) })
       )
-    ).toBe('Password must be at most 72 characters');
+    ).toBe('Password must be at most 72 UTF-8 bytes');
   });
 
   it('checks the username length and trims spaces', () => {
